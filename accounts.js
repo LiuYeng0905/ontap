@@ -27,7 +27,7 @@ async function refresh({quiet=false}={}){
   profile=p;
   show("login",false);show("account",true);
   $("memberName").textContent=p.full_name;$("role").textContent=p.role==="admin"?"Quản trị viên":("Sinh viên • "+(p.student_code||""));
-  $("changeHint").textContent=p.must_change?"Bạn cần đổi mật khẩu tạm thời trước khi vào bài ôn tập.":"Mật khẩu mới tối thiểu 12 ký tự.";
+  $("changeHint").textContent=p.must_change?"Bạn cần đổi mật khẩu tạm thời trước khi vào bài ôn tập.":"Mật khẩu mới tối thiểu 9 ký tự.";
   if(p.must_change){clearLesson();show("change",true);show("admin",false);show("lessons",false);notify("Vui lòng đổi mật khẩu tạm thời.")}
   else{
     show("lessons",!openedLesson);show("admin",p.role==="admin"&&!openedLesson);
