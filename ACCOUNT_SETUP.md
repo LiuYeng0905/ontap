@@ -30,7 +30,7 @@ Nhánh thử nghiệm, chưa đưa lên website chính. Chỉ hợp nhất sau k
 ## 3. Kiểm thử trước khi hợp nhất
 - Chạy thử frontend trong máy: `python -m http.server 8000`, vào http://localhost:8000/ với cấu hình project thử.
 - Người chưa đăng nhập không truy cập được bài từ bucket; truy cập đường dẫn bài HTML mới chỉ chuyển về index.
-- Đăng nhập Admin; tạo sinh viên bằng email thật, họ tên, MSSV và mật khẩu tạm 12+ ký tự. Gửi riêng thông tin đăng nhập.
+- Đăng nhập Admin; tạo sinh viên bằng email thật, họ tên, MSSV và mật khẩu tạm 9+ ký tự. Gửi riêng thông tin đăng nhập.
 - Sinh viên phải đổi mật khẩu mới trước khi được phép đọc bài; sau đổi phải đăng nhập lại.
 - Sinh viên không gọi được action list/create/reset/set_active của Edge Function. Người dùng không tự cập nhật role/active/must_change.
 - Admin khóa và mở khóa sinh viên. Profile inactive không được phép tải bài, dù access token chưa hết hạn. Nội dung đã tải trước đó không thể thu hồi.
