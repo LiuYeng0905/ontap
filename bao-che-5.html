@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc nghiệm Bào chế - Ngày 5 - Viên nén (điều chế) và nang cứng</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --border: #e2e8f0;
+            --correct-bg: #d4edda;
+            --correct-border: #28a745;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #dc3545;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.8rem;
+        }
+
+        header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px 80px 15px;
+        }
+
+        .dashboard {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            border: 1px solid var(--border);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            min-width: 90px;
+        }
+
+        .stat-val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+
+        .btn-reset {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: #219150;
+            transform: translateY(-1px);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background-color: #edf2f7;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+        }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 15px;
+            color: #1a202c;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .option-item:hover:not(.disabled) {
+            background-color: #f7fafc;
+            border-color: #cbd5e0;
+        }
+
+        .option-prefix {
+            font-weight: bold;
+            color: #4a5568;
+            min-width: 20px;
+        }
+
+        .option-item.correct {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: #155724;
+            font-weight: 600;
+        }
+
+        .option-item.incorrect {
+            background-color: var(--incorrect-bg) !important;
+            border-color: var(--incorrect-border) !important;
+            color: #721c24;
+        }
+
+        .option-item.disabled {
+            cursor: default;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard {
+                padding: 12px;
+            }
+            .stat-val {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>ÔN TẬP TRẮC NGHIỆM BÀO CHẾ - NGÀY 5 - VIÊN NÉN (ĐIỀU CHẾ) VÀ NANG CỨNG</h1>
+        <p>(25 CÂU HỎI)</p>
+    </header>
+
+    <div class="container">
+        <div class="dashboard">
+            <div class="stat-item">
+                <div class="stat-val" id="score">0.0</div>
+                <div class="stat-label">Điểm số</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="correct-count">0</div>
+                <div class="stat-label">Câu đúng</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="incorrect-count">0</div>
+                <div class="stat-label">Câu sai</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="percent-complete">0%</div>
+                <div class="stat-label">Tiến độ</div>
+            </div>
+            <button class="btn-reset" onclick="resetQuiz()">🔄 Làm lại & Xáo trộn đề</button>
+            
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="quiz-box"></div>
+    </div>
+
+    <script>
+        const quizData = {"title": "Bào chế - Ngày 5 - Viên nén (điều chế) và nang cứng", "questions": [{"num": 1, "q": "Trong quy trình xát hạt ướt, sau khi xát hạt ướt thì độ ẩm hạt cần sấy tới mức nào?", "a": ["Dưới 3%", "Dưới 9%", "Không cần sấy", "Dưới 15%"], "correct": 0}, {"num": 2, "q": "Ưu điểm của xát hạt ướt là:", "a": ["Ít công đoạn, chi phí thấp", "Không cần thiết bị sấy", "Cải thiện độ chảy, tăng độ nén, đồng đều hàm lượng, giảm bụi", "Phù hợp mọi dược chất kém bền nhiệt ẩm"], "correct": 2}, {"num": 3, "q": "Nhược điểm của xát hạt ướt là:", "a": ["Nhiều công đoạn, nhiệt ẩm lớn, chi phí cao, hao hụt dược chất", "Phụ thuộc tá dược dập thẳng chuyên biệt", "Khó đồng đều màu", "Tạo nhiều bụi mịn"], "correct": 0}, {"num": 4, "q": "Trong xát hạt khô, bước ép tạo khối lớn có thể thực hiện bằng cách:", "a": ["Dập viên lớn (slugging) hoặc cán trục lăn (roller compaction)", "Nhào ẩm bằng nước", "Sấy tầng sôi", "Phun dung dịch dính"], "correct": 0}, {"num": 5, "q": "Xát hạt khô phù hợp với dược chất nào?", "a": ["Dược chất cần dung môi để tạo hạt", "Dược chất lỏng", "Dược chất kém bền với nhiệt ẩm (ví dụ aspirin, kháng sinh, vitamin)", "Dược chất tan trong nước, bền nhiệt"], "correct": 2}, {"num": 6, "q": "Nhược điểm của xát hạt khô là:", "a": ["Nhiều công đoạn nhất trong các phương pháp", "Tạo nhiều bụi mịn, độ bền viên kém, khó đồng đều màu", "Tốn dung môi", "Cần sấy ở nhiệt độ cao"], "correct": 1}, {"num": 7, "q": "Phương pháp dập thẳng có ưu điểm:", "a": ["Tối giản quy trình, bảo vệ dược chất nhạy cảm với nhiệt ẩm", "Không có nguy cơ phân lớp", "Phù hợp dược chất hàm lượng cao", "Dùng được mọi tá dược thông thường"], "correct": 0}, {"num": 8, "q": "Nhược điểm của dập thẳng là:", "a": ["Cần sấy hạt", "Nhiều công đoạn", "Tạo nhiều bụi mịn", "Phụ thuộc tá dược chuyên biệt, nguy cơ phân lớp, khó áp dụng với dược chất hàm lượng cao"], "correct": 3}, {"num": 9, "q": "Hiện tượng \"capping/lamination\" (bong mặt viên, tách lớp) ở viên nén thường do:", "a": ["Thiếu tá dược trơn", "Áp lực dập quá cao, bẫy không khí", "Hạt quá ẩm", "Độ ẩm quá cao"], "correct": 1}, {"num": 10, "q": "Viên nén bị \"dính chày, dính cối\" (sticking/picking) thường do:", "a": ["Bẫy không khí", "Áp lực dập quá cao", "Độ ẩm quá cao, thiếu tá dược trơn", "Cốm quá khô"], "correct": 2}, {"num": 11, "q": "Hiện tượng \"sứt cạnh\" (chipping) và \"đốm màu\" (mottling) lần lượt thuộc loại lỗi:", "a": ["Cả hai đều là lỗi khối lượng", "Lỗi cấu trúc vật lý; lỗi bề mặt", "Khối lượng không đồng đều; viên biến dạng", "Lỗi bề mặt; lỗi cấu trúc vật lý"], "correct": 1}, {"num": 12, "q": "Thuốc nang là dạng thuốc:", "a": ["Phân liều, bào chế bằng cách nén bột", "Dạng mềm bôi ngoài da", "Dạng bột thô khô tơi", "Phân liều, chứa một hay nhiều hoạt chất trong vỏ nang cứng hoặc mềm"], "correct": 3}, {"num": 13, "q": "Thuốc nang được phân loại thành:", "a": ["Nang cứng, nang mềm, nang tan trong ruột, nang giải phóng đặc biệt", "Nang trần, nang bao, nang sủi", "Nang uống, nang đặt", "Nang đơn, nang kép"], "correct": 0}, {"num": 14, "q": "Ưu điểm của viên nang là:", "a": ["Không bị ảnh hưởng bởi độ ẩm", "Không thể giả mạo", "Che giấu mùi vị khó chịu, bảo vệ dược chất, sinh khả dụng cao", "Giá thành rẻ hơn viên nén"], "correct": 2}, {"num": 15, "q": "Nhược điểm của viên nang là:", "a": ["Không sản xuất công nghiệp được", "Vỏ nang dễ hỏng do nhiệt ẩm, giá thành cao, dễ bị giả mạo", "Che giấu mùi vị kém", "Sinh khả dụng thấp"], "correct": 1}, {"num": 16, "q": "Thành phần chính của vỏ nang cứng là:", "a": ["Gelatin, nước, màu, titan dioxid", "Tinh bột, đường", "Cellulose, ethanol", "Gelatin, glycerin, nước"], "correct": 0}, {"num": 17, "q": "Trong quy trình tạo vỏ nang cứng, dịch gelatin được trộn và duy trì ở nhiệt độ:", "a": ["10–15°C", "Nhiệt độ phòng 25°C", "45–50°C", "80–90°C"], "correct": 2}, {"num": 18, "q": "Thứ tự các bước tạo vỏ nang cứng là:", "a": ["Nhúng khuôn – phối dịch – tuốt vỏ – sấy – lồng", "Phối dịch – sấy – nhúng – cắt gọt – lồng", "Lật và sấy – phối dịch – nhúng – lồng – cắt gọt", "Phối dịch gelatin – nhúng khuôn – lật và sấy khô – tuốt vỏ, cắt gọt – lồng tạm"], "correct": 3}, {"num": 19, "q": "Quy trình sản xuất viên nang cứng gồm các giai đoạn:", "a": ["Phối dịch – ép khuôn lăn – sấy – kiểm tra", "Sản xuất vỏ nang rỗng – cấp liệu & tách nang – định lượng & đóng thuốc – đóng nắp & hoàn thiện", "Tạo hạt – dập viên – bao – đóng gói", "Chuẩn bị – nhúng khuôn – sấy – bao phim"], "correct": 1}, {"num": 20, "q": "Nang cứng đa thành phần có thể chứa đồng thời:", "a": ["Bột, pellet (hạt) và viên nén mini", "Chỉ bột", "Chỉ dịch lỏng", "Chỉ cốm sủi"], "correct": 0}, {"num": 21, "q": "Cỡ vỏ nang có dung tích LỚN nhất trong bảng kích thước là:", "a": ["00#", "000#", "4#", "1#"], "correct": 1}, {"num": 22, "q": "Trong bảng cỡ nang, cỡ có dung tích nhỏ nhất là:", "a": ["4#", "000#", "0#", "3#"], "correct": 0}, {"num": 23, "q": "Độ ẩm tiêu chuẩn của vỏ nang và độ ẩm không khí phòng sạch lần lượt khoảng:", "a": ["13–16% và 40–50%", "20–30% và 10–20%", "5–8% và 80–90%", "13–16% và 80–90%"], "correct": 0}, {"num": 24, "q": "Vỏ nang bị giòn, nứt, thường do:", "a": ["Vỏ nang khô, tá dược khô quá mức", "Độ ẩm cao", "Tá dược dính quá mức", "Tốc độ máy quá chậm"], "correct": 0}, {"num": 25, "q": "Hiện tượng nang dính vào nhau, khó tách có nguyên nhân là:", "a": ["Vệ sinh đường hàn kém", "Vỏ nang quá khô", "Tá dược dính quá mức, độ ẩm cao", "Lực nén quá lớn"], "correct": 2}]};
+
+        let activeQuestions = [];
+        let scoreCount = 0;
+        let answeredCount = 0;
+        let correctStats = 0;
+        let incorrectStats = 0;
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initQuestions() {
+            activeQuestions = [];
+            scoreCount = 0;
+            answeredCount = 0;
+            correctStats = 0;
+            incorrectStats = 0;
+
+            document.getElementById('correct-count').textContent = "0";
+            document.getElementById('incorrect-count').textContent = "0";
+            document.getElementById('score').textContent = "0.0";
+            document.getElementById('percent-complete').textContent = "0%";
+            document.getElementById('progress-bar').style.width = "0%";
+
+            const lesson = quizData;
+            const questionsClone = JSON.parse(JSON.stringify(lesson.questions));
+            
+            questionsClone.forEach(q => {
+                const originalAnswers = [...q.a];
+                const correctAnswerText = originalAnswers[q.correct];
+                
+                // Smart Shuffle Guard: Check if options contain reference phrases
+                const patterns = ["đúng", "sai", "tất cả", "cả a", "a và b", "a và c", "a hoặc b", "cả 3", "trên đều", "đáp án khác", "câu a", "câu b", "câu c", "phương án"];
+                const shouldShuffleOptions = !originalAnswers.some(opt => {
+                    const low = opt.toLowerCase();
+                    return patterns.some(pat => low.includes(pat));
+                });
+                
+                if (shouldShuffleOptions) {
+                    const shuffledAnswers = [...originalAnswers];
+                    shuffle(shuffledAnswers);
+                    q.a = shuffledAnswers;
+                    q.correct = shuffledAnswers.indexOf(correctAnswerText);
+                } else {
+                    q.a = originalAnswers;
+                    q.correct = originalAnswers.indexOf(correctAnswerText);
+                }
+                activeQuestions.push(q);
+            });
+
+            shuffle(activeQuestions);
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-box');
+            container.innerHTML = '';
+
+            activeQuestions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = 'question-card';
+                card.id = `q-card-${index}`;
+
+                const title = document.createElement('div');
+                title.className = 'question-title';
+                title.innerHTML = `Câu ${index + 1}: ${q.q}`;
+                card.appendChild(title);
+
+                const optionsList = document.createElement('ul');
+                optionsList.className = 'options-list';
+
+                const optionLabels = ['A', 'B', 'C', 'D'];
+
+                q.a.forEach((opt, optIndex) => {
+                    const li = document.createElement('li');
+                    li.className = 'option-item';
+                    li.id = `opt-${index}-${optIndex}`;
+                    li.innerHTML = `<span class="option-prefix">${optionLabels[optIndex]}.</span> <span>${opt}</span>`;
+                    li.onclick = () => selectAnswer(index, optIndex);
+                    optionsList.appendChild(li);
+                });
+
+                card.appendChild(optionsList);
+                container.appendChild(card);
+            });
+        }
+
+        function selectAnswer(qIndex, selectedOptIndex) {
+            const card = document.getElementById(`q-card-${qIndex}`);
+            if (card.classList.contains('answered')) return;
+
+            card.classList.add('answered');
+            answeredCount++;
+
+            const q = activeQuestions[qIndex];
+            const isCorrect = (selectedOptIndex === q.correct);
+
+            const selectedLi = document.getElementById(`opt-${qIndex}-${selectedOptIndex}`);
+            const correctLi = document.getElementById(`opt-${qIndex}-${q.correct}`);
+
+            if (isCorrect) {
+                selectedLi.classList.add('correct');
+                correctStats++;
+            } else {
+                selectedLi.classList.add('incorrect');
+                correctLi.classList.add('correct');
+                incorrectStats++;
+            }
+
+            const options = card.querySelectorAll('.option-item');
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('correct-count').textContent = correctStats;
+            document.getElementById('incorrect-count').textContent = incorrectStats;
+            
+            const total = activeQuestions.length;
+            const score10 = (correctStats / total * 10).toFixed(1);
+            document.getElementById('score').textContent = score10;
+
+            const percent = Math.round((answeredCount / total) * 100);
+            document.getElementById('percent-complete').textContent = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        function resetQuiz() {
+            initQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = initQuestions;
+    </script>
+</body>
+</html>
