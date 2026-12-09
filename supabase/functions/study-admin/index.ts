@@ -9,7 +9,7 @@ const cors = {
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {status, headers: {...cors, "Content-Type": "application/json"}});
 const validPassword = (p: unknown): p is string =>
-  typeof p === "string" && p.length >= 12 && p.length <= 128;
+  typeof p === "string" && p.length >= 9 && p.length <= 128;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, {headers:cors});
@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     if (callerError || !caller?.active) return reply({error:"Tài khoản chưa được cấp hoặc đã bị khóa."},403);
     const body = await req.json();
     if (body.action === "change_password") {
-      if (!validPassword(body.password)) return reply({error:"Mật khẩu mới phải có 12–128 ký tự."},400);
+      if (!validPassword(body.password)) return reply({error:"Mật khẩu mới phải có 9–128 ký tự."},400);
       // Verify the current password to prevent a stolen session changing credentials.
       if (typeof body.current_password !== "string" || body.current_password === body.password) return reply({error:"Nhập mật khẩu hiện tại và mật khẩu mới khác nhau."},400);
       const anon = Deno.env.get("SUPABASE_ANON_KEY");
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
       const name = typeof body.full_name === "string" ? body.full_name.trim() : "";
       const code = typeof body.student_code === "string" ? body.student_code.trim() : "";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 || !name || name.length>120 || !code || code.length>50 || !validPassword(body.password))
-        return reply({error:"Kiểm tra email, họ tên, MSSV và mật khẩu tối thiểu 12 ký tự."},400);
+        return reply({error:"Kiểm tra email, họ tên, MSSV và mật khẩu tối thiểu 9 ký tự."},400);
       const {data,error} = await admin.auth.admin.createUser({email,password:body.password,email_confirm:true});
       if (error || !data.user) return reply({error:"Không tạo được tài khoản. Kiểm tra email đã tồn tại."},400);
       const {error: profileError} = await admin.from("study_accounts").insert({id:data.user.id,email,full_name:name,student_code:code,role:"student",active:true,must_change:true});
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
       const {error} = await admin.from("study_accounts").update({active:body.active}).eq("id",target.id);
       return error ? reply({error:"Không cập nhật được tài khoản."},500) : reply({ok:true});
     }
-    if (!validPassword(body.password)) return reply({error:"Mật khẩu tạm thời phải có 12–128 ký tự."},400);
+    if (!validPassword(body.password)) return reply({error:"Mật khẩu tạm thời phải có 9–128 ký tự."},400);
     const {error: guardError} = await admin.from("study_accounts").update({must_change:true}).eq("id",target.id);
     if (guardError) return reply({error:"Không cập nhật được trạng thái."},500);
     const {error} = await admin.auth.admin.updateUserById(target.id,{password:body.password});
