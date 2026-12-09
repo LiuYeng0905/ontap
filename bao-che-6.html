@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc nghiệm Bào chế - Ngày 6 - Nang mềm và ôn ngày 2-3</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --border: #e2e8f0;
+            --correct-bg: #d4edda;
+            --correct-border: #28a745;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #dc3545;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.8rem;
+        }
+
+        header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px 80px 15px;
+        }
+
+        .dashboard {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            border: 1px solid var(--border);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            min-width: 90px;
+        }
+
+        .stat-val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+
+        .btn-reset {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: #219150;
+            transform: translateY(-1px);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background-color: #edf2f7;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid var(--border);
+        }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-bottom: 15px;
+            color: #1a202c;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .option-item:hover:not(.disabled) {
+            background-color: #f7fafc;
+            border-color: #cbd5e0;
+        }
+
+        .option-prefix {
+            font-weight: bold;
+            color: #4a5568;
+            min-width: 20px;
+        }
+
+        .option-item.correct {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: #155724;
+            font-weight: 600;
+        }
+
+        .option-item.incorrect {
+            background-color: var(--incorrect-bg) !important;
+            border-color: var(--incorrect-border) !important;
+            color: #721c24;
+        }
+
+        .option-item.disabled {
+            cursor: default;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard {
+                padding: 12px;
+            }
+            .stat-val {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>ÔN TẬP TRẮC NGHIỆM BÀO CHẾ - NGÀY 6 - NANG MỀM VÀ ÔN NGÀY 2-3</h1>
+        <p>(21 CÂU HỎI)</p>
+    </header>
+
+    <div class="container">
+        <div class="dashboard">
+            <div class="stat-item">
+                <div class="stat-val" id="score">0.0</div>
+                <div class="stat-label">Điểm số</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="correct-count">0</div>
+                <div class="stat-label">Câu đúng</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="incorrect-count">0</div>
+                <div class="stat-label">Câu sai</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-val" id="percent-complete">0%</div>
+                <div class="stat-label">Tiến độ</div>
+            </div>
+            <button class="btn-reset" onclick="resetQuiz()">🔄 Làm lại & Xáo trộn đề</button>
+            
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="quiz-box"></div>
+    </div>
+
+    <script>
+        const quizData = {"title": "Bào chế - Ngày 6 - Nang mềm và ôn ngày 2-3", "questions": [{"num": 1, "q": "Vỏ nang mềm thường gồm các thành phần:", "a": ["Gelatin, titan dioxid, nước", "Gelatin, glycerin (chất hóa dẻo), nước", "Tinh bột, đường, nước", "Cellulose, ethanol"], "correct": 1}, {"num": 2, "q": "Dược chất trong nang mềm thường ở dạng:", "a": ["Viên nén mini", "Cốm xốp", "Dung dịch hoặc hỗn dịch (lỏng, mềm)", "Bột khô"], "correct": 2}, {"num": 3, "q": "Quy trình sản xuất nang mềm gồm 4 giai đoạn:", "a": ["Chuẩn bị nguyên liệu – tạo vỏ & đóng thuốc đồng thời – sấy khô & hoàn thiện – kiểm tra & đóng gói", "Tạo khối dẻo – định hình – đông đặc – đóng gói", "Phối dịch – nhúng khuôn – tuốt vỏ – lồng nắp", "Trộn bột – tạo hạt – dập viên – bao phim"], "correct": 0}, {"num": 4, "q": "Ba phương pháp điều chế nang mềm là:", "a": ["Ép khuôn lăn, nhỏ giọt, ép khuôn phẳng", "Đun chảy đổ khuôn, ép khuôn, nặn", "Trộn thẳng, xát hạt ướt, tạo hạt khô", "Hòa tan, trộn đều, nhũ hóa"], "correct": 0}, {"num": 5, "q": "Ưu điểm của phương pháp ép khuôn lăn (rotary die) là:", "a": ["Năng suất cao, liều đồng đều, nhiều hình dạng", "Không có gelatin thừa", "Phù hợp mọi quy mô thủ công", "Không cần thiết bị đắt tiền"], "correct": 0}, {"num": 6, "q": "Nhược điểm của phương pháp ép khuôn lăn là:", "a": ["Chỉ tạo nang hình cầu", "Năng suất thấp", "Không đồng đều liều", "Tỉ lệ gelatin thừa cao, đầu tư khuôn đắt tiền"], "correct": 3}, {"num": 7, "q": "Phương pháp nhỏ giọt (globex) tạo ra nang có đặc điểm:", "a": ["Hình cầu, không dùng với hỗn dịch, kích thước hạn chế", "Nang chứa bột khô", "Nhiều hình dạng, dùng được hỗn dịch", "Nang dẹt, năng suất rất cao"], "correct": 0}, {"num": 8, "q": "Phương pháp ép khuôn phẳng (plate process) phù hợp với:", "a": ["Quy mô nhỏ, nghiên cứu phát triển; sản xuất thủ công, năng suất thấp", "Nang hình cầu", "Nang tan trong ruột", "Sản xuất công nghiệp lớn"], "correct": 0}, {"num": 9, "q": "Dịch thuốc đóng nang mềm cần kiểm soát:", "a": ["Độ nhớt, tỷ trọng, kích thước tiểu phân (nếu là hỗn dịch)", "Chỉ màu sắc", "Độ ẩm bột, độ mịn", "Độ rã, độ cứng"], "correct": 0}, {"num": 10, "q": "Khi sấy nang mềm cần tránh:", "a": ["Sấy bằng khí nóng", "Sấy quá mức (nang giòn, nứt) hoặc chưa đủ (nang mềm, dính, biến dạng)", "Kiểm soát độ ẩm", "Sấy tĩnh trong tủ"], "correct": 1}, {"num": 11, "q": "Nang mềm bị rò dịch thường do:", "a": ["Bơm định lượng quá chính xác", "Độ ẩm còn cao", "Đường hàn không kín, dải gelatin không phù hợp hoặc có dị vật", "Sấy quá mức"], "correct": 2}, {"num": 12, "q": "Nang mềm khối lượng dịch thuốc không đồng đều do:", "a": ["Sấy quá lâu", "Độ nhớt thay đổi, bơm định lượng không ổn định hoặc hỗn dịch bị lắng", "Gelatin quá dày", "Đường hàn quá kín"], "correct": 1}, {"num": 13, "q": "Việc kiểm tra chất lượng thành phẩm nang mềm gồm:", "a": ["Hình thức, khối lượng, độ kín, định lượng, độ hòa tan, vi sinh", "Độ nhớt và độ ẩm bột", "Độ cứng và độ mài mòn", "Chỉ hình thức"], "correct": 0}, {"num": 14, "q": "Bao bì và bảo quản nang mềm cần:", "a": ["Bảo quản ở nhiệt độ cao để nang mềm", "Bao bì thoáng khí", "Để dưới ánh nắng trực tiếp", "Chống ẩm, oxy, ánh sáng; tránh nhiệt độ cao, tránh nang dính hoặc mất ẩm quá mức"], "correct": 3}, {"num": 15, "q": "[Ôn ngày 2] Dạng thuốc nào có 50–70% dược chất vào tuần hoàn chung mà không qua gan lần đầu?", "a": ["Thuốc mỡ", "Viên nén", "Thuốc đặt trực tràng", "Thuốc bột"], "correct": 2}, {"num": 16, "q": "[Ôn ngày 2] Phương pháp bào chế thuốc đặt thích hợp nhà thuốc nhỏ, pha chế theo đơn là:", "a": ["Dập thẳng", "Phương pháp nặn", "Đun chảy đổ khuôn", "Ép khuôn"], "correct": 1}, {"num": 17, "q": "[Ôn ngày 2] Thuốc đặt bị lõm đáy do co thể tích khi:", "a": ["Làm nguội", "Đun nóng", "Trộn", "Nghiền"], "correct": 0}, {"num": 18, "q": "[Ôn ngày 3] Thuốc bột Oresol là ví dụ của:", "a": ["Thuốc bột kép", "Thuốc cốm", "Thuốc bột đơn", "Thuốc bột dùng ngoài"], "correct": 0}, {"num": 19, "q": "[Ôn ngày 3] Độ ẩm tối đa của thuốc bột là:", "a": ["20%", "3%", "5%", "9%"], "correct": 3}, {"num": 20, "q": "[Ôn ngày 3] Trong ba cách phân liều thuốc bột, cách an toàn nhất, bắt buộc với dược chất độc là:", "a": ["Chia bằng thìa", "Theo khối lượng", "Ước lượng bằng mắt", "Theo thể tích"], "correct": 1}, {"num": 21, "q": "[Ôn ngày 3] Dược chất độc có lượng dưới 50 mg phải:", "a": ["Pha loãng bằng bột pha loãng (như lactose)", "Hòa trong nước", "Cân trực tiếp", "Nghiền riêng"], "correct": 0}]};
+
+        let activeQuestions = [];
+        let scoreCount = 0;
+        let answeredCount = 0;
+        let correctStats = 0;
+        let incorrectStats = 0;
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initQuestions() {
+            activeQuestions = [];
+            scoreCount = 0;
+            answeredCount = 0;
+            correctStats = 0;
+            incorrectStats = 0;
+
+            document.getElementById('correct-count').textContent = "0";
+            document.getElementById('incorrect-count').textContent = "0";
+            document.getElementById('score').textContent = "0.0";
+            document.getElementById('percent-complete').textContent = "0%";
+            document.getElementById('progress-bar').style.width = "0%";
+
+            const lesson = quizData;
+            const questionsClone = JSON.parse(JSON.stringify(lesson.questions));
+            
+            questionsClone.forEach(q => {
+                const originalAnswers = [...q.a];
+                const correctAnswerText = originalAnswers[q.correct];
+                
+                // Smart Shuffle Guard: Check if options contain reference phrases
+                const patterns = ["đúng", "sai", "tất cả", "cả a", "a và b", "a và c", "a hoặc b", "cả 3", "trên đều", "đáp án khác", "câu a", "câu b", "câu c", "phương án"];
+                const shouldShuffleOptions = !originalAnswers.some(opt => {
+                    const low = opt.toLowerCase();
+                    return patterns.some(pat => low.includes(pat));
+                });
+                
+                if (shouldShuffleOptions) {
+                    const shuffledAnswers = [...originalAnswers];
+                    shuffle(shuffledAnswers);
+                    q.a = shuffledAnswers;
+                    q.correct = shuffledAnswers.indexOf(correctAnswerText);
+                } else {
+                    q.a = originalAnswers;
+                    q.correct = originalAnswers.indexOf(correctAnswerText);
+                }
+                activeQuestions.push(q);
+            });
+
+            shuffle(activeQuestions);
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-box');
+            container.innerHTML = '';
+
+            activeQuestions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = 'question-card';
+                card.id = `q-card-${index}`;
+
+                const title = document.createElement('div');
+                title.className = 'question-title';
+                title.innerHTML = `Câu ${index + 1}: ${q.q}`;
+                card.appendChild(title);
+
+                const optionsList = document.createElement('ul');
+                optionsList.className = 'options-list';
+
+                const optionLabels = ['A', 'B', 'C', 'D'];
+
+                q.a.forEach((opt, optIndex) => {
+                    const li = document.createElement('li');
+                    li.className = 'option-item';
+                    li.id = `opt-${index}-${optIndex}`;
+                    li.innerHTML = `<span class="option-prefix">${optionLabels[optIndex]}.</span> <span>${opt}</span>`;
+                    li.onclick = () => selectAnswer(index, optIndex);
+                    optionsList.appendChild(li);
+                });
+
+                card.appendChild(optionsList);
+                container.appendChild(card);
+            });
+        }
+
+        function selectAnswer(qIndex, selectedOptIndex) {
+            const card = document.getElementById(`q-card-${qIndex}`);
+            if (card.classList.contains('answered')) return;
+
+            card.classList.add('answered');
+            answeredCount++;
+
+            const q = activeQuestions[qIndex];
+            const isCorrect = (selectedOptIndex === q.correct);
+
+            const selectedLi = document.getElementById(`opt-${qIndex}-${selectedOptIndex}`);
+            const correctLi = document.getElementById(`opt-${qIndex}-${q.correct}`);
+
+            if (isCorrect) {
+                selectedLi.classList.add('correct');
+                correctStats++;
+            } else {
+                selectedLi.classList.add('incorrect');
+                correctLi.classList.add('correct');
+                incorrectStats++;
+            }
+
+            const options = card.querySelectorAll('.option-item');
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('correct-count').textContent = correctStats;
+            document.getElementById('incorrect-count').textContent = incorrectStats;
+            
+            const total = activeQuestions.length;
+            const score10 = (correctStats / total * 10).toFixed(1);
+            document.getElementById('score').textContent = score10;
+
+            const percent = Math.round((answeredCount / total) * 100);
+            document.getElementById('percent-complete').textContent = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+        }
+
+        function resetQuiz() {
+            initQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.onload = initQuestions;
+    </script>
+</body>
+</html>
