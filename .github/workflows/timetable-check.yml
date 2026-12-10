@@ -1,0 +1,17 @@
+name: Timetable source check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/timetable-check.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and validate workbook
+        run: |
+          curl --fail --location --max-time 90 --retry 2 'https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/export?format=xlsx' -o /tmp/timetable.xlsx
+          python -m pip install openpyxl
+          python -c "import openpyxl; w=openpyxl.load_workbook('/tmp/timetable.xlsx',data_only=True); print('Sheets:',len(w.sheetnames)); assert any('KHÓA 25' in str(s.cell(4,1).value) for s in w)"
