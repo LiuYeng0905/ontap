@@ -325,21 +325,20 @@ function renderManagement(){
   const group=el("div",undefined,"library-group");group.append(el("h3",s.title));
   for(const l of library.filter(x=>x.subject_id===s.id)){
    const form=el("form",undefined,"lesson-edit");
-   const title=el("input");title.value=l.title;title.required=true;title.maxLength=150;title.setAttribute("aria-label","Tên bài");
-   const subject=el("select");fillSubjects(subject,l.subject_id);subject.setAttribute("aria-label","Môn học");
    const pos=el("input");pos.type="number";pos.min=0;pos.max=100000;pos.step=1;pos.required=true;pos.value=l.position;pos.setAttribute("aria-label","Thứ tự");
    const visible=el("input");visible.type="checkbox";visible.checked=l.visible;const label=el("label");label.append(visible,document.createTextNode(" Hiện cho học viên"));
-   const submit=el("button","Lưu thay đổi");submit.type="submit";const row=el("div",undefined,"row");row.append(el("span","Thứ tự"),pos,label,submit);form.append(title,subject,row);
-   form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{adminGuard();checkResult(await db.from("study_library").update({title:title.value.trim(),subject_id:subject.value,position:Number(pos.value),visible:visible.checked}).eq("id",l.id).select("id").single());await loadLibrary();notify("Đã lưu thay đổi.")}catch(err){notify(err.message)}finally{submit.disabled=false}};
+   const submit=el("button","Lưu thay đổi");submit.type="submit";const row=el("div",undefined,"row");row.append(el("span","Thứ tự"),pos,label,submit);form.append(row);
+   form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{adminGuard();checkResult(await db.from("study_library").update({position:Number(pos.value),visible:visible.checked}).eq("id",l.id).select("id").single());await loadLibrary();notify("Đã lưu thay đổi.")}catch(err){notify(err.message)}finally{submit.disabled=false}};
    const detail=el("details");const summary=el("summary",l.title+" · "+(l.visible?"Hiện":"Ẩn"));
    const tools=el("div",undefined,"lesson-tools");
-   const file=el("input");file.type="file";file.accept=".html,text/html";file.setAttribute("aria-label","File HTML mới");
+   const file=el("input");file.type="file";file.accept=".html,text/html";file.setAttribute("aria-label","File HTML mới");file.hidden=true;
    const replace=el("button","Thay file HTML","secondary");replace.type="button";replace.insertAdjacentHTML("afterbegin","<svg class=\"admin-action-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-7m-3 3 3-3 3 3\"/></svg>");
    const remove=el("button","Xóa bài","lesson-danger");remove.type="button";remove.insertAdjacentHTML("afterbegin","<svg class=\"admin-action-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7\"/></svg>");
    const busy=v=>{submit.disabled=v;replace.disabled=v;remove.disabled=v;file.disabled=v};
    const bucket=db.storage.from("study-lessons");
    const cleanup=async path=>{try{const r=await bucket.remove([path]);return !r.error&&Array.isArray(r.data)&&r.data.length>0}catch{return false}};
-   replace.onclick=async()=>{
+   replace.onclick=()=>{file.value="";file.click()};
+   file.onchange=async()=>{
     const f=file.files[0];if(!f||!/\.html$/i.test(f.name)||!f.size||f.size>20*1024*1024){notify("Chọn file HTML hợp lệ (tối đa 20 MB).");return}
     if(!confirm("Thay nội dung bài "+l.title+"? Lịch sử và báo lỗi vẫn được giữ; câu sai cũ sẽ được đặt lại."))return;
     busy(true);let path=null,committed=false;
@@ -354,8 +353,8 @@ function renderManagement(){
      const cleaned=await cleanup(l.path);await loadLibrary();notify(cleaned?"Đã xóa bài và file HTML.":"Đã xóa bài; file HTML cũ chưa dọn được.");
     }catch(e){notify(e.message)}finally{busy(false)}
    };
-   tools.append(el("p","Thay nội dung bài bằng file HTML mới.","muted"),file,replace,remove);
-   detail.append(summary,form,tools);group.append(detail);
+   tools.append(file,replace,remove);
+   detail.append(summary,form);const card=el("div",undefined,"lesson-admin-item");card.append(detail,tools);group.append(card);
   }
   list.append(group);
  }
