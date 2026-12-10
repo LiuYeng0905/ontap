@@ -320,10 +320,12 @@ function renderLibrary(){
 function fillSubjects(select,selected){select.replaceChildren();for(const s of subjects){const o=el("option",s.title);o.value=s.id;select.append(o)}if(selected)select.value=selected}
 function renderManagement(){
  const selected=$("uploadSubject").value;fillSubjects($("uploadSubject"),selected);
- const list=$("manageLessons");list.replaceChildren();
+ const list=$("manageLessons");const expanded=new Set(Array.from(list.querySelectorAll("details.admin-subject[open]"),d=>d.dataset.subject));list.replaceChildren();
  for(const s of subjects){
-  const group=el("div",undefined,"library-group");group.append(el("h3",s.title));
-  for(const l of library.filter(x=>x.subject_id===s.id)){
+  const lessons=library.filter(x=>x.subject_id===s.id);
+  const group=el("details",undefined,"library-group admin-subject");group.dataset.subject=s.id;group.open=expanded.has(s.id);
+  const heading=el("summary");heading.insertAdjacentHTML("afterbegin",'<svg class="admin-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7h18"/></svg>');const name=el("div",undefined,"subject-name");name.append(el("strong",s.title),el("small",lessons.length+" bài ôn tập"));heading.append(name);const body=el("div",undefined,"admin-subject-body");group.append(heading,body);
+  for(const l of lessons){
    const form=el("form",undefined,"lesson-edit");
    const pos=el("input");pos.type="number";pos.min=0;pos.max=100000;pos.step=1;pos.required=true;pos.value=l.position;pos.setAttribute("aria-label","Thứ tự");
    const visible=el("input");visible.type="checkbox";visible.checked=l.visible;const label=el("label");label.append(visible,document.createTextNode(" Hiện cho học viên"));
@@ -354,8 +356,9 @@ function renderManagement(){
     }catch(e){notify(e.message)}finally{busy(false)}
    };
    tools.append(file,replace,remove);
-   detail.append(summary,form);const card=el("div",undefined,"lesson-admin-item");card.append(detail,tools);group.append(card);
+   detail.append(summary,form);const card=el("div",undefined,"lesson-admin-item");card.append(detail,tools);body.append(card);
   }
+  if(!lessons.length)body.append(el("p","Chưa có bài ôn tập.","muted"));
   list.append(group);
  }
 }
