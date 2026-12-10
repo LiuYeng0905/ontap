@@ -93,12 +93,11 @@ function lessonAnswerBridge(nonce){
  const sendReport=question=>parent.postMessage({type:"hoho-report-v1",nonce,question:clean(question).slice(0,5000)},"*");
  window.hohoReportQuestion=sendReport;
  const attachReports=()=>{
-  if(typeof quizData!=="undefined"&&typeof activeQuestions!=="undefined"){
+  if(document.querySelector(".question-card")){
    document.querySelectorAll(".question-card").forEach(card=>{
     if(card.querySelector("[data-hoho-report]"))return;
-    const idx=Number(card.id.replace("q-card-","")),q=activeQuestions[idx];if(!q)return;
-    const canonical=quizData.questions.find(x=>x.num===q.num&&x.q===q.q)||q;
-    const b=document.createElement("button");b.type="button";b.dataset.hohoReport="1";b.textContent="⚑ Báo lỗi";b.style.cssText="display:block;margin:10px 0 0 auto;background:transparent;border:0;color:#386957;font:13px system-ui;cursor:pointer;padding:8px";b.onclick=()=>sendReport(q.q+"\n"+q.a.map((x,i)=>String.fromCharCode(65+i)+". "+x).join("\n"));card.appendChild(b);
+    const idx=Number(card.id.replace("q-card-",""));const q=typeof activeQuestions!=="undefined"?activeQuestions[idx]:null;
+    const b=document.createElement("button");b.type="button";b.dataset.hohoReport="1";b.textContent="⚑ Báo lỗi";b.style.cssText="display:block;margin:0 0 10px auto;background:#fff4d7;border:1px solid #e8d39a;border-radius:8px;color:#795b12;font:600 13px system-ui;cursor:pointer;padding:7px 10px";b.onclick=()=>sendReport(q?q.q+"\n"+q.a.map((x,i)=>String.fromCharCode(65+i)+". "+x).join("\n"):Array.from(card.querySelectorAll(".question-title,.option-item"),n=>n.textContent).join("\n"));card.prepend(b);
    });
   }else if(typeof S!=="undefined"&&typeof cur!=="undefined"&&cur&&typeof st!=="undefined"&&S[st]){
    const app=document.getElementById("app");if(app&&!app.querySelector("[data-hoho-report]")&&app.querySelector("[data-a],.res")){
@@ -106,7 +105,7 @@ function lessonAnswerBridge(nonce){
    }
   }
  };
- attachReports();const host=document.getElementById("quiz-box")||document.getElementById("app");if(host)new MutationObserver(attachReports).observe(host,{childList:true,subtree:true});
+ const safeAttach=()=>{try{attachReports()}catch(e){console.warn("Hoho report buttons:",e)}};safeAttach();window.addEventListener("load",safeAttach);const host=document.getElementById("quiz-box")||document.getElementById("app")||document.body;if(host)new MutationObserver(safeAttach).observe(host,{childList:true,subtree:true});
  if(typeof selectAnswer==="function"&&typeof quizData!=="undefined"&&typeof activeQuestions!=="undefined"){
   const original=selectAnswer;
   selectAnswer=function(qIndex,selectedOptIndex){
