@@ -1,10 +1,11 @@
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 const notify = msg => $("message").textContent = msg || "";
+let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
 const cfg=window.STUDY_CONFIG||{};
 const clearLesson=()=>{openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{profile=null;accounts=[];resetId=null;clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm"].forEach(id=>show(id,false));["adminForm","resetForm","passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{profile=null;accounts=[];resetId=null;subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["adminForm","resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -28,11 +29,12 @@ async function refresh({quiet=false}={}){
   show("login",false);show("account",true);
   $("memberName").textContent=p.full_name;$("role").textContent=p.role==="admin"?"Quản trị viên":("Sinh viên • "+(p.student_code||""));
   $("changeHint").textContent=p.must_change?"Bạn cần đổi mật khẩu tạm thời trước khi vào bài ôn tập.":"Mật khẩu mới tối thiểu 9 ký tự.";
-  if(p.must_change){clearLesson();show("change",true);show("admin",false);show("lessons",false);notify("Vui lòng đổi mật khẩu tạm thời.")}
+  if(p.must_change){clearLesson();show("change",true);show("admin",false);show("lessons",false);show("libraryAdmin",false);show("history",false);notify("Vui lòng đổi mật khẩu tạm thời.")}
   else{
-    show("lessons",!openedLesson);show("admin",p.role==="admin"&&!openedLesson);
+    showLibrarySections();
     if(!quiet)notify("");
     if(p.role==="admin"&&changed)try{await loadAccounts()}catch(err){notify(err.message)}
+    if(changed)try{await loadLibrary()}catch(err){notify(err.message)}
   }
 }
 function bindForm(id,task){
@@ -61,19 +63,94 @@ function renderAccounts(){
   }
 }
 async function loadAccounts(){const id=profile?.id;const result=await api({action:"list"});if(profile?.id!==id||profile?.role!=="admin")return;accounts=result.accounts;renderAccounts()}
-async function openLesson(a){
+async function openLesson(lesson){
   if(!profile?.active||profile.must_change)return;
-  const path=a.dataset.lesson;
   const id=profile.id;clearLesson();notify("Đang mở bài ôn tập…");
   try{
-    const {data,error}=await db.storage.from("study-lessons").download(path);
-    if(error||!data)throw Error("Chưa tải được bài này. Liên hệ quản trị viên.");
+    const {data,error}=await db.storage.from("study-lessons").download(lesson.path);
+    if(error||!data)throw Error("Chưa tải được bài này hoặc bài đã bị ẩn.");
     const content=await data.text();
     if(profile?.id!==id||!profile.active||profile.must_change)return;
-    openedLesson=path;$("lessonTitle").textContent=a.textContent.replace(/›/g,"").trim();$("lessonFrame").srcdoc=content;
-    show("lessons",false);show("admin",false);show("lessonView",true);notify("");
+    openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;$("lessonFrame").srcdoc=content;
+    showLibrarySections();show("lessonView",true);notify("");
+    const result=await db.from("study_history").insert({lesson_id:lesson.id});
+    if(profile?.id===id){if(result.error)notify("Đã mở bài nhưng chưa lưu được lịch sử.");else await loadHistory();}
   }catch(err){notify(err.message)}
 }
+
+function showLibrarySections(){
+ const ready=!!profile?.active&&!profile.must_change&&!openedLesson;
+ show("lessons",ready);show("history",ready);
+ show("admin",ready&&profile.role==="admin");show("libraryAdmin",ready&&profile.role==="admin");
+}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function checkResult(result){if(result.error)throw Error("Không thực hiện được thao tác. Kiểm tra kết nối hoặc quyền truy cập.");return result.data}
+function adminGuard(){if(profile?.role!=="admin"||!profile.active||profile.must_change)throw Error("Bạn không có quyền quản trị.")}
+async function loadLibrary(){
+ if(!profile?.active||profile.must_change)return;
+ const id=profile.id,n=++libraryLoad;
+ const [s,l]=await Promise.all([db.from("study_subjects").select("*").order("position").order("title"),db.from("study_library").select("*").order("position").order("title")]);
+ if(profile?.id!==id||n!==libraryLoad)return;
+ subjects=checkResult(s)||[];library=checkResult(l)||[];renderLibrary();
+ if(profile.role==="admin")renderManagement();await loadHistory();
+}
+function renderLibrary(){
+ const list=$("libraryList");list.replaceChildren();
+ const term=$("searchLessons").value.trim().toLocaleLowerCase("vi");
+ for(const s of subjects){
+  const lessons=library.filter(l=>l.subject_id===s.id&&(l.visible||profile.role==="admin")&&(s.title+" "+l.title).toLocaleLowerCase("vi").includes(term));
+  if(!lessons.length&&term)continue;
+  const group=el("div",undefined,"library-group");group.append(el("h3",s.title));
+  if(!lessons.length)group.append(el("p","Chưa có bài ôn tập.","muted"));
+  for(const l of lessons){const a=el("a",undefined);a.href="#";a.dataset.lesson=l.path;a.append(el("span",l.visible?"Bài học":"Đang ẩn"),el("div",l.title),el("b","›"));a.onclick=e=>{e.preventDefault();openLesson(l)};group.append(a)}
+  list.append(group);
+ }
+ if(!list.children.length)list.append(el("p","Không tìm thấy bài học.","muted"));
+}
+function fillSubjects(select,selected){select.replaceChildren();for(const s of subjects){const o=el("option",s.title);o.value=s.id;select.append(o)}if(selected)select.value=selected}
+function renderManagement(){
+ const selected=$("uploadSubject").value;fillSubjects($("uploadSubject"),selected);
+ const list=$("manageLessons");list.replaceChildren();
+ for(const s of subjects){
+  const group=el("div",undefined,"library-group");group.append(el("h3",s.title));
+  for(const l of library.filter(x=>x.subject_id===s.id)){
+   const form=el("form",undefined,"lesson-edit");
+   const title=el("input");title.value=l.title;title.required=true;title.maxLength=150;title.setAttribute("aria-label","Tên bài");
+   const subject=el("select");fillSubjects(subject,l.subject_id);subject.setAttribute("aria-label","Môn học");
+   const pos=el("input");pos.type="number";pos.min=0;pos.max=100000;pos.step=1;pos.required=true;pos.value=l.position;pos.setAttribute("aria-label","Thứ tự");
+   const visible=el("input");visible.type="checkbox";visible.checked=l.visible;const label=el("label");label.append(visible,document.createTextNode(" Hiện cho học viên"));
+   const submit=el("button","Lưu thay đổi");submit.type="submit";const row=el("div",undefined,"row");row.append(el("span","Thứ tự"),pos,label,submit);form.append(title,subject,row);
+   form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{adminGuard();checkResult(await db.from("study_library").update({title:title.value.trim(),subject_id:subject.value,position:Number(pos.value),visible:visible.checked}).eq("id",l.id).select("id").single());await loadLibrary();notify("Đã lưu thay đổi.")}catch(err){notify(err.message)}finally{submit.disabled=false}};
+   group.append(form);
+  }
+  list.append(group);
+ }
+}
+async function loadHistory(){
+ const id=profile?.id;if(!id)return;
+ const result=await db.from("study_history").select("lesson_id,opened_at").order("opened_at",{ascending:false}).limit(50);
+ if(profile?.id!==id)return;
+ historyRows=checkResult(result)||[];const list=$("historyList");list.replaceChildren();
+ if(!historyRows.length)list.append(el("p","Bạn chưa mở bài ôn tập nào.","muted"));
+ for(const h of historyRows){const l=library.find(x=>x.id===h.lesson_id);const row=el("div",undefined,"history-row");row.append(el("b",l?.title||"Bài hiện không khả dụng"),el("div",new Date(h.opened_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));if(l){const b=el("button","Mở lại","secondary");b.onclick=()=>openLesson(l);row.append(b)}list.append(row)}
+}
+function bindLibrary(){
+ $("searchLessons").oninput=renderLibrary;
+ $("refreshLibrary").onclick=()=>loadLibrary().catch(e=>notify(e.message));
+ bindForm("subjectForm",async()=>{adminGuard();checkResult(await db.from("study_subjects").insert({title:$("subjectTitle").value.trim(),position:Math.min(100000,Math.max(0,...subjects.map(s=>s.position))+10)}));$("subjectForm").reset();await loadLibrary();notify("Đã thêm môn học.")});
+ bindForm("uploadForm",async()=>{
+  adminGuard();const f=$("uploadFile").files[0];const title=$("uploadTitle").value.trim(),subject_id=$("uploadSubject").value;
+  if(!f||!/\.html$/i.test(f.name)||f.size===0||f.size>20*1024*1024||!title||!subject_id)throw Error("Chọn môn, tên và file HTML hợp lệ (tối đa 20 MB).");
+  const path="lesson-"+crypto.randomUUID()+".html";
+  const bucket=db.storage.from("study-lessons");
+  checkResult(await bucket.upload(path,f,{contentType:"text/html",upsert:false}));
+  const pos=Math.min(100000,Math.max(0,...library.filter(l=>l.subject_id===subject_id).map(l=>l.position))+10);
+  const result=await db.from("study_library").insert({title,subject_id,path,position:pos,visible:false});
+  if(result.error){await bucket.remove([path]);throw Error("Chưa lưu được bài. Vui lòng thử lại.")}
+  $("uploadForm").reset();await loadLibrary();notify("Đã tải bài lên ở trạng thái ẩn. Mở thử rồi bật hiện cho học viên.");
+ });
+}
+
 async function init(){
   if(!cfg.url||!cfg.key){notify("Trang đang chờ kết nối Supabase. Admin cần cấu hình dự án trước khi sử dụng.");return}
   try{
@@ -89,8 +166,8 @@ async function init(){
   $("cancelReset").onclick=()=>{resetId=null;$("resetForm").reset();show("resetForm",false)};
   $("reloadAccounts").onclick=()=>loadAccounts().catch(err=>notify(err.message));
   $("searchAccounts").oninput=renderAccounts;
-  document.querySelectorAll("[data-lesson]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openLesson(a)}));
-  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){show("lessons",true);show("admin",profile.role==="admin")}};
+  bindLibrary();
+  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();loadLibrary().catch(err=>notify(err.message))}};
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   await refresh();
   setInterval(()=>{if(profile)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
