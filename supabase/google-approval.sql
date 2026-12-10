@@ -12,7 +12,7 @@ drop policy if exists "Google request own or admin" on public.study_google_reque
 create policy "Google request own or admin" on public.study_google_requests for select to authenticated
 using(user_id=(select auth.uid()) or public.hoho_admin());
 create or replace function public.hoho_request_google(p_name text,p_code text)
-returns void language plpgsql security definer set search_path='' as $$
+returns void language plpgsql security definer set search_path='' as $hoho$
 declare u uuid:=auth.uid(); e text;
 begin
  if u is null or not exists(select 1 from auth.identities where user_id=u and provider='google') then raise exception 'Google sign-in required'; end if;
@@ -23,9 +23,9 @@ begin
  if exists(select 1 from public.study_accounts where lower(btrim(student_code))=lower(btrim(p_code))) then raise exception 'MSSV_ALREADY_USED'; end if;
  if exists(select 1 from public.study_google_requests where user_id<>u and lower(btrim(student_code))=lower(btrim(p_code))) then raise exception 'MSSV_PENDING'; end if;
  insert into public.study_google_requests(user_id,email,full_name,student_code) values(u,e,btrim(p_name),btrim(p_code)) on conflict(user_id) do nothing;
-end $$;
+end $hoho$;
 create or replace function public.hoho_approve_google(p_user uuid)
-returns void language plpgsql security definer set search_path='' as $$
+returns void language plpgsql security definer set search_path='' as $hoho$
 declare r public.study_google_requests%rowtype;
 begin
  if not public.hoho_admin() then raise exception 'Admin only'; end if;
@@ -36,23 +36,23 @@ begin
  insert into public.study_accounts(id,email,full_name,student_code,role,active,must_change)
  values(r.user_id,r.email,r.full_name,r.student_code,'student',true,false);
  delete from public.study_google_requests where user_id=p_user;
-end $$;
+end $hoho$;
 revoke all on function public.hoho_request_google(text,text),public.hoho_approve_google(uuid) from public,anon;
 grant execute on function public.hoho_request_google(text,text),public.hoho_approve_google(uuid) to authenticated;
 create or replace function public.hoho_cancel_google()
-returns void language plpgsql security definer set search_path='' as $
+returns void language plpgsql security definer set search_path='' as $hoho$
 begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  delete from public.study_google_requests where user_id=auth.uid();
  if not found then raise exception 'Request not found'; end if;
-end $;
+end $hoho$;
 create or replace function public.hoho_reject_google(p_user uuid)
-returns void language plpgsql security definer set search_path='' as $
+returns void language plpgsql security definer set search_path='' as $hoho$
 begin
  if not public.hoho_admin() then raise exception 'Admin only'; end if;
  delete from public.study_google_requests where user_id=p_user;
  if not found then raise exception 'Request not found'; end if;
-end $;
+end $hoho$;
 revoke all on function public.hoho_cancel_google(),public.hoho_reject_google(uuid) from public,anon;
 grant execute on function public.hoho_cancel_google(),public.hoho_reject_google(uuid) to authenticated;
 commit;
