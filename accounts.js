@@ -59,7 +59,9 @@ function renderAccounts(){
       const lock=document.createElement("button");lock.type="button";lock.className="secondary";lock.textContent=a.active?"Khóa":"Mở khóa";
       lock.onclick=async()=>{if(!confirm((a.active?"Khóa":"Mở khóa")+" tài khoản "+a.full_name+"?"))return;lock.disabled=true;try{await api({action:"set_active",id:a.id,active:!a.active});await loadAccounts();notify("Đã cập nhật trạng thái.")}catch(err){notify(err.message)}finally{lock.disabled=false}};
       const reset=document.createElement("button");reset.type="button";reset.className="secondary";reset.textContent="Đặt lại mật khẩu";reset.onclick=()=>{resetId=a.id;$("resetName").textContent="Đặt lại mật khẩu: "+a.full_name;$("resetForm").reset();show("resetForm",true);$("resetPassword").focus()};
-      actions.append(lock,reset);row.append(actions);
+      const remove=document.createElement("button");remove.type="button";remove.style.background="#a62c36";remove.textContent="Xóa tài khoản";
+      remove.onclick=async()=>{if(!confirm("Xóa vĩnh viễn tài khoản "+a.full_name+" ("+a.email+") và lịch sử ôn tập? Mã sinh viên sẽ được giải phóng. Không thể hoàn tác."))return;const entered=prompt("Nhập chính xác email của học viên để xác nhận xóa:", "");if(entered===null)return;if(entered.trim().toLowerCase()!==a.email.toLowerCase()){notify("Email xác nhận không khớp. Chưa xóa tài khoản.");return}remove.disabled=true;try{await api({action:"delete_student",id:a.id,confirm_email:entered.trim()});if(resetId===a.id){resetId=null;$("resetForm").reset();show("resetForm",false)}await loadAccounts();notify("Đã xóa tài khoản học viên.")}catch(err){notify(err.message)}finally{remove.disabled=false}};
+      actions.append(lock,reset,remove);row.append(actions);
     }
     list.append(row);
   }
