@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
-const notify = msg => $("message").textContent = msg || "";
+let noticeTimer;
+const notify = msg => {clearTimeout(noticeTimer);$("message").textContent=msg||"";if(msg==="Đã gửi góp ý cho Admin.")noticeTimer=setTimeout(()=>{if($("message").textContent===msg)$("message").textContent="";if($("wrongSaveStatus").textContent===msg){$("wrongSaveStatus").textContent="";show("wrongSaveStatus",false)}},3000);};
 let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=new Set();
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
