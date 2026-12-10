@@ -308,11 +308,11 @@ function renderLibrary(){
  const term=$("searchLessons").value.trim().toLocaleLowerCase("vi");
  for(const s of subjects){
   const lessons=library.filter(l=>l.subject_id===s.id&&(l.visible||profile.role==="admin")&&(s.title+" "+l.title).toLocaleLowerCase("vi").includes(term));
-  if(!lessons.length&&term)continue;
+  if(!lessons.length&&(term||profile.role==="student"))continue;
   const student=profile.role==="student";const group=el(student?"details":"div",undefined,student?"library-group subject-group":"library-group");let body=group;
-  if(student){const summary=el("summary");const label=el("div",undefined,"subject-name");label.append(el("strong",s.title),el("small",lessons.length+" bài ôn tập"));summary.append(el("span",s.title==="Dược liệu"?"🌿":s.title==="Bào chế"?"💊":"📚","subject-icon"),label);body=el("div",undefined,"subject-body");group.append(summary,body);group.open=!!term||expandedSubjects.has(s.id);group.ontoggle=()=>{if(term||!group.isConnected)return;if(group.open)expandedSubjects.add(s.id);else expandedSubjects.delete(s.id)};}else group.append(el("h3",s.title));
+  if(student){const summary=el("summary");const label=el("div",undefined,"subject-name");label.append(el("strong",s.title),el("small",lessons.length+" bài"));summary.append(el("span",s.title==="Dược liệu"?"🌿":s.title==="Bào chế"?"💊":"📚","subject-icon"),label);body=el("div",undefined,"subject-body");group.append(summary,body);group.open=!!term||expandedSubjects.has(s.id);group.ontoggle=()=>{if(term||!group.isConnected)return;if(group.open)expandedSubjects.add(s.id);else expandedSubjects.delete(s.id)};}else group.append(el("h3",s.title));
   if(!lessons.length)body.append(el("p","Chưa có bài ôn tập.","muted"));
-  for(const l of lessons){const a=el("a",undefined);a.href="#";a.dataset.lesson=l.path;a.append(el("span",l.visible?"Bài học":"Đang ẩn"),el("div",l.title),el("b","›"));a.onclick=e=>{e.preventDefault();openLesson(l)};body.append(a)}
+  for(const [i,l] of lessons.entries()){const a=el("a",undefined,student?"student-lesson":undefined);a.href="#";a.dataset.lesson=l.path;if(student){a.append(el("span",String(i+1).padStart(2,"0"),"lesson-number"),el("div",l.title,"student-lesson-title"),el("b","›","study-arrow"));}else a.append(el("span",l.visible?"Bài học":"Đang ẩn"),el("div",l.title),el("b","›"));a.onclick=e=>{e.preventDefault();openLesson(l)};body.append(a)}
   list.append(group);
  }
  if(!list.children.length)list.append(el("p","Không tìm thấy bài học.","muted"));
