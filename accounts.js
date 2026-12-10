@@ -331,7 +331,31 @@ function renderManagement(){
    const visible=el("input");visible.type="checkbox";visible.checked=l.visible;const label=el("label");label.append(visible,document.createTextNode(" Hiện cho học viên"));
    const submit=el("button","Lưu thay đổi");submit.type="submit";const row=el("div",undefined,"row");row.append(el("span","Thứ tự"),pos,label,submit);form.append(title,subject,row);
    form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{adminGuard();checkResult(await db.from("study_library").update({title:title.value.trim(),subject_id:subject.value,position:Number(pos.value),visible:visible.checked}).eq("id",l.id).select("id").single());await loadLibrary();notify("Đã lưu thay đổi.")}catch(err){notify(err.message)}finally{submit.disabled=false}};
-   const detail=el("details");const summary=el("summary",l.title+" · "+(l.visible?"Hiện":"Ẩn"));detail.append(summary,form);group.append(detail);
+   const detail=el("details");const summary=el("summary",l.title+" · "+(l.visible?"Hiện":"Ẩn"));
+   const tools=el("div",undefined,"lesson-tools");
+   const file=el("input");file.type="file";file.accept=".html,text/html";file.setAttribute("aria-label","File HTML mới");
+   const replace=el("button","Thay file HTML","secondary");replace.type="button";
+   const remove=el("button","Xóa bài","lesson-danger");remove.type="button";
+   const busy=v=>{submit.disabled=v;replace.disabled=v;remove.disabled=v;file.disabled=v};
+   const bucket=db.storage.from("study-lessons");
+   const cleanup=async path=>{try{const r=await bucket.remove([path]);return !r.error&&Array.isArray(r.data)&&r.data.length>0}catch{return false}};
+   replace.onclick=async()=>{
+    const f=file.files[0];if(!f||!/\.html$/i.test(f.name)||!f.size||f.size>20*1024*1024){notify("Chọn file HTML hợp lệ (tối đa 20 MB).");return}
+    if(!confirm("Thay nội dung bài "+l.title+"? Lịch sử và báo lỗi vẫn được giữ; câu sai cũ sẽ được đặt lại."))return;
+    busy(true);let path=null,committed=false;
+    try{adminGuard();path="lesson-"+crypto.randomUUID()+".html";checkResult(await bucket.upload(path,f,{contentType:"text/html",upsert:false}));
+     checkResult(await db.rpc("hoho_replace_lesson",{p_id:l.id,p_old:l.path,p_new:path}));committed=true;
+     const cleaned=await cleanup(l.path);await loadLibrary();notify(cleaned?"Đã thay file HTML.":"Đã thay file HTML; file cũ chưa dọn được.");
+    }catch(e){if(path&&!committed)await cleanup(path);notify(e.message)}finally{busy(false)}
+   };
+   remove.onclick=async()=>{
+    if(!confirm("Xóa vĩnh viễn bài "+l.title+" cùng lịch sử, câu sai và báo lỗi liên quan? Không thể hoàn tác."))return;
+    busy(true);try{adminGuard();checkResult(await db.rpc("hoho_delete_lesson",{p_id:l.id,p_old:l.path}));
+     const cleaned=await cleanup(l.path);await loadLibrary();notify(cleaned?"Đã xóa bài và file HTML.":"Đã xóa bài; file HTML cũ chưa dọn được.");
+    }catch(e){notify(e.message)}finally{busy(false)}
+   };
+   tools.append(el("p","Thay nội dung bài bằng file HTML mới.","muted"),file,replace,remove);
+   detail.append(summary,form,tools);group.append(detail);
   }
   list.append(group);
  }
