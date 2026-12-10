@@ -160,8 +160,8 @@ async function showGooglePending(user,num){
  $("googleEmail").textContent=user.email||"";
  const r=await db.from("study_google_requests").select("user_id").eq("user_id",user.id).maybeSingle();
  if(num!==refreshNumber||!pendingGoogle)return;
- if(r.error){show("googleRequestForm",false);show("pendingText",false);notify("Không kiểm tra được yêu cầu. Hãy thử lại.");return}
- show("googleRequestForm",!r.data);show("pendingText",!!r.data);
+ if(r.error){show("googleRequestForm",false);show("pendingText",false);show("cancelGoogle",false);notify("Không kiểm tra được yêu cầu. Hãy thử lại.");return}
+ show("googleRequestForm",!r.data);show("pendingText",!!r.data);show("cancelGoogle",!!r.data);
  if(!$("googleName").value)$("googleName").value=user.user_metadata?.full_name||user.user_metadata?.name||"";
  notify("");
 }
@@ -171,11 +171,12 @@ async function loadGoogleRequests(){
  if(profile?.id!==id||profile?.role!=="admin")return;
  const rows=checkResult(r)||[], container=$("googleRequests");container.replaceChildren();
  if(!rows.length)container.append(el("p","Không có yêu cầu chờ duyệt.","muted"));
- for(const x of rows){const row=el("div",undefined,"list-account");row.append(el("b",x.full_name),el("div",x.email+" • "+x.student_code,"muted"));const b=el("button","Duyệt tài khoản");b.onclick=async()=>{if(!confirm("Duyệt "+x.full_name+" ("+x.email+")?"))return;b.disabled=true;try{adminGuard();checkResult(await db.rpc("hoho_approve_google",{p_user:x.user_id}));await Promise.all([loadAccounts(),loadGoogleRequests()]);notify("Đã duyệt tài khoản Google.")}catch(e){notify("Không duyệt được. Kiểm tra MSSV có bị trùng hoặc kết nối.")}finally{b.disabled=false}};row.append(b);container.append(row)}
+ for(const x of rows){const row=el("div",undefined,"list-account");row.append(el("b",x.full_name),el("div",x.email+" • "+x.student_code,"muted"));const b=el("button","Duyệt tài khoản");b.onclick=async()=>{if(!confirm("Duyệt "+x.full_name+" ("+x.email+")?"))return;b.disabled=true;try{adminGuard();checkResult(await db.rpc("hoho_approve_google",{p_user:x.user_id}));await Promise.all([loadAccounts(),loadGoogleRequests()]);notify("Đã duyệt tài khoản Google.")}catch(e){notify("Không duyệt được. Kiểm tra MSSV có bị trùng hoặc kết nối.")}finally{b.disabled=false}};const reject=el("button","Từ chối","secondary");reject.onclick=async()=>{if(!confirm("Từ chối yêu cầu của "+x.full_name+"? Học viên có thể đăng ký lại."))return;reject.disabled=true;try{adminGuard();checkResult(await db.rpc("hoho_reject_google",{p_user:x.user_id}));await loadGoogleRequests();notify("Đã từ chối yêu cầu.")}catch(e){notify(e.message)}finally{reject.disabled=false}};const actions=el("div",undefined,"row");actions.append(b,reject);row.append(actions);container.append(row)}
 }
 function bindGoogle(){
  $("googleLogin").onclick=async()=>{try{const redirectTo=location.origin+location.pathname;const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});if(error)throw error}catch{notify("Không đăng nhập được Google. Kiểm tra cấu hình OAuth.")}};
- bindForm("googleRequestForm",async()=>{checkResult(await db.rpc("hoho_request_google",{p_name:$("googleName").value.trim(),p_code:$("googleCode").value.trim()}));await refresh()});
+ bindForm("googleRequestForm",async()=>{const result=await db.rpc("hoho_request_google",{p_name:$("googleName").value.trim(),p_code:$("googleCode").value.trim()});if(result.error){if(result.error.message.includes("MSSV_ALREADY_USED"))throw Error("Mã sinh viên đã thuộc tài khoản khác. Kiểm tra MSSV hoặc liên hệ Admin nếu bạn đã có tài khoản.");if(result.error.message.includes("MSSV_PENDING"))throw Error("Mã sinh viên này đã có yêu cầu chờ duyệt. Liên hệ Admin.");checkResult(result)}await refresh()});
+ $("cancelGoogle").onclick=async()=>{if(!confirm("Hủy yêu cầu hiện tại để đăng ký lại?"))return;const b=$("cancelGoogle");b.disabled=true;try{checkResult(await db.rpc("hoho_cancel_google"));await refresh();notify("Đã hủy yêu cầu. Bạn có thể nhập lại mã sinh viên.")}catch(e){await refresh();notify("Không hủy được yêu cầu. Hãy kiểm tra trạng thái.")}finally{b.disabled=false}};
  $("checkApproval").onclick=()=>refresh().catch(e=>notify(e.message));
  $("pendingLogout").onclick=async()=>{++refreshNumber;clearPrivate();show("login",true);await db.auth.signOut({scope:"local"})};
 }
