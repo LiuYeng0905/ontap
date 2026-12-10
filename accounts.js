@@ -6,7 +6,7 @@ let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
 const cfg=window.STUDY_CONFIG||{};
-const clearLesson=()=>{closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
+const clearLesson=()=>{$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
 const clearPrivate=()=>{$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
@@ -75,7 +75,7 @@ async function openLesson(lesson){
     if(error||!data)throw Error("Chưa tải được bài này hoặc bài đã bị ẩn.");
     const content=await data.text();await loadCorrections();
     if(profile?.id!==id||!profile.active||profile.must_change)return;
-    openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;wrongSession={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id};$("lessonFrame").srcdoc=bridgeLesson(content,wrongSession.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path));
+    $("lessonSearch").value="";$("lessonSearchCount").textContent="";openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;wrongSession={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id};$("lessonFrame").srcdoc=bridgeLesson(content,wrongSession.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path));
     showLibrarySections();show("lessonView",true);notify("");
     const result=await db.from("study_history").insert({lesson_id:lesson.id});
     if(profile?.id===id){if(result.error)notify("Đã mở bài nhưng chưa lưu được lịch sử.");else if(studentTab==="history"||adminTab==="history")await loadHistory();}
@@ -116,7 +116,8 @@ function lessonAnswerBridge(nonce,fixes=[]){
    }
   }
  };
- const safeAttach=()=>{try{applyFixes();attachReports()}catch(e){console.warn("Hoho report buttons:",e)}};safeAttach();window.addEventListener("load",safeAttach);const host=document.getElementById("quiz-box")||document.getElementById("app")||document.body;if(host)new MutationObserver(safeAttach).observe(host,{childList:true,subtree:true});
+ const searchNorm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().trim();let query="";const searchStyle=document.createElement("style");searchStyle.textContent=".question-card[data-hoho-filtered]{display:none!important}";document.head.append(searchStyle);const searchCards=()=>{const cards=[...document.querySelectorAll(".question-card")];let count=0;for(const card of cards){const title=card.querySelector(".question-title");const hit=!query||searchNorm(title?.textContent||card.textContent).includes(query)||searchNorm(card.textContent).includes(query);card.toggleAttribute("data-hoho-filtered",!hit);if(hit)count++}parent.postMessage({type:"hoho-search-result",nonce,count,total:cards.length},"*")};window.addEventListener("message",e=>{if(e.source===parent&&e.data?.type==="hoho-search"&&e.data.nonce===nonce){query=searchNorm(e.data.query);searchCards()}});
+ const safeAttach=()=>{try{applyFixes();attachReports();searchCards()}catch(e){console.warn("Hoho report buttons:",e)}};safeAttach();window.addEventListener("load",safeAttach);const host=document.getElementById("quiz-box")||document.getElementById("app")||document.body;if(host)new MutationObserver(safeAttach).observe(host,{childList:true,subtree:true});
  if(typeof selectAnswer==="function"&&typeof quizData!=="undefined"&&typeof activeQuestions!=="undefined"){
   const original=selectAnswer;
   selectAnswer=function(qIndex,selectedOptIndex){
@@ -255,7 +256,7 @@ let reportContext=null,reportRows=[],reportLoad=0;
 const reasonLabels={answer:"Đáp án chưa chính xác",content:"Nội dung câu hỏi bị sai",typo:"Lỗi chính tả",display:"Lỗi hiển thị",other:"Khác"};
 const reportLabels={pending:"Chưa xử lý",resolved:"Đã xử lý",no_issue:"Không có lỗi"};
 function closeReport(){reportContext=null;const dialog=$("reportDialog");if(dialog.open)dialog.close();$("reportForm").reset();$("reportQuestion").textContent="";$("reportMessage").textContent=""}
-function resetReports(){++reportLoad;reportRows=[];closeReport();$("reportList").replaceChildren();$("reportFilter").value="";show("reportsView",false)}
+function resetReports(){++reportLoad;reportRows=[];closeReport();$("reportList").replaceChildren();$("reportFilter").value="";$("reportSearch").value="";show("reportsView",false)}
 function reportChoices(question){return Array.from(question.matchAll(/(?:^|\n)\s*([A-Z])\.\s*([^\n]+)/g),m=>({key:m[1],text:m[2].trim()}))}
 function refreshReportProposal(){const select=$("reportProposal"),choices=reportChoices(reportContext?.question||"");select.replaceChildren(new Option("Chọn đáp án đề xuất",""));for(const c of choices)select.add(new Option(c.key+". "+c.text,c.key+". "+c.text));select.add(new Option("Không có đáp án phù hợp","Không có đáp án phù hợp"));const visible=$("reportReason").value==="answer"&&choices.length>=2;$("reportProposalWrap").hidden=!visible;select.required=visible;}
 function openReport(lessonId,question){
@@ -281,22 +282,25 @@ async function loadReports(){
  reportRows=rows;renderReports();if(profile.role==='student'){const latest=rows.reduce((a,r)=>r.handled_at&&r.handled_at>a?r.handled_at:a,'');if(latest)try{localStorage.setItem('hoho-report-seen:'+id,latest)}catch{};refreshReportBadge().catch(()=>{});}
 }
 async function refreshReportBadge(){const id=profile?.id;if(profile?.role!=="student")return;const r=await db.from("study_question_reports").select("id,handled_at").eq("user_id",id).neq("status","pending");if(r.error||profile?.id!==id)return;const b=document.querySelector('[data-student-tab="reports"]');if(!b)return;let badge=b.querySelector('.report-update-count');const seen=localStorage.getItem('hoho-report-seen:'+id)||'';const count=(r.data||[]).filter(x=>x.handled_at&&x.handled_at>seen).length;if(!badge){badge=el('small',undefined,'report-update-count');badge.style.cssText='background:#e0f4ec;color:#176c50;border-radius:8px;padding:2px 5px';b.append(badge)}badge.textContent=count?count+' mới':'';badge.hidden=!count;}
+function reportNorm(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().trim()}
+function filterReportCards(){const q=reportNorm($("reportSearch").value);const cards=[...$("reportList").querySelectorAll(".report-item")];let n=0;for(const card of cards){const hit=!q||card.dataset.search.includes(q);card.hidden=!hit;if(hit)n++} $("reportSearchCount").textContent=q?`${n}/${cards.length} góp ý`:`${cards.length} góp ý`; $("reportEmpty").hidden=!q||n>0;}
+function responseParts(value){const lines=String(value||"").split("\n");if(!lines[0].startsWith("Đáp án đã xác nhận: "))return {answer:"",reason:"",note:String(value||"")};const answer=lines.shift().slice("Đáp án đã xác nhận: ".length);const reason=lines[0]?.startsWith("Lý do: ")?lines.shift().slice(6):"";const old=lines.findIndex(x=>x.startsWith("Đáp án đã xác nhận: "));return {answer,reason,note:lines.slice(0,old<0?lines.length:old).join("\n").trim()}}
 function renderReports(){
  if(!profile)return;
  const admin=profile.role==="admin",filter=$("reportFilter").value,list=$("reportList");list.replaceChildren();
  const rows=reportRows.filter(r=>!filter||r.status===filter);
- if(!rows.length){list.append(el("p","Chưa có góp ý trong mục này.","muted"));return}
+ if(!rows.length){list.append(el("p","Chưa có góp ý trong mục này.","muted"));filterReportCards();return}
  for(const r of rows){
   const l=library.find(x=>x.id===r.lesson_id),s=subjects.find(x=>x.id===l?.subject_id),a=accounts.find(x=>x.id===r.user_id);
-  const item=el("div",undefined,"report-item");
+  const item=el("div",undefined,"report-item");item.dataset.search=reportNorm([s?.title,l?.title,a?.full_name,a?.email,a?.student_code,r.question,r.detail,r.response,reasonLabels[r.reason]].join(" "));
   item.append(el("b",[s?.title,l?.title||"Bài hiện không khả dụng"].filter(Boolean).join(" • ")),el("div",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));
   if(admin)item.append(el("div",a?[a.full_name,a.email,a.student_code].filter(Boolean).join(" • "):"Học viên "+r.user_id,"muted"));
-  item.append(el("p",r.question),el("strong",reasonLabels[r.reason]||r.reason));
+  const opts=reportChoices(r.question);const qbox=el("div",undefined,"report-question-box");qbox.append(el("strong",opts.length?r.question.split(/\n\s*[A-Z]\.\s*/)[0]:r.question));for(const c of opts){const row=el("div",undefined,"report-option");row.append(el("b",c.key+"."),el("span",c.text));qbox.append(row)}item.append(qbox,el("strong",reasonLabels[r.reason]||r.reason,"report-reason"));
   if(r.detail){const parts=r.detail.split("\n");if(parts[0].startsWith("Đáp án đề xuất: ")){item.append(el("p",parts.shift(),"report-proposal"));if(parts.length)item.append(el("p",parts.join("\n")));}else item.append(el("p",r.detail));}
   item.append(el("span",reportLabels[r.status]||r.status,"report-badge"+(r.status==="pending"?"":" done")));
-  if(r.response)item.append(el("p","Phản hồi Admin: "+r.response));
+  const resultParts=responseParts(r.response);if(r.response){const result=el("div",undefined,"report-result");result.append(el("small","PHẢN HỒI MỚI NHẤT"));if(resultParts.answer){const option=opts.find(c=>c.text===resultParts.answer);result.append(el("strong",(option?option.key+". ":"")+resultParts.answer));if(resultParts.reason)result.append(el("div","Lý do: "+resultParts.reason));}if(resultParts.note)result.append(el("div",resultParts.note));item.append(result)}
   if(admin){
-   const response=el("textarea");response.rows=3;response.maxLength=2000;response.placeholder="Phản hồi cho học viên";response.value=r.response;response.setAttribute("aria-label","Phản hồi Admin");
+   const response=el("textarea");response.rows=3;response.maxLength=2000;response.placeholder="Phản hồi cho học viên";response.value=resultParts.note;response.setAttribute("aria-label","Phản hồi Admin");
    const actions=el("div",undefined,"row");
    if(r.reason==="answer"&&l&&reportChoices(r.question).length>=2){
     const panel=el("div");panel.style.cssText="padding:12px;margin:12px 0;background:#edf6f0;border:1px solid #c9dfd2;border-radius:12px;display:grid;gap:8px";
@@ -317,19 +321,20 @@ function renderReports(){
     renderChoices();
     inspect.onclick=async()=>{inspect.disabled=true;matched=null;selected=null;currentText=null;originalText=null;restore.disabled=true;history.replaceChildren();save.disabled=true;renderChoices();try{adminGuard();await loadCorrections();const found=await inspectReport(r,l);const idx=correctedIndex({lesson_id:l.id,question:found.question,choices:found.choices,correct_index:found.correct});if(!options.every(c=>found.choices.filter(x=>x===c.text).length===1))throw Error("Không khớp đáp án trong báo lỗi.");const log=await db.from("study_answer_history").select("original_answer,previous_answer,new_answer,reason,changed_at").eq("lesson_id",l.id).eq("lesson_path",l.path).eq("question",found.question).eq("choices",JSON.stringify(found.choices.slice().sort())).order("changed_at",{ascending:true});if(log.error)throw Error("Chưa tải được lịch sử. Kiểm tra SQL answer-history.sql.");matched=found;originalText=found.choices[found.correct];currentText=matched.choices[idx];restore.disabled=false;history.append(el("strong","Lịch sử chỉnh sửa"),el("p","Đáp án gốc: "+originalText));if(!(log.data||[]).length)history.append(el("small",currentText===originalText?"Chưa có lịch sử chỉnh sửa.":"Đã sửa trước khi bật lịch sử; không có thông tin các lần sửa cũ.","muted"));for(const row of log.data||[]){const entry=el("div");entry.style.cssText="background:#fff;padding:10px;border-radius:8px";entry.append(el("b",row.previous_answer+" → "+row.new_answer),el("p",row.reason),el("small",new Date(row.changed_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));history.append(entry)}const currentChoice=options.find(c=>c.text===currentText);current.textContent="Đáp án hiện tại: "+currentChoice.key+". "+currentText;renderChoices()}catch(e){matched=null;current.textContent=e.message;renderChoices()}finally{inspect.disabled=false}};
     save.onclick=async()=>{if(!matched||selected===null){notify("Chọn đáp án chính xác trước khi lưu.");return}const answer=selected.text;const why=reason.value.trim();if(!why){notify("Nhập lý do chỉnh sửa.");return}if(!confirm("Xác nhận đáp án đúng: "+selected.key+". "+answer+"?"))return;save.disabled=true;busy=true;inspect.disabled=true;restore.disabled=true;renderChoices();try{adminGuard();const result=await db.rpc("hoho_revise_answer",{p_report:r.id,p_path:l.path,p_question:matched.question,p_choices:matched.choices.slice().sort(),p_original:originalText,p_expected:currentText,p_answer:answer,p_reason:why,p_response:("Đáp án đã xác nhận: "+answer+"\nLý do: "+why+(response.value.trim()?"\n"+response.value.trim():"")).slice(0,2000)});if(result.error)throw Error("Chưa lưu được đáp án. Kiểm tra SQL nâng cấp hoặc tải lại nếu đáp án vừa thay đổi.");await loadCorrections();await loadReports();notify("Đã sửa đáp án và hoàn tất báo lỗi.")}catch(e){notify(e.message)}finally{busy=false;inspect.disabled=false;restore.disabled=!matched;save.disabled=selected===null;renderChoices()}};
-    panel.append(current,inspect,el("strong","Chọn đáp án đúng (theo thứ tự học viên)"),choices,restore,reason,save,history);item.append(panel);
+    const edit=el("details",undefined,"report-edit");edit.append(el("summary",r.status==="pending"?"Xử lý đáp án":"Sửa lại đáp án / lịch sử"));panel.append(current,inspect,el("strong","Chọn đáp án đúng (theo thứ tự học viên)"),choices,restore,reason,save,history);edit.append(panel);item.append(edit);
    }
    for(const [status,label] of [["resolved","Lưu và hoàn tất"],["no_issue","Không có lỗi"],["pending","Mở lại"]]){
     if(status===r.status||status==="resolved"&&r.reason==="answer"&&r.status==="pending"&&l&&reportChoices(r.question).length>=2)continue;
     const b=el("button",label,status==="resolved"?undefined:"secondary");b.onclick=async()=>{b.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({status,response:response.value.trim(),handled_at:status==="pending"?null:new Date().toISOString()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã cập nhật báo lỗi.")}catch(e){notify(e.message)}finally{b.disabled=false}};actions.append(b)
    }
-   const save=el("button","Lưu phản hồi","secondary");save.onclick=async()=>{save.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({response:response.value.trim()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã lưu phản hồi.")}catch(e){notify(e.message)}finally{save.disabled=false}};if(r.status!=="pending")actions.append(save);item.append(response,actions);
+   const save=el("button","Lưu phản hồi","secondary");save.onclick=async()=>{save.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({response:(resultParts.answer?"Đáp án đã xác nhận: "+resultParts.answer+"\nLý do: "+resultParts.reason+"\n":"")+response.value.trim()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã lưu phản hồi.")}catch(e){notify(e.message)}finally{save.disabled=false}};if(r.status!=="pending")actions.append(save);const reply=el("details",undefined,"report-edit");reply.append(el("summary","Phản hồi và trạng thái"),response,actions);item.append(reply);
   }
   list.append(item);
  }
- if(reportRows.length>=5000)list.append(el("p","Hiển thị tối đa 5.000 góp ý mới nhất.","muted"));
+ filterReportCards();if(reportRows.length>=5000)list.append(el("p","Hiển thị tối đa 5.000 góp ý mới nhất.","muted"));
 }
 function bindReports(){
+ $("lessonSearch").oninput=()=>{const w=wrongSession;if(w)$("lessonFrame").contentWindow.postMessage({type:"hoho-search",nonce:w.nonce,query:$("lessonSearch").value},"*")};window.addEventListener("message",e=>{if(e.source!==$("lessonFrame").contentWindow||e.data?.nonce!==wrongSession?.nonce||e.data?.type!=="hoho-search-result")return;const {count,total}=e.data;$("lessonSearchCount").textContent=$("lessonSearch").value.trim()?(total?`${count}/${total} câu`:"Bài này không hỗ trợ tìm câu"):""});$("reportSearch").oninput=filterReportCards;
  const wrap=el("div");wrap.id="reportProposalWrap";wrap.hidden=true;const label=el("label","Đáp án bạn cho là đúng");label.htmlFor="reportProposal";const select=el("select");select.id="reportProposal";wrap.append(label,select);$("reportReason").after(wrap);$("reportReason").addEventListener("change",refreshReportProposal);
  window.addEventListener("message",captureReport);
  $("reportLesson").onclick=()=>{const l=library.find(x=>x.path===openedLesson);if(l)openReport(l.id,"Lỗi chung của bài: "+l.title)};
