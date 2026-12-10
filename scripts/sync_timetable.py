@@ -28,6 +28,25 @@ def parse(w):
                 entries.append(dict(day=i,session=session,subject=re.sub(r'^TH\s*/\s*','',v,flags=re.I),room=room,th=th,classes=overrides.pop(i,group)))
         if entries: weeks[start]=dict(start=start,end=end,title=title,entries=entries)
     return sorted(weeks.values(),key=lambda x:x['start'])
+def snapshot(weeks, cutoff):
+    result={}
+    for w in weeks:
+        for e in w['entries']:
+            if '02' not in e['classes']: continue
+            date=(dt.date.fromisoformat(w['start'])+dt.timedelta(days=e['day'])).isoformat()
+            if date < cutoff: continue
+            key=date+'|'+e['session']
+            result.setdefault(key,[]).append(e['subject']+' · '+('Online' if e['room']=='ONL' else e['room'])+(' · TH' if e['th'] else ''))
+    return {k:sorted(v) for k,v in result.items()}
+
+def change_history(old,weeks,now):
+    history=old.get('changes',[])
+    if not old.get('weeks'): return history
+    cutoff=dt.datetime.fromisoformat(now).astimezone(dt.timezone(dt.timedelta(hours=7))).date().isoformat()
+    a,b=snapshot(old['weeks'],cutoff),snapshot(weeks,cutoff)
+    changes=[dict(k=k,before=a.get(k,[]),after=b.get(k,[])) for k in sorted(a.keys()|b.keys()) if a.get(k,[])!=b.get(k,[])]
+    return ([dict(at=now,changes=changes)]+history)[:20] if changes else history
+
 if __name__=='__main__':
     import sys
     raw=pathlib.Path(sys.argv[1]).read_bytes() if len(sys.argv)>1 else urllib.request.urlopen(URL,timeout=90).read()
@@ -41,5 +60,5 @@ if __name__=='__main__':
         prior=previous.get(w['start'])
         if prior and prior['entries']!=w['entries']: w['changed_at']=now
         elif prior and prior.get('changed_at'): w['changed_at']=prior['changed_at']
-    p.write_text(json.dumps(dict(updated=now,weeks=weeks),ensure_ascii=False,separators=(',',':')))
+    p.write_text(json.dumps(dict(updated=now,weeks=weeks,changes=change_history(old,weeks,now)),ensure_ascii=False,separators=(',',':')))
     print('Parsed weeks:',len(weeks))
