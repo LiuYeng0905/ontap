@@ -46,21 +46,6 @@ Deno.serve(async (req) => {
       const {data,error} = await admin.from("study_accounts").select("id,email,full_name,student_code,role,active,must_change,created_at").order("created_at",{ascending:false});
       return error ? reply({error:"Không tải được danh sách."},500) : reply({accounts:data});
     }
-    if (body.action === "create") {
-      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      const name = typeof body.full_name === "string" ? body.full_name.trim() : "";
-      const code = typeof body.student_code === "string" ? body.student_code.trim() : "";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 || !name || name.length>120 || !code || code.length>50 || !validPassword(body.password))
-        return reply({error:"Kiểm tra email, họ tên, MSSV và mật khẩu tối thiểu 9 ký tự."},400);
-      const {data,error} = await admin.auth.admin.createUser({email,password:body.password,email_confirm:true});
-      if (error || !data.user) return reply({error:"Không tạo được tài khoản. Kiểm tra email đã tồn tại."},400);
-      const {error: profileError} = await admin.from("study_accounts").insert({id:data.user.id,email,full_name:name,student_code:code,role:"student",active:true,must_change:true});
-      if (profileError) {
-        await admin.auth.admin.deleteUser(data.user.id);
-        return reply({error:"Không tạo được hồ sơ. Kiểm tra mã sinh viên trùng."},400);
-      }
-      return reply({ok:true},201);
-    }
     if (!["set_active","reset_password","delete_student"].includes(body.action)) return reply({error:"Thao tác không hợp lệ."},400);
     if (typeof body.id !== "string") return reply({error:"Thiếu tài khoản."},400);
     const {data: target,error: targetError} = await admin.from("study_accounts").select("id,role,active,email").eq("id",body.id).single();
