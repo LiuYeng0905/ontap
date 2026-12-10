@@ -301,12 +301,22 @@ function renderReports(){
    if(r.reason==="answer"&&r.status==="pending"&&l&&reportChoices(r.question).length>=2){
     const panel=el("div");panel.style.cssText="padding:12px;margin:12px 0;background:#edf6f0;border:1px solid #c9dfd2;border-radius:12px;display:grid;gap:8px";
     const current=el("p","Đáp án hiện tại: chưa kiểm tra");current.style.margin="0";
-    const select=el("select");select.setAttribute("aria-label","Đáp án Admin xác nhận");select.append(new Option("Chọn đáp án chính xác",""));select.disabled=true;
+    const choices=el("div");choices.setAttribute("role","group");choices.setAttribute("aria-label","Chọn đáp án đúng theo báo lỗi");choices.style.cssText="display:grid;gap:8px";
     const inspect=el("button","Kiểm tra đáp án hiện tại","secondary");const save=el("button","Lưu đáp án và hoàn tất");save.disabled=true;
-    let matched=null;
-    inspect.onclick=async()=>{inspect.disabled=true;try{adminGuard();await loadCorrections();matched=await inspectReport(r,l);const idx=correctedIndex({lesson_id:l.id,question:matched.question,choices:matched.choices,correct_index:matched.correct});const currentChoice=reportChoices(r.question).find(c=>c.text===matched.choices[idx]);current.textContent="Đáp án hiện tại: "+(currentChoice?currentChoice.key+". ":"")+matched.choices[idx];select.replaceChildren(new Option("Chọn đáp án chính xác",""));reportChoices(r.question).forEach(c=>select.add(new Option(c.key+". "+c.text,String(matched.choices.indexOf(c.text)))));select.disabled=false;save.disabled=false}catch(e){current.textContent=e.message}finally{inspect.disabled=false}};
-    save.onclick=async()=>{if(!matched||select.value===""){notify("Chọn đáp án chính xác trước khi lưu.");return}const answer=matched.choices[Number(select.value)];if(!confirm("Xác nhận đáp án đúng: "+answer+"?"))return;save.disabled=true;try{adminGuard();const result=await db.rpc("hoho_resolve_answer",{p_report:r.id,p_path:l.path,p_question:matched.question,p_choices:matched.choices.slice().sort(),p_answer:answer,p_response:("Đáp án đã xác nhận: "+answer+(response.value.trim()?"\n"+response.value.trim():"")).slice(0,2000)});if(result.error)throw Error("Chưa lưu được đáp án. Kiểm tra SQL nâng cấp hoặc kết nối.");await loadCorrections();await loadReports();notify("Đã sửa đáp án và hoàn tất báo lỗi.")}catch(e){notify(e.message)}finally{save.disabled=false}};
-    panel.append(current,inspect,select,save);item.append(panel);
+    let matched=null,selected=null,currentText=null;
+    const proposed=(r.detail||"").split("\n")[0].replace(/^Đáp án đề xuất: /,"");
+    const options=reportChoices(r.question);
+    function renderChoices(){choices.replaceChildren();for(const c of options){
+      const b=el("button");b.type="button";b.disabled=!matched;b.setAttribute("aria-pressed",String(selected===c));b.style.cssText="display:grid;gap:5px;text-align:left;white-space:normal;line-height:1.45;padding:12px;border-radius:10px;border:2px solid "+(selected===c?"#18765b":"#c9dfd2")+";background:"+(selected===c?"#d4f0e2":"#fff")+";color:#234038";
+      b.append(el("span",c.key+". "+c.text));
+      const tags=[];if(c.text===currentText)tags.push("Đáp án hiện tại");if(proposed===c.key+". "+c.text)tags.push("Học viên đề xuất");if(selected===c)tags.push("Đã chọn để lưu");
+      if(tags.length){const tag=el("small",tags.join(" • "));tag.style.cssText="font-weight:600;color:#365b4c";b.append(tag);}
+      b.onclick=()=>{selected=c;save.disabled=false;renderChoices();};choices.append(b);
+    }}
+    renderChoices();
+    inspect.onclick=async()=>{inspect.disabled=true;matched=null;selected=null;currentText=null;save.disabled=true;renderChoices();try{adminGuard();await loadCorrections();const found=await inspectReport(r,l);const idx=correctedIndex({lesson_id:l.id,question:found.question,choices:found.choices,correct_index:found.correct});if(!options.every(c=>found.choices.filter(x=>x===c.text).length===1))throw Error("Không khớp đáp án trong báo lỗi.");matched=found;currentText=matched.choices[idx];const currentChoice=options.find(c=>c.text===currentText);current.textContent="Đáp án hiện tại: "+currentChoice.key+". "+currentText;renderChoices()}catch(e){matched=null;current.textContent=e.message;renderChoices()}finally{inspect.disabled=false}};
+    save.onclick=async()=>{if(!matched||selected===null){notify("Chọn đáp án chính xác trước khi lưu.");return}const answer=selected.text;if(!confirm("Xác nhận đáp án đúng: "+selected.key+". "+answer+"?"))return;save.disabled=true;try{adminGuard();const result=await db.rpc("hoho_resolve_answer",{p_report:r.id,p_path:l.path,p_question:matched.question,p_choices:matched.choices.slice().sort(),p_answer:answer,p_response:("Đáp án đã xác nhận: "+answer+(response.value.trim()?"\n"+response.value.trim():"")).slice(0,2000)});if(result.error)throw Error("Chưa lưu được đáp án. Kiểm tra SQL nâng cấp hoặc kết nối.");await loadCorrections();await loadReports();notify("Đã sửa đáp án và hoàn tất báo lỗi.")}catch(e){notify(e.message)}finally{save.disabled=selected===null}};
+    panel.append(current,inspect,el("strong","Chọn đáp án đúng (theo thứ tự học viên)"),choices,save);item.append(panel);
    }
    for(const [status,label] of [["resolved","Lưu và hoàn tất"],["no_issue","Không có lỗi"],["pending","Mở lại"]]){
     if(status===r.status||status==="resolved"&&r.reason==="answer"&&r.status==="pending"&&l&&reportChoices(r.question).length>=2)continue;
