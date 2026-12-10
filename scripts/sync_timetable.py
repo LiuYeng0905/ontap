@@ -12,20 +12,25 @@ def parse(w):
         if len(dates)!=2: continue
         start,end=[dt.datetime.strptime(x,'%d/%m/%Y').date().isoformat() for x in dates]
         if start < '2026-08-01': continue
-        group=[]; session=None; overrides={}; entries=[]
+        group=[]; session=None; overrides={}; entries=[]; last={}
         for row in s.iter_rows(min_row=9,max_col=13,values_only=True):
             a=str(row[0] or '')
             g=classes(a)
-            if g: group=g; session=None; overrides={}
+            if g: group=g; session=None; overrides={}; last={}
             if re.match(r'\d{1,2}h',a):
-                hour=int(a.split('h')[0]); session='Sáng' if hour<12 else 'Chiều' if hour<18 else 'Tối'
+                last={}; hour=int(a.split('h')[0]); session='Sáng' if hour<12 else 'Chiều' if hour<18 else 'Tối'
             for i in range(6):
                 v=str(row[1+2*i] or '').strip(); room=str(row[2+2*i] or '').strip()
                 c=classes(v)
-                if c: overrides[i]=c; continue
+                if c: overrides[i]=c; last.pop(i,None); continue
+                sg=re.match(r'^SG\s*:\s*(\d+)\s*/\s*(\d+)',v,re.I)
+                if sg:
+                    if i in last: last.pop(i)['periods']=sg[1]+'/'+sg[2]
+                    continue
                 if not v or not room or room in ('(*)','*') or not group or not session or v.startswith(('SG:', 'KHOA ')): continue
                 th=bool(re.match(r'TH\s*/',v,re.I))
                 entries.append(dict(day=i,session=session,subject=re.sub(r'^TH\s*/\s*','',v,flags=re.I),room=room,th=th,classes=overrides.pop(i,group)))
+                last[i]=entries[-1]
         if entries: weeks[start]=dict(start=start,end=end,title=title,entries=entries)
     return sorted(weeks.values(),key=lambda x:x['start'])
 def snapshot(weeks, cutoff):
