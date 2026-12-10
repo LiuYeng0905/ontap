@@ -331,7 +331,7 @@ function renderManagement(){
    const visible=el("input");visible.type="checkbox";visible.checked=l.visible;const label=el("label");label.append(visible,document.createTextNode(" Hiện cho học viên"));
    const submit=el("button","Lưu thay đổi");submit.type="submit";const row=el("div",undefined,"row");row.append(el("span","Thứ tự"),pos,label,submit);form.append(row);
    form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{adminGuard();checkResult(await db.from("study_library").update({position:Number(pos.value),visible:visible.checked}).eq("id",l.id).select("id").single());await loadLibrary();notify("Đã lưu thay đổi.")}catch(err){notify(err.message)}finally{submit.disabled=false}};
-   const detail=el("details");const summary=el("summary",l.title+" · "+(l.visible?"Hiện":"Ẩn"));
+   const detail=el("details");const summary=el("summary");const titleLabel=el("span",l.title,"lesson-title-label");const stateLabel=el("span",l.visible?"Đang hiện":"Đang ẩn",l.visible?"lesson-state is-visible":"lesson-state is-hidden");summary.append(titleLabel,stateLabel);
    const tools=el("div",undefined,"lesson-tools");
    const file=el("input");file.type="file";file.accept=".html,text/html";file.setAttribute("aria-label","File HTML mới");file.hidden=true;
    const replace=el("button","Thay file HTML","secondary");replace.type="button";replace.insertAdjacentHTML("afterbegin","<svg class=\"admin-action-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-7m-3 3 3-3 3 3\"/></svg>");
@@ -374,17 +374,26 @@ function bindLibrary(){
  $("searchLessons").oninput=renderLibrary;
  $("refreshLibrary").onclick=()=>loadLibrary().catch(e=>notify(e.message));
  bindForm("subjectForm",async()=>{adminGuard();checkResult(await db.from("study_subjects").insert({title:$("subjectTitle").value.trim(),position:Math.min(100000,Math.max(0,...subjects.map(s=>s.position))+10)}));$("subjectForm").reset();await loadLibrary();notify("Đã thêm môn học.")});
+ $("uploadFile").onchange=()=>{$("uploadStatus").textContent=$("uploadFile").files.length?"Đã chọn "+$("uploadFile").files.length+" file.":""};
  bindForm("uploadForm",async()=>{
-  adminGuard();const f=$("uploadFile").files[0];const title=(f?.name||"").replace(/\.html$/i,"").trim(),subject_id=$("uploadSubject").value;
-  if(!f||!/\.html$/i.test(f.name)||f.size===0||f.size>20*1024*1024||!title||!subject_id)throw Error("Chọn môn và file HTML hợp lệ (tối đa 20 MB).");
-  if(Array.from(title).length>150)throw Error("Tên file quá dài (tối đa 150 ký tự, không tính .html). Vui lòng đổi tên file.");
-  const path="lesson-"+crypto.randomUUID()+".html";
-  const bucket=db.storage.from("study-lessons");
-  checkResult(await bucket.upload(path,f,{contentType:"text/html",upsert:false}));
-  const pos=Math.min(100000,Math.max(0,...library.filter(l=>l.subject_id===subject_id).map(l=>l.position))+10);
-  const result=await db.from("study_library").insert({title,subject_id,path,position:pos,visible:false});
-  if(result.error){await bucket.remove([path]);throw Error("Chưa lưu được bài. Vui lòng thử lại.")}
-  $("uploadForm").reset();await loadLibrary();notify("Đã tải bài lên ở trạng thái ẩn. Mở thử rồi bật hiện cho học viên.");
+  adminGuard();const input=$("uploadFile"),subject=$("uploadSubject"),files=Array.from(input.files),subject_id=subject.value,status=$("uploadStatus");
+  if(!files.length||!subject_id)throw Error("Chọn môn và ít nhất một file HTML.");
+  const entries=files.map(f=>({f,title:f.name.replace(/\.html$/i,"").trim()}));
+  const invalid=entries.filter(({f,title})=>!/\.html$/i.test(f.name)||!f.size||f.size>20*1024*1024||!title||Array.from(title).length>150);
+  if(invalid.length){status.textContent="File không hợp lệ: "+invalid.map(x=>x.f.name).join(", ");throw Error("Mỗi file phải là HTML hợp lệ, tối đa 20 MB và tên bài tối đa 150 ký tự.")}
+  const bucket=db.storage.from("study-lessons"),failed=[];let success=0,pos=Math.max(0,...library.filter(l=>l.subject_id===subject_id).map(l=>l.position));
+  input.disabled=true;subject.disabled=true;
+  try{
+   for(let i=0;i<entries.length;i++){
+    const {f,title}=entries[i];status.textContent="Đang tải "+(i+1)+"/"+entries.length+": "+f.name;
+    let path=null,uploaded=false;
+    try{adminGuard();path="lesson-"+crypto.randomUUID()+".html";checkResult(await bucket.upload(path,f,{contentType:"text/html",upsert:false}));uploaded=true;
+     const next=Math.min(100000,pos+10);checkResult(await db.from("study_library").insert({title,subject_id,path,position:next,visible:false}));pos=next;success++;
+    }catch(e){if(uploaded)try{await bucket.remove([path])}catch{}failed.push(f.name)}
+   }
+   input.value="";status.textContent="Đã tải "+success+"/"+entries.length+" bài (mặc định ẩn)."+(failed.length?" Chưa tải được: "+failed.join(", ")+". Hãy chọn lại riêng các file này.":"");
+   await loadLibrary();notify(failed.length?"Đã hoàn tất, một số file cần tải lại.":"Đã tải tất cả bài lên ở trạng thái ẩn.");
+  }finally{input.disabled=false;subject.disabled=false}
  });
 }
 
