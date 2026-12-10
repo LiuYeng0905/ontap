@@ -1,0 +1,27 @@
+name: Timetable sync
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    paths:
+      - '.github/workflows/timetable-sync.yml'
+      - 'scripts/sync_timetable.py'
+permissions:
+  contents: write
+concurrency:
+  group: timetable-sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install openpyxl
+      - run: python scripts/sync_timetable.py
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add timetable-data.json
+          git diff --cached --quiet || git commit -m 'Sync school timetable'
+          git pull --rebase
+          git push
