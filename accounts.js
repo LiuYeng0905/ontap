@@ -334,8 +334,8 @@ function renderManagement(){
    const detail=el("details");const summary=el("summary",l.title+" · "+(l.visible?"Hiện":"Ẩn"));
    const tools=el("div",undefined,"lesson-tools");
    const file=el("input");file.type="file";file.accept=".html,text/html";file.setAttribute("aria-label","File HTML mới");
-   const replace=el("button","Thay file HTML","secondary");replace.type="button";
-   const remove=el("button","Xóa bài","lesson-danger");remove.type="button";
+   const replace=el("button","Thay file HTML","secondary");replace.type="button";replace.insertAdjacentHTML("afterbegin","<svg class=\"admin-action-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-7m-3 3 3-3 3 3\"/></svg>");
+   const remove=el("button","Xóa bài","lesson-danger");remove.type="button";remove.insertAdjacentHTML("afterbegin","<svg class=\"admin-action-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7\"/></svg>");
    const busy=v=>{submit.disabled=v;replace.disabled=v;remove.disabled=v;file.disabled=v};
    const bucket=db.storage.from("study-lessons");
    const cleanup=async path=>{try{const r=await bucket.remove([path]);return !r.error&&Array.isArray(r.data)&&r.data.length>0}catch{return false}};
@@ -373,8 +373,9 @@ function bindLibrary(){
  $("refreshLibrary").onclick=()=>loadLibrary().catch(e=>notify(e.message));
  bindForm("subjectForm",async()=>{adminGuard();checkResult(await db.from("study_subjects").insert({title:$("subjectTitle").value.trim(),position:Math.min(100000,Math.max(0,...subjects.map(s=>s.position))+10)}));$("subjectForm").reset();await loadLibrary();notify("Đã thêm môn học.")});
  bindForm("uploadForm",async()=>{
-  adminGuard();const f=$("uploadFile").files[0];const title=$("uploadTitle").value.trim(),subject_id=$("uploadSubject").value;
-  if(!f||!/\.html$/i.test(f.name)||f.size===0||f.size>20*1024*1024||!title||!subject_id)throw Error("Chọn môn, tên và file HTML hợp lệ (tối đa 20 MB).");
+  adminGuard();const f=$("uploadFile").files[0];const title=(f?.name||"").replace(/\.html$/i,"").trim(),subject_id=$("uploadSubject").value;
+  if(!f||!/\.html$/i.test(f.name)||f.size===0||f.size>20*1024*1024||!title||!subject_id)throw Error("Chọn môn và file HTML hợp lệ (tối đa 20 MB).");
+  if(Array.from(title).length>150)throw Error("Tên file quá dài (tối đa 150 ký tự, không tính .html). Vui lòng đổi tên file.");
   const path="lesson-"+crypto.randomUUID()+".html";
   const bucket=db.storage.from("study-lessons");
   checkResult(await bucket.upload(path,f,{contentType:"text/html",upsert:false}));
