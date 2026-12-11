@@ -2,10 +2,44 @@ const vnDay=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"}).f
 const dayAdd=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const dayDiff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
-export function scheduleSubjectName(value,subjects=[]){const raw=String(value||"").trim().replace(/\s+/g," ");const match=subjects.find(x=>x.title.toLocaleLowerCase("vi")===raw.toLocaleLowerCase("vi"));if(match)return match.title;if(raw===raw.toLocaleUpperCase("vi")){const lower=raw.toLocaleLowerCase("vi");return lower.charAt(0).toLocaleUpperCase("vi")+lower.slice(1)}return raw}
+const norm=v=>String(v||"").toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
+export const SCHEDULE_REFRESH_MS=300000;
+export const CLASS_CODE="02";
+export const scheduleTable=kind=>kind==="test"?"study_test_schedule":"study_exam_schedule";
+export const isExam=e=>/(^|[\s/(:-])thi(?=$|[\s/):.-])/iu.test(e.subject||"");
+export function scheduleSubjectName(value,subjects=[]){const raw=String(value||"").trim().replace(/\s+/g," ");const match=subjects.find(x=>norm(x.title)===norm(raw));if(match)return match.title;if(raw===raw.toLocaleUpperCase("vi")){const lower=raw.toLocaleLowerCase("vi");return lower.charAt(0).toLocaleUpperCase("vi")+lower.slice(1)}return raw}
 export function extractTimetableExams(data,subjects=[]){
  if(!Array.isArray(data?.weeks))throw Error("Invalid timetable");
- return data.weeks.flatMap(w=>(w.entries||[]).filter(e=>e.classes?.includes("02")&&/(^|[\s/(:-])thi(?=$|[\s/):.-])/iu.test(e.subject||"")).map(e=>({title:scheduleSubjectName(e.subject.replace(/^THI\s*/iu,"").replace(/^(?:TH|LT)\s*\/\s*/iu,"").replace(/^KẾT THÚC MÔN\s*/iu,"").trim()||e.subject,subjects),format:/^THI\s+TH\s*\//iu.test(e.subject)?"practice":/^THI\s+LT\s*\//iu.test(e.subject)?"theory":e.th?"practice":"theory",date:dayAdd(w.start,e.day),kind:"official",session:e.session,room:e.room})));
+ return data.weeks.flatMap(w=>(w.entries||[]).filter(e=>e.classes?.includes(CLASS_CODE)&&isExam(e)).map(e=>({title:scheduleSubjectName(e.subject.replace(/^THI\s*/iu,"").replace(/^(?:TH|LT)\s*\/\s*/iu,"").replace(/^KẾT THÚC MÔN\s*/iu,"").trim()||e.subject,subjects),format:/^THI\s+TH\s*\//iu.test(e.subject)?"practice":/^THI\s+LT\s*\//iu.test(e.subject)?"theory":e.th?"practice":"theory",date:dayAdd(w.start,e.day),kind:"official",session:e.session,room:e.room})));
 }
-export function combineUpcoming(official,manual){const now=vnDay();const norm=v=>String(v||"").toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();const extra=manual.filter(r=>r.kind==="test"||!official.some(e=>e.date===r.date&&norm(e.title).replace(/^thuc hanh |^ly thuyet /,"")===norm(r.title)&&(!r.session||r.session===e.session)&&(r.format==="unspecified"||r.format===e.format)));return [...official,...extra].filter(r=>r.date>=now).sort((a,b)=>a.date.localeCompare(b.date)||Number(b.kind==="official")-Number(a.kind==="official")||["Sáng","Chiều","Tối"].indexOf(a.session)-["Sáng","Chiều","Tối"].indexOf(b.session)).map(r=>({...r,days:dayDiff(now,r.date)}));}
+export function combineUpcoming(official,manual){
+ const now=vnDay(),key=e=>[norm(e.title),e.date,e.kind==="test"?"test":"exam",e.format||"unspecified",e.session||""].join("|");
+ const seen=new Set(),unique=official.filter(e=>{const k=key(e);if(seen.has(k))return false;seen.add(k);return true});
+ const extra=manual.filter(r=>r.kind==="test"||!unique.some(e=>e.date===r.date&&norm(e.title)===norm(r.title)&&(r.format==="unspecified"||!r.format||r.format===e.format)));
+ return [...unique,...extra].filter(r=>r.date>=now).sort((a,b)=>a.date.localeCompare(b.date)||Number(b.kind==="official")-Number(a.kind==="official")||["Sáng","Chiều","Tối"].indexOf(a.session)-["Sáng","Chiều","Tối"].indexOf(b.session)||String(a.format).localeCompare(String(b.format))).map(r=>({...r,days:dayDiff(now,r.date)}));
+}
+export async function fetchScheduleRows(db,{upcomingOnly=false}={}){
+ const [exam,test]=await Promise.all(["exam","test"].map(kind=>{let q=db.from(scheduleTable(kind)).select("subject_id,exam_date,start_date,session,format,study_subjects(title)");if(upcomingOnly)q=q.gte("exam_date",vnDay());return q.order("exam_date").order("format")}));
+ return {exam,test};
+}
+export function manualEvents(result,subjects=[]){
+ return ["exam","test"].flatMap(kind=>(result[kind]?.data||[]).map(r=>({title:r.study_subjects?.title||subjects.find(x=>x.id===r.subject_id)?.title,date:r.exam_date,kind,session:r.session,format:r.format}))).filter(r=>r.title);
+}
+const SNAPSHOT_KEY="hoho-tkb-cache",FETCH_KEY="hoho-tkb-fetch-v2",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
+let snapshotPending=null;
+function readSnapshot(){try{const data=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null");return data?.weeks?.length?data:null}catch{return null}}
+function staleSnapshot(data){return !data||!Number.isFinite(Date.parse(data.updated))||Date.now()-Date.parse(data.updated)>3600000}
+export async function loadSchoolSnapshot({force=false}={}){
+ if(snapshotPending)return snapshotPending;
+ const cached=readSnapshot();let fetchedAt=0;try{fetchedAt=Number(localStorage.getItem(FETCH_KEY)||0)}catch{}
+ if(!force&&cached&&Date.now()-fetchedAt>=0&&Date.now()-fetchedAt<SCHEDULE_REFRESH_MS)return {data:cached,stale:staleSnapshot(cached),offline:false};
+ snapshotPending=(async()=>{try{
+ const response=await fetch(URL+"?v="+Math.floor(Date.now()/SCHEDULE_REFRESH_MS),{cache:"no-cache"});
+ if(!response.ok)throw Error("Timetable unavailable");const incoming=await response.json();if(!incoming?.weeks?.length)throw Error("Invalid timetable");
+ const existing=readSnapshot();const data=existing&&Date.parse(existing.updated)>Date.parse(incoming.updated)?existing:incoming;
+ try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(data));localStorage.setItem(FETCH_KEY,String(Date.now()))}catch{}
+ return {data,stale:staleSnapshot(data),offline:false};
+ }catch{return {data:readSnapshot()||cached,stale:true,offline:true}}})();
+ try{return await snapshotPending}finally{snapshotPending=null}
+}
 export function appendUpcoming(card,upcoming,{subjects=[],stale=false}={}){for(const nextExam of upcoming){const test=nextExam.kind==="test";const row=el("div",undefined,"upcoming-event "+(test?"is-test":"is-exam"));const info=el("div",undefined,"upcoming-info");const title=el("div",undefined,"upcoming-title");const name=el("strong",scheduleSubjectName(nextExam.title,subjects));const type=el("span",(test?"Kiểm tra":"Thi")+(nextExam.format==="theory"?" LT":nextExam.format==="practice"?" TH":""),"upcoming-badge");title.append(name,type);const meta=el("small",nextExam.date.split("-").reverse().join("/")+(nextExam.session?" · "+nextExam.session:"")+(nextExam.room?" · "+nextExam.room:""),"upcoming-meta");info.append(title,meta);if(stale&&nextExam.kind==="official")info.append(el("small","Lịch thi chưa được xác minh mới nhất","upcoming-meta"));const count=el("div",undefined,"upcoming-count");const number=el("b",nextExam.days===0?"Hôm nay":String(nextExam.days));if(nextExam.days===0)number.classList.add("is-today");count.append(number);if(nextExam.days>0)count.append(el("small","ngày nữa"));row.append(info,count);card.append(row)}}
