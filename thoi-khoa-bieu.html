@@ -39,4 +39,4 @@ draw();
 async function readManual(){if(busy)return;busy=true;lastRead=Date.now();try{if(!db){const cfg=window.STUDY_CONFIG;const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");db=createClient(cfg.url,cfg.key)}const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){manual=[];subjects=[];manualState="guest";return}const results=await fetchScheduleRows(db,{upcomingOnly:true});if(results.exam.error||results.test.error)throw Error("Schedule unavailable");manual=manualEvents(results);subjects=manual.map(x=>({title:x.title}));manualState="ready"}catch{manual=[];subjects=[];manualState="error"}finally{busy=false;draw()}}
 void readManual();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){draw();if(Date.now()-lastRead>=SCHEDULE_REFRESH_MS)void readManual()}});
-</script><script type="module" src="visitor-analytics.js?v=1"></script></body></html>
+</script><script type="module" src="visitor-analytics.js?v=3"></script></body></html>
