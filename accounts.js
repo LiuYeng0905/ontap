@@ -325,6 +325,11 @@ async function refreshReportBadge(){const id=profile?.id;if(profile?.role!=="stu
 function reportNorm(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().trim()}
 function filterReportCards(){const q=reportNorm($("reportSearch").value);const cards=[...$("reportList").querySelectorAll(".report-item")];let n=0;for(const card of cards){const hit=!q||card.dataset.search.includes(q);card.hidden=!hit;if(hit)n++} $("reportSearchCount").textContent=q?`${n}/${cards.length} góp ý`:`${cards.length} góp ý`; $("reportEmpty").hidden=!q||n>0;}
 function responseParts(value){const lines=String(value||"").split("\n");if(!lines[0].startsWith("Đáp án đã xác nhận: "))return {answer:"",reason:"",note:String(value||"")};const answer=lines.shift().slice("Đáp án đã xác nhận: ".length);const reason=lines[0]?.startsWith("Lý do: ")?lines.shift().slice(6):"";const old=lines.findIndex(x=>x.startsWith("Đáp án đã xác nhận: "));return {answer,reason,note:lines.slice(0,old<0?lines.length:old).join("\n").trim()}}
+function reportSectionIcon(type){
+ const icon=el("span",undefined,"report-clean-icon "+type);
+ icon.innerHTML=type==="flag"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3m0 1c5-5 9 5 15 0v10c-6 5-10-5-15 0"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z"/></svg>';
+ return icon;
+}
 function renderReports(){
  if(!profile)return;
  const admin=profile.role==="admin",filter=$("reportFilter").value,list=$("reportList");list.replaceChildren();
@@ -333,12 +338,26 @@ function renderReports(){
  for(const r of rows){
   const l=library.find(x=>x.id===r.lesson_id),s=subjects.find(x=>x.id===l?.subject_id),a=accounts.find(x=>x.id===r.user_id);
   const item=el("div",undefined,"report-item");item.dataset.search=reportNorm([s?.title,l?.title,a?.full_name,a?.email,a?.student_code,r.question,r.detail,r.response,reasonLabels[r.reason]].join(" "));
-  item.append(el("b",[s?.title,l?.title||"Bài hiện không khả dụng"].filter(Boolean).join(" • ")),el("div",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));
-  if(admin)item.append(el("div",a?[a.full_name,a.email,a.student_code].filter(Boolean).join(" • "):"Học viên "+r.user_id,"muted"));
-  const opts=reportChoices(r.question);const qbox=el("div",undefined,"report-question-box");qbox.append(el("strong",opts.length?r.question.split(/\n\s*[A-Z]\.\s*/)[0]:r.question));for(const c of opts){const row=el("div",undefined,"report-option");row.append(el("b",c.key+"."),el("span",c.text));qbox.append(row)}item.append(qbox,el("strong",reasonLabels[r.reason]||r.reason,"report-reason"));
-  if(r.detail){const parts=r.detail.split("\n");if(parts[0].startsWith("Đáp án đề xuất: ")){item.append(el("p",parts.shift(),"report-proposal"));if(parts.length)item.append(el("p",parts.join("\n")));}else item.append(el("p",r.detail));}
-  item.append(el("span",reportLabels[r.status]||r.status,"report-badge"+(r.status==="pending"?"":" done")));
-  const resultParts=responseParts(r.response);if(r.response){const result=el("div",undefined,"report-result");result.append(el("small","PHẢN HỒI MỚI NHẤT"));if(resultParts.answer){const option=opts.find(c=>c.text===resultParts.answer);result.append(el("strong",(option?option.key+". ":"")+resultParts.answer));if(resultParts.reason)result.append(el("div","Lý do: "+resultParts.reason));}if(resultParts.note)result.append(el("div",resultParts.note));item.append(result)}
+  if(admin){
+   item.classList.add("report-clean");
+   const head=el("div",undefined,"report-clean-head");
+   head.append(el("span",s?.title||"Bài học","report-clean-subject"),el("span",reportLabels[r.status]||r.status,"report-badge"+(r.status==="pending"?"":" done")));
+   item.append(head,el("h3",l?.title||"Bài hiện không khả dụng","report-clean-title"));
+   const meta=el("div",undefined,"report-clean-meta");meta.append(el("span",a?.full_name||"Học viên"),el("span",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})));
+   item.append(meta);
+   const identity=el("details",undefined,"report-clean-identity");identity.append(el("summary","Thông tin học viên"),el("div",[a?.email,a?.student_code].filter(Boolean).join(" · ")||r.user_id));item.append(identity);
+  }else{
+   item.append(el("b",[s?.title,l?.title||"Bài hiện không khả dụng"].filter(Boolean).join(" • ")),el("div",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));
+  }
+  const opts=reportChoices(r.question),general=r.question.startsWith("Lỗi chung của bài:");
+  const content=admin?el("div",undefined,"report-clean-section"):item;
+  if(admin){const heading=el("div",undefined,"report-clean-heading");heading.append(reportSectionIcon("flag"),el("strong","Nội dung báo lỗi"));content.append(heading)}
+  const qbox=el("div",undefined,"report-question-box");qbox.append(el("strong",opts.length?r.question.split(/\n\s*[A-Z]\.\s*/)[0]:r.question));for(const c of opts){const row=el("div",undefined,"report-option");row.append(el("b",c.key+"."),el("span",c.text));qbox.append(row)}
+  if(!admin||!general)content.append(qbox);
+  if(r.detail){const parts=r.detail.split("\n");if(parts[0].startsWith("Đáp án đề xuất: ")){content.append(el("p",parts.shift(),"report-proposal"));if(parts.length)content.append(el("p",parts.join("\n")));}else content.append(el("p",r.detail));}
+  content.append(el("div",(general&&admin?"Góp ý chung · ":"")+(reasonLabels[r.reason]||r.reason),"report-reason"));
+  if(admin)item.append(content);else item.append(el("span",reportLabels[r.status]||r.status,"report-badge"+(r.status==="pending"?"":" done")));
+  const resultParts=responseParts(r.response);if(r.response||admin){const result=el("div",undefined,admin?"report-clean-section report-clean-response":"report-result");if(admin){const heading=el("div",undefined,"report-clean-heading");heading.append(reportSectionIcon("message"),el("strong","Phản hồi của admin"));result.append(heading)}else result.append(el("small","PHẢN HỒI MỚI NHẤT"));if(resultParts.answer){const option=opts.find(c=>c.text===resultParts.answer);result.append(el("strong",(option?option.key+". ":"")+resultParts.answer));if(resultParts.reason)result.append(el("div","Lý do: "+resultParts.reason));}if(resultParts.note)result.append(el("div",resultParts.note));if(!r.response&&admin)result.append(el("div","Chưa có phản hồi","muted"));item.append(result)}
   if(admin){
    const response=el("textarea");response.rows=3;response.maxLength=2000;response.placeholder="Phản hồi cho học viên";response.value=resultParts.note;response.setAttribute("aria-label","Phản hồi Admin");
    const actions=el("div",undefined,"row");
@@ -367,7 +386,7 @@ function renderReports(){
     if(status===r.status||status==="resolved"&&r.reason==="answer"&&r.status==="pending"&&l&&reportChoices(r.question).length>=2)continue;
     const b=el("button",label,status==="resolved"?undefined:"secondary");b.onclick=async()=>{b.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({status,response:response.value.trim(),handled_at:status==="pending"?null:new Date().toISOString()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã cập nhật báo lỗi.")}catch(e){notify(e.message)}finally{b.disabled=false}};actions.append(b)
    }
-   const save=el("button","Lưu phản hồi","secondary");save.onclick=async()=>{save.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({response:(resultParts.answer?"Đáp án đã xác nhận: "+resultParts.answer+"\nLý do: "+resultParts.reason+"\n":"")+response.value.trim()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã lưu phản hồi.")}catch(e){notify(e.message)}finally{save.disabled=false}};if(r.status!=="pending")actions.append(save);const reply=el("details",undefined,"report-edit");reply.append(el("summary","Phản hồi và trạng thái"),response,actions);item.append(reply);
+   const save=el("button","Lưu phản hồi","secondary");save.onclick=async()=>{save.disabled=true;try{adminGuard();checkResult(await db.from("study_question_reports").update({response:(resultParts.answer?"Đáp án đã xác nhận: "+resultParts.answer+"\nLý do: "+resultParts.reason+"\n":"")+response.value.trim()}).eq("id",r.id).select("id").single());await loadReports();notify("Đã lưu phản hồi.")}catch(e){notify(e.message)}finally{save.disabled=false}};if(r.status!=="pending")actions.append(save);const reply=el("details",undefined,"report-edit");reply.append(el("summary",r.status==="pending"?"Phản hồi và xử lý":"Chỉnh sửa phản hồi"),response,actions);item.append(reply);
   }
   list.append(item);
  }
