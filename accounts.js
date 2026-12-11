@@ -76,7 +76,7 @@ async function refresh({quiet=false}={}){
   else{
     showLibrarySections();
     if(!quiet)notify("");
-    if(changed)try{await Promise.all([loadLibrary(),...(p.role==="admin"?[loadGoogleRequests()]:[refreshReportBadge()])])}catch(err){notify(err.message)}
+    if(changed)try{await Promise.all([loadLibrary(),...(p.role==="admin"?[loadGoogleRequests(),refreshAdminReportBadge().catch(()=>{})]:[refreshReportBadge()])])}catch(err){notify(err.message)}
   }
 }
 function bindForm(id,task){
@@ -295,11 +295,24 @@ async function inspectReport(r,l){
   frame.srcdoc=content+script;document.body.append(frame);
  });
 }
-let reportContext=null,reportRows=[],reportLoad=0;
+let reportContext=null,reportRows=[],reportLoad=0,adminReportBadgeRequest=0;
+function setAdminReportBadge(count){
+ const button=document.querySelector('[data-admin-tab="reports"]');if(!button)return;
+ let badge=button.querySelector('.admin-report-count');
+ if(!count){badge?.remove();button.removeAttribute("aria-label");return}
+ if(!badge){badge=el("span",undefined,"admin-report-count");badge.style.cssText="position:absolute;top:4px;right:5px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#b42336;color:white;display:grid;place-items:center;font:700 11px/1 system-ui;pointer-events:none";badge.setAttribute("aria-hidden","true");button.style.position="relative";button.append(badge)}
+ badge.textContent=count>99?"99+":String(count);button.setAttribute("aria-label","Báo lỗi: "+count+" chưa xử lý");
+}
+async function refreshAdminReportBadge(){
+ const p=profile;if(!p?.active||p.role!=="admin"||p.must_change||!document.querySelector('[data-admin-tab="reports"]'))return;
+ const request=++adminReportBadgeRequest;
+ const {count,error}=await db.from("study_question_reports").select("id",{count:"exact",head:true}).eq("status","pending");
+ if(!error&&request===adminReportBadgeRequest&&profile?.id===p.id&&profile.role==="admin"&&profile.active&&!profile.must_change&&Number.isInteger(count))setAdminReportBadge(count);
+}
 const reasonLabels={answer:"Đáp án chưa chính xác",content:"Nội dung câu hỏi bị sai",typo:"Lỗi chính tả",display:"Lỗi hiển thị",other:"Khác"};
 const reportLabels={pending:"Chưa xử lý",resolved:"Đã xử lý",no_issue:"Không có lỗi"};
 function closeReport(){reportContext=null;const dialog=$("reportDialog");if(dialog.open)dialog.close();$("reportForm").reset();$("reportQuestion").textContent="";$("reportMessage").textContent=""}
-function resetReports(){++reportLoad;reportRows=[];closeReport();$("reportList").replaceChildren();$("reportFilter").value="";$("reportSearch").value="";show("reportsView",false)}
+function resetReports(){++reportLoad;++adminReportBadgeRequest;setAdminReportBadge(0);reportRows=[];closeReport();$("reportList").replaceChildren();$("reportFilter").value="";$("reportSearch").value="";show("reportsView",false)}
 function reportChoices(question){return Array.from(question.matchAll(/(?:^|\n)\s*([A-Z])\.\s*([^\n]+)/g),m=>({key:m[1],text:m[2].trim()}))}
 function proposalChoices(c){return Array.isArray(c?.choices)&&Number.isInteger(c.correctIndex)&&c.correctIndex>=0&&c.correctIndex<c.choices.length?c.choices.map((text,i)=>({key:String.fromCharCode(65+i),text,index:i})).filter(x=>x.index!==c.correctIndex&&reportNorm(x.text)!==reportNorm(c.choices[c.correctIndex])):[]}
 function refreshReportProposal(){const select=$("reportProposal"),choices=proposalChoices(reportContext);select.replaceChildren(new Option("Chọn đáp án đề xuất",""));for(const c of choices)select.add(new Option(c.key+". "+c.text,c.key+". "+c.text));select.add(new Option("Không có đáp án phù hợp","Không có đáp án phù hợp"));const visible=$("reportReason").value==="answer"&&Array.isArray(reportContext?.choices);$("reportProposalWrap").hidden=!visible;select.required=visible;}
@@ -325,7 +338,7 @@ async function loadReports(){
   const page=checkResult(result)||[];rows.push(...page);if(page.length<200)break;
  }
  if(profile?.id!==id||n!==reportLoad)return;
- reportRows=rows;renderReports();if(profile.role==='student'){const latest=rows.reduce((a,r)=>r.handled_at&&r.handled_at>a?r.handled_at:a,'');if(latest)try{localStorage.setItem('hoho-report-seen:'+id,latest)}catch{};refreshReportBadge().catch(()=>{});}
+ reportRows=rows;renderReports();if(profile.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile.role==='student'){const latest=rows.reduce((a,r)=>r.handled_at&&r.handled_at>a?r.handled_at:a,'');if(latest)try{localStorage.setItem('hoho-report-seen:'+id,latest)}catch{};refreshReportBadge().catch(()=>{});}
 }
 async function refreshReportBadge(){const id=profile?.id;if(profile?.role!=="student")return;const r=await db.from("study_question_reports").select("id,handled_at").eq("user_id",id).neq("status","pending");if(r.error||profile?.id!==id)return;const b=document.querySelector('[data-student-tab="reports"]');if(!b)return;let badge=b.querySelector('.report-update-count');const seen=localStorage.getItem('hoho-report-seen:'+id)||'';const count=(r.data||[]).filter(x=>x.handled_at&&x.handled_at>seen).length;if(!badge){badge=el('small',undefined,'report-update-count');badge.style.cssText='background:#e0f4ec;color:#176c50;border-radius:8px;padding:2px 5px';b.append(badge)}badge.textContent=count?count+' mới':'';badge.hidden=!count;}
 function reportNorm(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().trim()}
@@ -637,6 +650,7 @@ async function init(){
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
   await refresh();
-  setInterval(()=>{if(profile?.role==="student")refreshReportBadge().catch(()=>{});if(profile||pendingGoogle)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshAdminReportBadge().catch(()=>{})});
+  setInterval(()=>{if(!document.hidden&&profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile?.role==="student")refreshReportBadge().catch(()=>{});if(profile||pendingGoogle)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
 }
 init().catch(()=>notify("Không tải được hệ thống. Vui lòng thử lại."));
