@@ -28,11 +28,20 @@ export function createVisitorRecorder({storage,now=Date.now,uuid,send}){
   };
 }
 function start(){
+  if(document.body.dataset.portal==='admin')return;
   const cfg=window.STUDY_CONFIG;
   if(!cfg?.url||!cfg.key||!crypto.randomUUID)return;
+  // Use the current auth session (when present), so the server can exclude admins.
+  // Do not fall back to anonymous if a stored session token is expired or rejected.
+  const authKey='sb-'+new URL(cfg.url).hostname.split('.')[0]+'-auth-token';
+  const headers=()=>{
+    const h={apikey:cfg.key,'Content-Type':'application/json'};
+    try{const session=JSON.parse(localStorage.getItem(authKey)||'null');if(session?.access_token)h.Authorization='Bearer '+session.access_token}catch{}
+    return h;
+  };
   const record=createVisitorRecorder({storage:localStorage,uuid:()=>crypto.randomUUID(),send:async id=>{
     const res=await fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/hoho_record_browser',{
-      method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},
+      method:'POST',headers:headers(),
       body:JSON.stringify({p_browser:id}),keepalive:true,cache:'no-store'
     });return res.ok;
   }});
@@ -49,7 +58,7 @@ function start(){
       if(ts-Number(sessionStorage.getItem(key)||0)<30000)return;
       sessionStorage.setItem(key,String(ts));
       void fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/hoho_record_feature',{
-        method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},
+        method:'POST',headers:headers(),
         body:JSON.stringify({p_browser:state.id,p_feature:feature}),keepalive:true,cache:'no-store'
       }).then(r=>{if(!r.ok)sessionStorage.removeItem(key)}).catch(()=>{try{sessionStorage.removeItem(key)}catch{}});
     }catch{}
