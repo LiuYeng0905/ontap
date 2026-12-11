@@ -1,4 +1,4 @@
-import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=4";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=5";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;
@@ -87,7 +87,7 @@ function bindForm(id,task){
 function renderAccounts(){
   const term=$("searchAccounts").value.trim().toLocaleLowerCase("vi");
   const list=$("accountList");list.replaceChildren();
-  $("accountCount").textContent=accounts.length+" tài khoản • "+accounts.filter(a=>a.active).length+" đang hoạt động";
+  $("accountCount").textContent=accounts.length+" tài khoản";
   for(const a of accounts.filter(a=>[a.full_name,a.email,a.student_code].some(v=>String(v||"").toLocaleLowerCase("vi").includes(term)))){
     const row=document.createElement("div");row.className="list-account";
     const name=document.createElement("b");name.textContent=a.full_name;row.append(name);
