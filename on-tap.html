@@ -81,6 +81,27 @@ main:has(>#adminNav:not([hidden])) #accountList .list-account>.row{grid-column:a
 main:has(>#adminNav:not([hidden])) #googleRequests .list-account{grid-template-columns:minmax(125px,1fr) minmax(160px,1.5fr) minmax(200px,auto)}
 main:has(>#adminNav:not([hidden])) #googleRequests .list-account>.row{grid-column:auto}
 }
+</style><style id="hoho-admin-pc-flat">
+@media(min-width:1024px){
+main:has(>#adminNav:not([hidden])){column-gap:28px;row-gap:12px}
+main:has(>#adminNav:not([hidden]))>#adminNav{background:transparent;border:0;border-right:1px solid #dce6e0;border-radius:0;padding:12px 14px 12px 0}
+main:has(>#adminNav:not([hidden])) .admin-tabs button{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;min-height:44px!important;padding:10px 12px!important;gap:12px!important;border:0;border-radius:6px;box-shadow:none}
+main:has(>#adminNav:not([hidden]))>#account{background:transparent;border:0;border-bottom:1px solid #dce6e0;border-radius:0;padding:6px 0 14px;box-shadow:none}
+main:has(>#adminNav:not([hidden]))>:is(#admin,#libraryAdmin,#lessons,#reportsView,#history,#change){background:transparent;border:0;border-radius:0;padding:12px 0;box-shadow:none}
+main:has(>#adminNav:not([hidden])) #libraryAdmin>details{background:transparent;border:0;border-bottom:1px solid #dce6e0;border-radius:0;padding:12px 0;margin:0}
+main:has(>#adminNav:not([hidden])) #libraryAdmin #manageLessons .admin-subject{border:0;border-radius:0;background:transparent;margin:18px 0}
+main:has(>#adminNav:not([hidden])) #libraryAdmin .admin-subject>summary{background:#e5efe9;border:0;border-radius:5px;padding:12px}
+main:has(>#adminNav:not([hidden])) #libraryAdmin .admin-subject-body{padding:0 0 8px}
+main:has(>#adminNav:not([hidden])) #libraryAdmin .lesson-admin-item{border:0;border-bottom:1px solid #dce6e0;background:transparent;border-radius:0;padding:12px 8px;margin:0}
+main:has(>#adminNav:not([hidden])) #libraryAdmin .lesson-admin-item>details{border:0}
+main:has(>#adminNav:not([hidden])) #libraryAdmin .lesson-tools{border:0}
+main:has(>#adminNav:not([hidden])) :is(#history .history-row,#reportsView .report-item){border:0;border-bottom:1px solid #dce6e0;border-radius:0;background:transparent;box-shadow:none;padding:14px 0;margin:0}
+main:has(>#adminNav:not([hidden])) #reportsView :is(.report-question-box,.report-edit,.report-result){border:0;border-radius:6px}
+main:has(>#adminNav:not([hidden])) #libraryList .subject-group>summary{border-radius:5px}
+main:has(>#adminNav:not([hidden])) #libraryList a.student-lesson{border:0;border-bottom:1px solid #dce6e0;background:transparent;border-radius:0;margin:0}
+main:has(>#adminNav:not([hidden])) #libraryList .lesson-number{background:transparent}
+main:has(>#adminNav:not([hidden])) :is(#admin,#libraryAdmin,#reportsView,#history,#lessons) h2{font-size:23px;font-weight:650}
+}
 </style></head><body><main>
 <header class="study-header"><a class="home-link" href="./" aria-label="Về trang chủ Hoho"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Hoho Study Hub</a><div class="study-brand"><span class="study-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/></svg></span><div class="study-title"><h1>Ôn tập</h1></div></div></header>
 <div id="message" class="notice" role="status" aria-live="polite">Đang kiểm tra kết nối…</div>
