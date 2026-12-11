@@ -7,6 +7,18 @@ let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
 const cfg=window.STUDY_CONFIG||{};
+const adminMode=new URLSearchParams(location.search).get("admin")==="1";
+function configureEntry(){
+  show("studentCredentials",!adminMode);
+  show("adminCredentials",adminMode);
+  if(adminMode){
+    document.title="Quản trị hệ thống · Hoho Study Hub";
+    document.querySelector(".study-title h1").textContent="Quản trị hệ thống";
+    $("loginHeading").textContent="Đăng nhập quản trị";
+    document.querySelector(".study-mark svg").innerHTML='<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>';
+  }
+}
+
 const recordStudent=createStudentRecorder({getDb:()=>db,getProfile:()=>profile});
 let analyticsRequest=0;
 async function loadAccessAnalytics(){
@@ -41,6 +53,16 @@ async function refresh({quiet=false}={}){
   const result=await db.from("study_accounts").select("id,email,full_name,student_code,role,active,must_change").eq("id",user.id).maybeSingle();
   if(num!==refreshNumber)return;
   const p=result.data;
+  // Only the verified database role grants admin access; a URL parameter never does.
+  if(adminMode&&(result.error||!p?.active||p.role!=="admin")){
+    clearPrivate();show("login",true);
+    notify(result.error?"Không kiểm tra được tài khoản. Vui lòng thử lại.":"Vui lòng đăng nhập bằng tài khoản quản trị hệ thống.");
+    return;
+  }
+  if(!adminMode&&!result.error&&p?.active&&p.role==="admin"){
+    location.replace("on-tap.html?admin=1");return;
+  }
+
   if(!result.error&&!p&&user.identities?.some(i=>i.provider==="google")){await showGooglePending(user,num);return}
   if(result.error||!p?.active){clearPrivate();show("login",true);notify(result.error?"Không kiểm tra được tài khoản. Vui lòng thử lại.":"Tài khoản chưa được cấp hoặc đã bị khóa.");await db.auth.signOut({scope:"local"});return}
   const changed=profile?.id!==p.id||profile?.must_change!==p.must_change||profile?.role!==p.role;
@@ -554,7 +576,7 @@ async function loadGoogleRequests(){
  for(const x of rows){const row=el("div",undefined,"list-account");row.append(el("b",x.full_name),el("div",x.email+" • "+x.student_code,"muted"));const b=el("button","Duyệt tài khoản");b.onclick=async()=>{if(!confirm("Duyệt "+x.full_name+" ("+x.email+")?"))return;b.disabled=true;try{adminGuard();checkResult(await db.rpc("hoho_approve_google",{p_user:x.user_id}));await Promise.all([loadAccounts(),loadGoogleRequests()]);notify("Đã duyệt tài khoản Google.")}catch(e){notify("Không duyệt được. Kiểm tra MSSV có bị trùng hoặc kết nối.")}finally{b.disabled=false}};const reject=el("button","Từ chối","secondary");reject.onclick=async()=>{if(!confirm("Từ chối yêu cầu của "+x.full_name+"? Học viên có thể đăng ký lại."))return;reject.disabled=true;try{adminGuard();checkResult(await db.rpc("hoho_reject_google",{p_user:x.user_id}));await loadGoogleRequests();notify("Đã từ chối yêu cầu.")}catch(e){notify(e.message)}finally{reject.disabled=false}};const actions=el("div",undefined,"row");actions.append(b,reject);row.append(actions);container.append(row)}
 }
 function bindGoogle(){
- $("googleLogin").onclick=async()=>{try{const redirectTo=location.origin+location.pathname;const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});if(error)throw error}catch{notify("Không đăng nhập được Google. Kiểm tra cấu hình OAuth.")}};
+ $("googleLogin").onclick=async()=>{if(adminMode)return;try{const redirectTo=location.origin+location.pathname;const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo,queryParams:{prompt:"select_account"}}});if(error)throw error}catch{notify("Không đăng nhập được Google. Kiểm tra cấu hình OAuth.")}};
  bindForm("googleRequestForm",async()=>{const result=await db.rpc("hoho_request_google",{p_name:$("googleName").value.trim(),p_code:$("googleCode").value.trim()});if(result.error){if(result.error.message.includes("MSSV_ALREADY_USED"))throw Error("Mã sinh viên đã thuộc tài khoản khác. Kiểm tra MSSV hoặc liên hệ Admin nếu bạn đã có tài khoản.");if(result.error.message.includes("MSSV_PENDING"))throw Error("Mã sinh viên này đã có yêu cầu chờ duyệt. Liên hệ Admin.");checkResult(result)}await refresh()});
  $("cancelGoogle").onclick=async()=>{if(!confirm("Hủy yêu cầu hiện tại để đăng ký lại?"))return;const b=$("cancelGoogle");b.disabled=true;try{checkResult(await db.rpc("hoho_cancel_google"));await refresh();notify("Đã hủy yêu cầu. Bạn có thể nhập lại mã sinh viên.")}catch(e){await refresh();notify("Không hủy được yêu cầu. Hãy kiểm tra trạng thái.")}finally{b.disabled=false}};
  $("checkApproval").onclick=()=>refresh().catch(e=>notify(e.message));
@@ -562,12 +584,13 @@ function bindGoogle(){
 }
 
 async function init(){
+  configureEntry();
   if(!cfg.url||!cfg.key){notify("Trang đang chờ kết nối Supabase. Admin cần cấu hình dự án trước khi sử dụng.");return}
   try{
     const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
     db=createClient(cfg.url,cfg.key);
   }catch{notify("Không kết nối được hệ thống tài khoản. Vui lòng thử lại.");return}
-  bindForm("loginForm",async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw Error("Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa.");await refresh()});
+  bindForm("loginForm",async()=>{if(!adminMode)return;const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw Error("Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa.");await refresh()});
   bindForm("passwordForm",async()=>{if($("newPassword").value!==$("confirmPassword").value)throw Error("Mật khẩu nhập lại không khớp.");try{await api({action:"change_password",current_password:$("oldPassword").value,password:$("newPassword").value});await db.auth.signOut();clearPrivate();show("login",true);notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")}finally{$("passwordForm").reset()}});
   bindForm("resetForm",async()=>{if(!resetId)return;try{await api({action:"reset_password",id:resetId,password:$("resetPassword").value});resetId=null;show("resetForm",false);await loadAccounts();notify("Đã đặt lại mật khẩu tạm thời.")}finally{$("resetPassword").value=""}});
   $("logout").onclick=async()=>{++refreshNumber;clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
