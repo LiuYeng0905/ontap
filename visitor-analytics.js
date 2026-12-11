@@ -36,6 +36,34 @@ function start(){
       body:JSON.stringify({p_browser:id}),keepalive:true,cache:'no-store'
     });return res.ok;
   }});
+
+  // Count deliberate opens, not background refreshes. Keep navigation non-blocking.
+  const features={study:'study',grade:'grade_calc',absence:'attendance',schedule:'timetable','grade-lookup':'grade_lookup'};
+  const tabs={study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam'};
+  const track=feature=>{
+    if(!feature||document.body.dataset.portal==='admin')return;
+    try{
+      let state=JSON.parse(localStorage.getItem(VISIT_KEY)||'null');
+      if(!state?.id){state={id:crypto.randomUUID(),last:0,sent:0};localStorage.setItem(VISIT_KEY,JSON.stringify(state))}
+      const key='hoho.feature.last:'+feature, ts=Date.now();
+      if(ts-Number(sessionStorage.getItem(key)||0)<30000)return;
+      sessionStorage.setItem(key,String(ts));
+      void fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/hoho_record_feature',{
+        method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},
+        body:JSON.stringify({p_browser:state.id,p_feature:feature}),keepalive:true,cache:'no-store'
+      }).then(r=>{if(!r.ok)sessionStorage.removeItem(key)}).catch(()=>{try{sessionStorage.removeItem(key)}catch{}});
+    }catch{}
+  };
+  document.addEventListener('click',e=>{
+    const target=e.target;
+    if(!(target instanceof Element))return;
+    const card=target.closest('a.card');
+    if(card){track(features[Object.keys(features).find(k=>card.classList.contains(k))]);return}
+    const tab=target.closest('[data-student-tab]');
+    if(tab){track(tabs[tab.dataset.studentTab]);return}
+    const summary=target.closest('#examSchedule details > summary');
+    if(summary&&!summary.parentElement.open)track('exam_schedule');
+  },true);
   const schedule=()=>{if(!document.hidden){if('requestIdleCallback' in window)window.requestIdleCallback(()=>{if(!document.hidden)void record()},{timeout:3000});else setTimeout(()=>{if(!document.hidden)void record()},1000)}};
   if(document.readyState==='complete')schedule();else window.addEventListener('load',schedule,{once:true});
   window.addEventListener('pageshow',e=>{if(e.persisted)schedule()});
