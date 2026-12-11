@@ -1,4 +1,4 @@
-import {createAccessTracker,renderAnalytics} from "./analytics.js?v=1";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=2";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;
@@ -7,7 +7,7 @@ let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
 const cfg=window.STUDY_CONFIG||{};
-const accessTracker=createAccessTracker({getDb:()=>db,getProfile:()=>profile,getFeature:()=>studentTab});
+const recordStudent=createStudentRecorder({getDb:()=>db,getProfile:()=>profile});
 let analyticsRequest=0;
 async function loadAccessAnalytics(){
   if(profile?.role!=="admin"||!profile.active||profile.must_change||adminTab!=="analytics")return;
@@ -24,7 +24,7 @@ async function loadAccessAnalytics(){
 }
 
 const clearLesson=()=>{$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{accessTracker.reset();analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -378,7 +378,7 @@ function showLibrarySections(){setupReviewTabs();
  document.querySelectorAll("[data-student-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.studentTab===studentTab)));
  show("adminNav",isAdmin);
  show("accessAnalytics",isAdmin&&adminTab==="analytics");
- if(isStudent)void accessTracker.record();
+ if(isStudent)void recordStudent();
  show("lessons",ready&&(isAdmin?adminTab==="study":studentTab==="study"));
  show("history",ready&&(isAdmin?adminTab==="history":studentTab==="history"));
  show("admin",isAdmin&&["requests","accounts"].includes(adminTab));
@@ -581,8 +581,6 @@ async function init(){
   $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();loadLibrary().catch(err=>notify(err.message))}};
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void accessTracker.record()});
-  setInterval(()=>void accessTracker.record(),60000);
   await refresh();
   setInterval(()=>{if(profile?.role==="student")refreshReportBadge().catch(()=>{});if(profile||pendingGoogle)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
 }

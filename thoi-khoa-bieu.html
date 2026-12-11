@@ -20,4 +20,4 @@ function trackChanges(v){
 }
 async function load(){if(busy)return;busy=true;$('refresh').disabled=true;try{let r=await fetch('https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();let v=await r.json();if(!v.weeks?.length)throw Error();trackChanges(v);data=v;store('hoho-tkb-cache',JSON.stringify(v));options();$('status').textContent='';}catch{try{data=data||JSON.parse(get('hoho-tkb-cache'));if(data)options()}catch{}$('status').textContent=data?'Không kết nối được. Đang xem lịch đã lưu lúc '+new Date(data.updated).toLocaleString('vi-VN'):'Chưa tải được lịch. Vui lòng xem bản đầy đủ.'}finally{busy=false;$('refresh').disabled=false}}
 $('refresh').onclick=load;load();setInterval(load,300000);
-</script></body></html>
+</script><script src="account-config.js"></script><script type="module" src="visitor-analytics.js?v=1"></script></body></html>
