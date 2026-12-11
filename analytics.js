@@ -20,9 +20,9 @@ export function renderAnalytics(host,data){
   const fmt=n=>Number(n||0).toLocaleString('vi-VN');
   const grid=el('div',undefined,'access-metrics');
   for(const [label,value,hint] of [
-    ['Tổng lượt truy cập',fmt(data.visits),'Số phiên mở trang'],
-    ['Khách truy cập riêng biệt',fmt(data.browsers),'Ước tính theo trình duyệt, gồm cả học viên'],
-    ['Học viên đã đăng nhập',fmt(data.students),'Số tài khoản khác nhau']
+    ['Lượt truy cập',fmt(data.visits),'Số phiên mở trang'],
+    ['Khách riêng biệt',fmt(data.browsers),'Số trình duyệt khác nhau'],
+    ['Học viên truy cập',fmt(data.students),'Số tài khoản đã đăng nhập']
   ]){
     const box=el('div',undefined,'access-metric');box.append(el('span',label),el('strong',value),el('small',hint));grid.append(box)
   }
