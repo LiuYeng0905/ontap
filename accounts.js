@@ -1,4 +1,4 @@
-import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=3";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=4";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;
