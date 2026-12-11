@@ -77,7 +77,7 @@ create index if not exists study_feature_daily_day on public.study_feature_daily
 alter table public.study_feature_daily enable row level security;
 revoke all on public.study_feature_daily from public,anon,authenticated;
 create or replace function public.hoho_record_feature(p_browser uuid,p_feature text)
-returns void language plpgsql security definer set search_path='' as $
+returns void language plpgsql security definer set search_path='' as $$ 
 declare ts timestamptz:=now(); d date:=(ts at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
  if p_browser is null or p_browser='00000000-0000-0000-0000-000000000000'::uuid or p_feature is null or p_feature not in ('study','grade_calc','attendance','timetable','grade_lookup','wrong','history','reports','exam','exam_schedule') then
@@ -87,7 +87,7 @@ begin
  on conflict(browser_id,day,feature) do update set opens=s.opens+1,last_seen=ts
  where s.last_seen<=ts-interval '30 seconds' and s.opens<2880;
 end;
-$;
+$$;
 revoke all on function public.hoho_record_feature(uuid,text) from public,anon,authenticated;
 grant execute on function public.hoho_record_feature(uuid,text) to anon,authenticated;
 
