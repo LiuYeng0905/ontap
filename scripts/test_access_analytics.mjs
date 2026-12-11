@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const src=await readFile(new URL('../analytics.js',import.meta.url),'utf8');
+const {createAccessTracker}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+let ts=Date.parse('2026-12-11T03:00:00Z'),profile={id:'student',active:true,role:'student'},feature='study',visible=true,calls=[];
+const tracker=createAccessTracker({getDb:()=>({rpc:async(name,args)=>{calls.push({name,args});return {error:null}}}),getProfile:()=>profile,getFeature:()=>feature,visible:()=>visible,now:()=>ts,device:()=> 'mobile'});
+await tracker.record();await tracker.record();assert.equal(calls.length,1);
+feature='wrong';await tracker.record();await tracker.record();assert.equal(calls.length,2);
+ts+=300000;await tracker.record();assert.equal(calls.length,3);
+visible=false;ts+=300000;await tracker.record();assert.equal(calls.length,3);
+visible=true;profile.role='admin';await tracker.record();assert.equal(calls.length,3);
+profile.role='student';profile.must_change=true;await tracker.record();assert.equal(calls.length,3);
+profile.must_change=false;tracker.reset();await tracker.record();assert.equal(calls.length,4);
+assert.deepEqual(calls[0],{name:'hoho_record_access',args:{p_feature:'study',p_device:'mobile'}});
+console.log('Analytics tracker: pass');
