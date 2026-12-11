@@ -39,8 +39,24 @@ export function renderAnalytics(host,data){
    if(!Array.isArray(data.features)){content.append(el('p','Chưa có dữ liệu chức năng.','muted'));return}
    const names={study:'Ôn tập',grade_calc:'Tính điểm môn học',attendance:'Theo dõi số tiết nghỉ',timetable:'Thời khóa biểu',grade_lookup:'Tra cứu điểm',wrong:'Ôn câu sai',history:'Lịch sử ôn tập',reports:'Góp ý của tôi',exam:'Thi thử',exam_schedule:'Lịch ôn thi'};
    const rows=Object.entries(names).map(([id,label])=>({label,...data.features.find(r=>r.feature===id)})).sort((a,b)=>(b.opens||0)-(a.opens||0));
-   for(const r of rows){const right=detail(fmt(r.opens)+' lượt',fmt(r.browsers)+' trình duyệt');right.style.textAlign='right';right.style.color='#176b50';content.append(line(detail(r.label),right))}
-   content.append(el('small','Lượt mở cách nhau tối thiểu 30 giây; không lưu IP.','muted'));
+   for(const r of rows){const right=detail(fmt(r.opens)+' lượt',fmt(r.browsers)+' trình duyệt');right.style.textAlign='right';right.style.color='#176b50';const row=line(detail(r.label),right);
+    const counts=Array.isArray(r.browser_counts)?r.browser_counts.map(Number):[];
+    if(!counts.length){content.append(row);continue}
+    const group=el('details');group.style.cssText='border-bottom:1px solid #e0ebe5';
+    const summary=el('summary');summary.style.cssText='list-style:none;cursor:pointer;padding:0;display:block';
+    row.style.borderBottom='0';
+    const arrow=el('span','⌄');arrow.setAttribute('aria-hidden','true');arrow.style.cssText='display:inline-block;margin-left:6px;font-size:16px';
+    right.lastChild.append(arrow);summary.append(row);group.append(summary);
+    const breakdown=el('div');breakdown.style.cssText='padding:4px 8px 12px;display:grid;gap:10px';
+    counts.forEach((n,i)=>{
+     const item=el('div');item.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center';
+     const left=detail('Trình duyệt '+String(i+1).padStart(2,'0'));
+     const track=el('div');track.style.cssText='height:6px;border-radius:5px;background:#e5f0eb;overflow:hidden';
+     const bar=el('div');bar.style.cssText='height:100%;border-radius:5px;background:#39866b;width:'+Math.min(100,100*n/Math.max(1,counts[0]))+'%';
+     track.append(bar);left.append(track);item.append(left,el('strong',fmt(n)+' lượt'));breakdown.append(item);
+    });
+    group.append(breakdown);group.addEventListener('toggle',()=>{arrow.textContent=group.open?'⌃':'⌄'});content.append(group)}
+   content.append(el('small','Lượt mở cách nhau tối thiểu 30 giây; không lưu IP. Số thứ tự trình duyệt được xếp riêng theo từng chức năng.','muted'));
   }
  }
  buttons.forEach((b,i)=>b.onclick=()=>render(i));render(0);

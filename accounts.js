@@ -1,5 +1,5 @@
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
-import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=5";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=6";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;

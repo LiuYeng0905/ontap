@@ -91,22 +91,24 @@ $$;
 revoke all on function public.hoho_record_feature(uuid,text) from public,anon,authenticated;
 grant execute on function public.hoho_record_feature(uuid,text) to anon,authenticated;
 
-create or replace function public.hoho_access_summary(p_days integer default 7)
-returns jsonb language plpgsql security definer set search_path = '' as $$
+CREATE OR REPLACE FUNCTION public.hoho_access_summary(p_days integer DEFAULT 7)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare d date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
-  if not exists(select 1 from public.study_accounts a where a.id=auth.uid() and a.role='admin' and a.active and not a.must_change) then
-    raise exception 'Access denied' using errcode='42501';
-  end if;
-  if p_days is null or p_days not in (1,7,30) then raise exception 'Invalid period'; end if;
-  return jsonb_build_object(
-    'visits', (select coalesce(sum(sessions),0) from public.study_browser_access_daily where day between d-p_days+1 and d),
-    'browsers', (select count(distinct browser_id) from public.study_browser_access_daily where day between d-p_days+1 and d),
-    'students', (select count(distinct user_id) from public.study_access_daily where day between d-p_days+1 and d),
-    'features', (select coalesce(jsonb_agg(to_jsonb(f)), '[]'::jsonb) from (select feature,sum(opens) as opens,count(distinct browser_id) as browsers from public.study_feature_daily where day between d-p_days+1 and d group by feature) f)
-  );
-end;
-$$;
+ if not exists(select 1 from public.study_accounts a where a.id=auth.uid() and a.role='admin' and a.active and not a.must_change) then raise exception 'Access denied' using errcode='42501'; end if;
+ if p_days is null or p_days not in (1,7,30) then raise exception 'Invalid period'; end if;
+ return jsonb_build_object(
+ 'visits',(select coalesce(sum(sessions),0) from public.study_browser_access_daily where day between d-p_days+1 and d),
+ 'browsers',(select count(distinct browser_id) from public.study_browser_access_daily where day between d-p_days+1 and d),
+ 'students',(select count(distinct user_id) from public.study_access_daily where day between d-p_days+1 and d),
+ 'features',(select coalesce(jsonb_agg(to_jsonb(f)),'[]'::jsonb) from (select feature,sum(browser_opens) as opens,count(*) as browsers,jsonb_agg(browser_opens order by browser_opens desc,browser_id) as browser_counts from (select feature,browser_id,sum(opens) as browser_opens from public.study_feature_daily where day between d-p_days+1 and d group by feature,browser_id) b group by feature) f),
+ 'student_ranking',(select coalesce(jsonb_agg(to_jsonb(r) order by r.sessions desc,r.days desc,r.full_name),'[]'::jsonb) from (select a.full_name,a.student_code,coalesce(sum(v.sessions),0) sessions,count(v.day) days,max(v.last_seen) last_seen from public.study_accounts a left join public.study_access_daily v on v.user_id=a.id and v.day between d-p_days+1 and d where a.role='student' and a.active and not a.must_change group by a.id,a.full_name,a.student_code) r));
+end; $function$
+;
 revoke all on function public.hoho_access_summary(integer) from public,anon,authenticated;
 grant execute on function public.hoho_access_summary(integer) to authenticated;
 commit;
