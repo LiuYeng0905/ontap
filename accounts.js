@@ -7,7 +7,7 @@ let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
 const cfg=window.STUDY_CONFIG||{};
-const adminMode=new URLSearchParams(location.search).get("admin")==="1";
+const adminMode=document.body.dataset.portal==="admin";
 function configureEntry(){
   show("studentCredentials",!adminMode);
   show("adminCredentials",adminMode);
@@ -60,7 +60,7 @@ async function refresh({quiet=false}={}){
     return;
   }
   if(!adminMode&&!result.error&&p?.active&&p.role==="admin"){
-    location.replace("on-tap.html?admin=1");return;
+    location.replace("admin.html");return;
   }
 
   if(!result.error&&!p&&user.identities?.some(i=>i.provider==="google")){await showGooglePending(user,num);return}
@@ -584,6 +584,7 @@ function bindGoogle(){
 }
 
 async function init(){
+  if(!adminMode&&new URLSearchParams(location.search).get("admin")==="1"){location.replace("admin.html");return;}
   configureEntry();
   if(!cfg.url||!cfg.key){notify("Trang đang chờ kết nối Supabase. Admin cần cấu hình dự án trước khi sử dụng.");return}
   try{
