@@ -1,4 +1,4 @@
-import {createEssay} from "./essay-study.js?v=2";
+import {createEssay} from "./essay-study.js?v=3";
 import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=3";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
