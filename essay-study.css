@@ -1,0 +1,19 @@
+#essayPanel{min-width:0;line-height:1.6;color:#24483c}
+#essayPanel h2{font-size:20px;line-height:1.4;margin:12px 0}
+#essayPanel h3{font-size:16px;margin:12px 0}
+#essayPanel button{margin:6px 0;min-height:44px;white-space:normal}
+#essayPanel .essay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+#essayPanel .essay-metric{background:#e7f1eb;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+#essayPanel .essay-metric strong{display:block;font-size:19px}
+#essayPanel .essay-card{padding:14px 0;border-bottom:1px solid #dce6e0}
+#essayPanel .essay-line{display:flex;flex-direction:column;gap:4px;padding:12px 0;border-bottom:1px solid #e2e9e5}
+#essayPanel .essay-answer{white-space:pre-wrap;overflow-wrap:anywhere}
+#essayPanel .essay-warning{padding:10px;background:#fff1dd;color:#854d0e;border-radius:8px}
+#essayPanel .essay-check{display:flex;align-items:flex-start;gap:10px;padding:8px 0}
+#essayPanel input[type=checkbox]{width:19px;height:19px;flex:none;margin-top:4px}
+#essayPanel .essay-level{color:#52786a;font-size:13px}
+#essayPanel progress{width:100%;accent-color:#278364}
+#essayPanel form label{display:block;margin:8px 0}
+#essayPanel fieldset{border:0;border-top:1px solid #dce6e0;padding:12px 0;min-width:0}
+#essayPanel textarea{width:100%;resize:vertical}
+@media(min-width:1024px){main:has(>#adminNav:not([hidden]))>#essayPanel{grid-area:5/2/6/3;background:#fff;border:0;border-radius:12px;padding:20px 24px;margin:0}}
