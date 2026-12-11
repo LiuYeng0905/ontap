@@ -66,6 +66,31 @@ do $$ begin
   end if;
 end $$;
 
+
+create table if not exists public.study_feature_daily (
+ browser_id uuid not null, day date not null, feature text not null,
+ opens integer not null default 1 check (opens between 1 and 2880),
+ last_seen timestamptz not null,
+ primary key(browser_id,day,feature)
+);
+create index if not exists study_feature_daily_day on public.study_feature_daily(day);
+alter table public.study_feature_daily enable row level security;
+revoke all on public.study_feature_daily from public,anon,authenticated;
+create or replace function public.hoho_record_feature(p_browser uuid,p_feature text)
+returns void language plpgsql security definer set search_path='' as $
+declare ts timestamptz:=now(); d date:=(ts at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+ if p_browser is null or p_browser='00000000-0000-0000-0000-000000000000'::uuid or p_feature is null or p_feature not in ('study','grade_calc','attendance','timetable','grade_lookup','wrong','history','reports','exam','exam_schedule') then
+ raise exception 'Invalid feature';
+ end if;
+ insert into public.study_feature_daily as s(browser_id,day,feature,last_seen) values(p_browser,d,p_feature,ts)
+ on conflict(browser_id,day,feature) do update set opens=s.opens+1,last_seen=ts
+ where s.last_seen<=ts-interval '30 seconds' and s.opens<2880;
+end;
+$;
+revoke all on function public.hoho_record_feature(uuid,text) from public,anon,authenticated;
+grant execute on function public.hoho_record_feature(uuid,text) to anon,authenticated;
+
 create or replace function public.hoho_access_summary(p_days integer default 7)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare d date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
@@ -77,7 +102,8 @@ begin
   return jsonb_build_object(
     'visits', (select coalesce(sum(sessions),0) from public.study_browser_access_daily where day between d-p_days+1 and d),
     'browsers', (select count(distinct browser_id) from public.study_browser_access_daily where day between d-p_days+1 and d),
-    'students', (select count(distinct user_id) from public.study_access_daily where day between d-p_days+1 and d)
+    'students', (select count(distinct user_id) from public.study_access_daily where day between d-p_days+1 and d),
+    'features', (select coalesce(jsonb_agg(to_jsonb(f)), '[]'::jsonb) from (select feature,sum(opens) as opens,count(distinct browser_id) as browsers from public.study_feature_daily where day between d-p_days+1 and d group by feature) f)
   );
 end;
 $$;
