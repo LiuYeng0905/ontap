@@ -142,7 +142,7 @@ function lessonAnswerBridge(nonce,fixes=[]){
  };
  window.hohoRecordAnswer=send;
  const answered=new Map();const answerKey=(question,choices)=>JSON.stringify([clean(question),choices.map(clean).sort()]);
- const sendReport=(question,choices)=>{if(!Array.isArray(choices)||!answered.has(answerKey(question,choices)))return;parent.postMessage({type:"hoho-report-v1",nonce,question:clean(question),choices:choices.map(clean)},"*")};
+ const sendReport=(question,choices)=>{if(!Array.isArray(choices))return;const correct=answered.get(answerKey(question,choices));if(typeof correct!=="string")return;const display=choices.map(clean),correctIndex=display.indexOf(correct);if(correctIndex<0)return;parent.postMessage({type:"hoho-report-v1",nonce,question:clean(question),choices:display,correctIndex},"*")};
  window.hohoReportQuestion=sendReport;
  let lastScenarioAnswer=null;
  const attachReports=()=>{
@@ -167,7 +167,7 @@ function lessonAnswerBridge(nonce,fixes=[]){
    if(!card||card.classList.contains("answered"))return original.apply(this,arguments);
    applyFixes();const q=activeQuestions[qIndex],canonical=quizData.questions.find(x=>x.num===q.num&&x.q===q.q);
    const result=original.apply(this,arguments);
-   if(canonical){const selected=canonical.a.indexOf(q.a[selectedOptIndex]);if(selected>=0){answered.set(answerKey(canonical.q,canonical.a),true);send(canonical.q,canonical.a,canonical.correct,selected);}}safeAttach();
+   if(canonical){const selected=canonical.a.indexOf(q.a[selectedOptIndex]);if(selected>=0){const correctText=clean(q.a[q.correct]);const actualCorrect=canonical.a.map(clean).indexOf(correctText);if(actualCorrect>=0){answered.set(answerKey(canonical.q,canonical.a),correctText);send(canonical.q,canonical.a,actualCorrect,selected);}}}safeAttach();
    return result;
   };
  }else if(typeof finish==="function"&&typeof S!=="undefined"&&typeof react==="function"&&typeof R!=="undefined"){
@@ -176,7 +176,7 @@ function lessonAnswerBridge(nonce,fixes=[]){
    const s=S[st],scenario=cur;
    const clues=s.rs.map(r=>R[r]+": "+react(r,scenario.h).t).join("\n");
    const result=original.apply(this,arguments);
-   const question="Trạm "+s.n+" – Dựa vào các phản ứng sau, dịch chiết có chứa "+s.n.toLowerCase()+" không?\n"+clues,choices=["Có","Không"];lastScenarioAnswer={question,choices};answered.set(answerKey(question,choices),true);send(question,choices,scenario.h.indexOf(st)>-1?0:1,say?0:1);safeAttach();
+   const question="Trạm "+s.n+" – Dựa vào các phản ứng sau, dịch chiết có chứa "+s.n.toLowerCase()+" không?\n"+clues,choices=["Có","Không"];lastScenarioAnswer={question,choices};const correctIndex=scenario.h.indexOf(st)>-1?0:1;answered.set(answerKey(question,choices),choices[correctIndex]);send(question,choices,correctIndex,say?0:1);safeAttach();
    return result;
   };
  }
@@ -301,17 +301,19 @@ const reportLabels={pending:"Chưa xử lý",resolved:"Đã xử lý",no_issue:"
 function closeReport(){reportContext=null;const dialog=$("reportDialog");if(dialog.open)dialog.close();$("reportForm").reset();$("reportQuestion").textContent="";$("reportMessage").textContent=""}
 function resetReports(){++reportLoad;reportRows=[];closeReport();$("reportList").replaceChildren();$("reportFilter").value="";$("reportSearch").value="";show("reportsView",false)}
 function reportChoices(question){return Array.from(question.matchAll(/(?:^|\n)\s*([A-Z])\.\s*([^\n]+)/g),m=>({key:m[1],text:m[2].trim()}))}
-function refreshReportProposal(){const select=$("reportProposal"),choices=reportChoices(reportContext?.question||"");select.replaceChildren(new Option("Chọn đáp án đề xuất",""));for(const c of choices)if(c.text!==reportContext?.correctAnswer)select.add(new Option(c.key+". "+c.text,c.key+". "+c.text));select.add(new Option("Không có đáp án phù hợp","Không có đáp án phù hợp"));const visible=$("reportReason").value==="answer"&&choices.length>=2;$("reportProposalWrap").hidden=!visible;select.required=visible;}
-function openReport(lessonId,question,correctAnswer=null){
+function proposalChoices(c){return Array.isArray(c?.choices)&&Number.isInteger(c.correctIndex)&&c.correctIndex>=0&&c.correctIndex<c.choices.length?c.choices.map((text,i)=>({key:String.fromCharCode(65+i),text,index:i})).filter(x=>x.index!==c.correctIndex&&reportNorm(x.text)!==reportNorm(c.choices[c.correctIndex])):[]}
+function refreshReportProposal(){const select=$("reportProposal"),choices=proposalChoices(reportContext);select.replaceChildren(new Option("Chọn đáp án đề xuất",""));for(const c of choices)select.add(new Option(c.key+". "+c.text,c.key+". "+c.text));select.add(new Option("Không có đáp án phù hợp","Không có đáp án phù hợp"));const visible=$("reportReason").value==="answer"&&Array.isArray(reportContext?.choices);$("reportProposalWrap").hidden=!visible;select.required=visible;}
+function openReport(lessonId,question,choices=null,correctIndex=null){
  if(!profile?.active||profile.must_change||!library.some(l=>l.id===lessonId)||typeof question!=="string")return;
  const q=question.trim().slice(0,5000);if(!q)return;
- closeReport();reportContext={userId:profile.id,lessonId,question:q,correctAnswer};const reason=$("reportReason").querySelector('option[value="answer"]');reason.disabled=correctAnswer===null;if(reason.disabled&&$("reportReason").value==="answer")$("reportReason").value="other";$("reportQuestion").textContent=q;refreshReportProposal();$("reportDialog").showModal();
+ closeReport();const valid=Array.isArray(choices)&&Number.isInteger(correctIndex)&&correctIndex>=0&&correctIndex<choices.length;reportContext={userId:profile.id,lessonId,question:q,choices:valid?choices.slice():null,correctIndex:valid?correctIndex:null};const reason=$("reportReason").querySelector('option[value="answer"]');reason.disabled=!valid;if(reason.disabled&&$("reportReason").value==="answer")$("reportReason").value="other";$("reportQuestion").textContent=q;refreshReportProposal();$("reportDialog").showModal();
 }
 function captureReport(event){
  const d=event.data,s=wrongSession;
  if(!s||event.source!==$("lessonFrame").contentWindow||!d||d.type!=="hoho-report-v1"||d.nonce!==s.nonce||profile?.id!==s.userId||typeof d.question!=="string")return;
  if(!Array.isArray(d.choices)||!d.choices.every(x=>typeof x==="string"))return;const a=s.answered.get(JSON.stringify([d.question,d.choices.slice().sort()]));if(!a)return;
- openReport(s.lessonId,d.question+"\n"+d.choices.map((x,i)=>String.fromCharCode(65+i)+". "+x).join("\n"),a.choices[a.correctIndex]);
+ const correctIndex=d.choices.indexOf(a.choices[a.correctIndex]);if(correctIndex<0||correctIndex!==d.correctIndex)return;
+ openReport(s.lessonId,d.question+"\n"+d.choices.map((x,i)=>String.fromCharCode(65+i)+". "+x).join("\n"),d.choices,correctIndex);
 }
 async function loadReports(){
  const id=profile?.id;if(!id)return;const n=++reportLoad;
@@ -401,12 +403,12 @@ function bindReports(){
  const wrap=el("div");wrap.id="reportProposalWrap";wrap.hidden=true;const label=el("label","Đáp án bạn cho là đúng");label.htmlFor="reportProposal";const select=el("select");select.id="reportProposal";wrap.append(label,select);$("reportReason").after(wrap);$("reportReason").addEventListener("change",refreshReportProposal);
  window.addEventListener("message",captureReport);
  $("reportLesson").onclick=()=>{const l=library.find(x=>x.path===openedLesson);if(l)openReport(l.id,"Lỗi chung của bài: "+l.title)};
- $("reportWrong").onclick=()=>{const r=reviewItems[reviewIndex];if(r&&!$("reportWrong").disabled&&!$("wrongNext").hidden)openReport(r.lesson_id,r.question+"\n"+r.choices.map((c,i)=>String.fromCharCode(65+i)+". "+c).join("\n"),r.choices[r.correct_index])};
+ $("reportWrong").onclick=()=>{const r=reviewItems[reviewIndex];if(r&&!$("reportWrong").disabled&&!$("wrongNext").hidden)openReport(r.lesson_id,r.question+"\n"+r.choices.map((c,i)=>String.fromCharCode(65+i)+". "+c).join("\n"),r.choices,r.correct_index)};
  $("reportCancel").onclick=closeReport;$("reportDialog").addEventListener("close",()=>{if(!$("reportDialog").open)reportContext=null});
  $("reportReload").onclick=()=>loadReports().catch(e=>notify(e.message));$("reportFilter").onchange=renderReports;
  $("reportForm").onsubmit=async e=>{
   e.preventDefault();const c=reportContext,b=$("reportForm").querySelector("button[type=submit]");if(!c||profile?.id!==c.userId)return;
-  const reason=$("reportReason").value;if(reason==="answer"&&c.correctAnswer===null){$("reportMessage").textContent="Chọn đáp án trước khi báo lỗi đáp án.";return}let detail=$("reportDetail").value.trim();if(!$("reportProposalWrap").hidden){const proposal=$("reportProposal").value;if(!proposal||!Array.from($("reportProposal").options).some(o=>o.value===proposal)||reportChoices(c.question).some(x=>x.text===c.correctAnswer&&x.key+". "+x.text===proposal)){$("reportMessage").textContent="Vui lòng chọn đáp án khác đáp án hiện tại.";return}if(proposal==="Không có đáp án phù hợp"&&!detail){$("reportMessage").textContent="Vui lòng nhập đáp án đúng hoặc giải thích.";return}detail="Đáp án đề xuất: "+proposal+(detail?"\n"+detail:"");}if(reason==="other"&&!detail){$("reportMessage").textContent="Vui lòng mô tả lỗi.";return}
+  const reason=$("reportReason").value;if(reason==="answer"&&c.correctIndex===null){$("reportMessage").textContent="Chọn đáp án trước khi báo lỗi đáp án.";return}let detail=$("reportDetail").value.trim();if(reason==="answer"){const proposal=$("reportProposal").value;if(!proposal||!(proposal==="Không có đáp án phù hợp"||proposalChoices(c).some(x=>x.key+". "+x.text===proposal))){$("reportMessage").textContent="Vui lòng chọn đáp án khác đáp án hiện tại.";return}if(proposal==="Không có đáp án phù hợp"&&!detail){$("reportMessage").textContent="Vui lòng nhập đáp án đúng hoặc giải thích.";return}detail="Đáp án đề xuất: "+proposal+(detail?"\n"+detail:"");}if(reason==="other"&&!detail){$("reportMessage").textContent="Vui lòng mô tả lỗi.";return}
   b.disabled=true;try{checkResult(await db.from("study_question_reports").insert({user_id:c.userId,lesson_id:c.lessonId,question:c.question,reason,detail}));if(profile?.id!==c.userId)return;closeReport();notify("Đã gửi góp ý cho Admin.");if(openedLesson){$("wrongSaveStatus").textContent="Đã gửi góp ý cho Admin.";show("wrongSaveStatus",true)}else if(studentTab==="reports"||adminTab==="reports")await loadReports()}catch(e){if(reportContext===c)$("reportMessage").textContent="Chưa gửi được, vui lòng thử lại."}finally{b.disabled=false}
  };
 }
