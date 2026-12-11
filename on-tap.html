@@ -170,9 +170,9 @@ main:has(>#adminNav:not([hidden])){grid-template-columns:240px minmax(0,1fr);gap
 #libraryList .lesson-number{background:#EAF3EE;color:#39725D}
 </style><style id="hoho-flat-upcoming">
 /* Match the library cards without nested frames. */
-#lessons .today-dashboard .today-card{background:transparent;border:0;box-shadow:none;padding:0;border-radius:0;gap:14px}
-#lessons .today-dashboard .today-card>div{background:#DFEEE5!important;border:0;border-radius:12px!important;padding:11px 12px!important;gap:12px!important}
-#lessons .today-dashboard .today-card>div>div:first-child{gap:4px!important;overflow-wrap:anywhere}
+#lessons .today-dashboard .today-card{background:transparent;border:0;box-shadow:none;padding:0;border-radius:0;gap:14px;grid-auto-rows:1fr}
+#lessons .today-dashboard .today-card>div{background:#DFEEE5!important;border:0;border-radius:12px!important;padding:11px 12px!important;gap:12px!important;align-items:center;min-height:96px}
+#lessons .today-dashboard .today-card>div>div:first-child{gap:4px!important;overflow-wrap:anywhere;align-content:center;align-self:center}
 #lessons .today-dashboard .today-card>div>div:first-child>strong{color:#155a43;font-size:17px!important;font-weight:700}
 #lessons .today-dashboard .today-card>div>div:last-child{background:transparent!important;border:0;padding:0!important;min-width:68px!important;border-radius:0!important}
 </style>
