@@ -92,7 +92,7 @@ function renderAccounts(){
     const row=document.createElement("div");row.className="list-account";
     const name=document.createElement("b");name.textContent=a.full_name;row.append(name);
     const info=document.createElement("div");info.className="muted";info.textContent=[a.email,a.student_code,a.role==="admin"?"Admin":"Sinh viên"].filter(Boolean).join(" • ");row.append(info);
-    const status=document.createElement("p");status.className=a.active?"active small":"locked small";status.textContent=a.active?(a.must_change?"Hoạt động • Chờ đổi mật khẩu":"Hoạt động"):"Đã khóa";row.append(status);
+    const status=document.createElement("p");status.className=a.active?"active small":"locked small";status.textContent=a.active?(a.must_change?"Đã duyệt • Chờ đổi mật khẩu":"Đã duyệt"):"Đã khóa";row.append(status);
     if(a.role==="student"){
       const actions=document.createElement("div");actions.className="row";
       const lock=document.createElement("button");lock.type="button";lock.className="secondary";lock.textContent=a.active?"Khóa":"Mở khóa";
