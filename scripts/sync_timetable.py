@@ -23,11 +23,14 @@ def parse(w):
                 v=str(row[1+2*i] or '').strip(); room=str(row[2+2*i] or '').strip()
                 c=classes(v)
                 if c: overrides[i]=c; last.pop(i,None); continue
+                marker=lambda x: bool(re.fullmatch(r'\s*\(?\s*\*\s*\)?\s*',x))
+                if i in last and (marker(v) or marker(room) or (v.upper().startswith('SG:') and re.search(r'\*',v))):
+                    last[i]['final']=True
                 sg=re.match(r'^SG\s*:\s*(\d+)\s*/\s*(\d+)',v,re.I)
                 if sg:
-                    if i in last: last.pop(i)['periods']=sg[1]+'/'+sg[2]
+                    if i in last: last[i]['periods']=sg[1]+'/'+sg[2]
                     continue
-                if not v or not room or room in ('(*)','*') or not group or not session or v.startswith(('SG:', 'KHOA ')): continue
+                if not v or not room or marker(room) or marker(v) or not group or not session or v.startswith(('SG:', 'KHOA ')): continue
                 th=bool(re.match(r'TH\s*/',v,re.I))
                 entries.append(dict(day=i,session=session,subject=re.sub(r'^TH\s*/\s*','',v,flags=re.I),room=room,th=th,classes=overrides.pop(i,group)))
                 last[i]=entries[-1]
