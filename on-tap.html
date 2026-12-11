@@ -158,6 +158,16 @@ main:has(>#adminNav:not([hidden])){grid-template-columns:240px minmax(0,1fr);gap
 #reportForm>.row{flex:none;flex-wrap:nowrap;padding:8px 16px 12px;background:#fff;gap:8px}
 #reportForm>.row button{margin:0;min-height:42px;padding:9px 13px}
 @media(max-height:420px){#reportForm h2{padding-top:8px;padding-bottom:5px;font-size:18px}#reportForm>.row{padding-top:5px;padding-bottom:8px}#reportQuestion{max-height:18dvh}}
+</style><style id="hoho-library-icons">
+#libraryList .subject-group>summary,#libraryList .subject-group:not([open])>summary{background:#DFEEE5}
+#libraryList .subject-icon:before{width:24px;height:24px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2321684F%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%207v14M3%204h4a5%205%200%200%201%205%203%205%205%200%200%201%205-3h4v14h-5a5%205%200%200%200-4%203%205%205%200%200%200-4-3H3z%22%2F%3E%3C%2Fsvg%3E")}
+#libraryList .subject-group>summary:after{content:"";display:block;width:18px;height:18px;flex:none;margin-left:4px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2339725D%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m9%206%206%206-6%206%22%2F%3E%3C%2Fsvg%3E");transform:none}
+#libraryList .subject-group[open]>summary:after{transform:rotate(90deg)}
+#libraryList .study-arrow{display:block;width:18px;height:18px;flex:none;border-radius:0;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2339725D%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m9%206%206%206-6%206%22%2F%3E%3C%2Fsvg%3E");font-size:0;color:transparent}
+#libraryList .subject-body{gap:0}
+#libraryList a.student-lesson,#libraryList a.student-lesson:first-child{background:transparent;border:0;border-bottom:1px solid #E3EBE6;border-radius:0}
+#libraryList a.student-lesson:last-child{border-bottom:0}
+#libraryList .lesson-number{background:#EAF3EE;color:#39725D}
 </style></head><body><main>
 <header class="study-header"><a class="home-link" href="./" aria-label="Về trang chủ Hoho"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Hoho Study Hub</a><div class="study-brand"><span class="study-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/></svg></span><div class="study-title"><h1>Ôn tập</h1></div></div></header>
 <div id="message" class="notice" role="status" aria-live="polite">Đang kiểm tra kết nối…</div>
