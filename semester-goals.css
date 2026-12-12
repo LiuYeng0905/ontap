@@ -25,7 +25,7 @@
 #gradePanel .gp-metric{min-width:0;text-align:center;display:flex;align-items:center;flex-direction:column;gap:5px;padding:3px 4px}
 #gradePanel .gp-metric+.gp-metric{border-left:1px solid #dce8e0}
 #gradePanel .gp-metric-label{font-size:14px;font-weight:650;color:#476c5a;line-height:1.3}
-#gradePanel .gp-number{font-size:clamp(25px,7vw,33px);font-weight:750;color:#23533e;line-height:1.1;font-variant-numeric:tabular-nums}
+#gradePanel .gp-number{font-size:clamp(23px,6.4vw,27px);font-weight:700;color:#23533e;line-height:1.1;font-variant-numeric:tabular-nums}
 #gradePanel .gp-accent .gp-number{color:#14804c}
 #gradePanel .gp-metric small{font-size:11px;line-height:1.35}
 #gradePanel .gp-insight{font-size:13px;font-weight:550;line-height:1.5;padding:10px 11px;background:#fff;border-radius:8px;color:#536e60}
@@ -95,7 +95,7 @@
 /* Align both score columns and make selection unmistakable. */
 #gradePanel .gp-metric{display:grid;grid-template-rows: 2.6em auto auto;justify-items:center;align-items:center;gap:5px;font-size:14px}
 #gradePanel .gp-metric-label{display:flex;align-items:center;justify-content:center;text-align:center;max-width:100%;font-size:13px}
-#gradePanel .gp-number{font-size:clamp(25px,7vw,33px);line-height:1.15}
+#gradePanel .gp-number{font-size:clamp(23px,6.4vw,27px);line-height:1.15}
 #gradePanel .gp-score-switch{background:#e7eeea;padding:4px;gap:4px}
 #gradePanel .gp-score-switch .gp-switch-btn{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;font-size:14px;font-weight:700;background:#fff;color:#496457;border:1px solid #d6e2dc;box-shadow:none}
 #gradePanel .gp-score-switch .gp-switch-btn[aria-pressed=true]{background:#286747;color:#fff;border-color:#286747}
