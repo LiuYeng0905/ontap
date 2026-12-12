@@ -171,7 +171,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
   overview.append(targetRow,metrics,insight);
   const listHeader=node("div","gp-list-head"),listText=node("div");
-  listText.append(node("h3","","Điểm từng môn"),node("p","gp-muted","Chọn môn để nhập điểm."));
+  
   const count=node("small","gp-muted");listHeader.append(listText,count);
   const list=node("div","gp-list"),summaries=[];
   function update(){
@@ -240,7 +240,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    }
    actualTab.onclick=()=>{projected=false;scoreModes.set(s.id,"actual");showFields();update()};
    forecastTab.onclick=()=>{projected=true;scoreModes.set(s.id,"forecast");showFields();update()};
-   showFields();body.append(switcher,tip,fields,result);if(settings)body.append(settings);d.append(body);list.append(d);
+   showFields();body.append(switcher,fields,result);if(settings)body.append(settings);d.append(body);list.append(d);
    summaries.push({update(){
     const a=subjectResult(s,false),p=subjectResult(s,true),v=projected?p:a;
     const forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
