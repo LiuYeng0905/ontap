@@ -149,8 +149,8 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   for(const [key,label] of [["semester","Học kỳ"],["whole","Toàn khóa"]]){const b=button(label,"gp-switch-btn");b.setAttribute("aria-pressed",String(scope===key));b.onclick=()=>{scope=key;render()};nav.append(b)}
   host.append(nav);
   if(scope==="whole"){renderWhole();return;}
-  if(!plan){host.append(node("h2","","Tính điểm môn học"),node("p","gp-muted","Chưa tải được danh sách môn học chung. Vui lòng mở lại mục Mục tiêu để thử lại."));return}
-  const head=node("div","gp-head");head.append(node("h2","","Tính điểm môn học"));
+  if(!plan){host.append(node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Chưa tải được danh sách môn học chung. Vui lòng mở lại mục Mục tiêu để thử lại."));return}
+  const head=node("div","gp-head");head.append(node("h2","","Mục tiêu học kỳ"));
   const semBar=node("div","gp-semester");const select=node("select","gp-input");select.setAttribute("aria-label","Chọn học kỳ");
   for(const p of Object.values(plans)){const o=node("option","",p.title);o.value=p.id;select.append(o)}select.value=selected;
   select.onchange=()=>{selected=select.value;plan=structuredClone(plans[selected]);openSubjects.clear();scoreModes.clear();editingSubject=null;render()};
