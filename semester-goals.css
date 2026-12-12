@@ -116,3 +116,11 @@
 #gradePanel .gp-course-result div{gap:3px;align-content:center}
 #gradePanel .gp-course-result strong{font-size:19px;font-variant-numeric:tabular-nums}
 #gradePanel .gp-course-result div:last-child strong{font-size:24px;font-weight:750}
+
+/* Distinct actual and projected score colors. */
+#gradePanel .gp-subject-score strong,#gradePanel .gp-subject-score small{color:#245b43}
+#gradePanel .gp-subject-score.gp-estimated strong,#gradePanel .gp-subject-score.gp-estimated small,#gradePanel .gp-accent .gp-number,#gradePanel .gp-accent .gp-metric-label{color:#3975ad}
+#gradePanel .gp-subject-score.gp-ungraded strong,#gradePanel .gp-subject-score.gp-ungraded small{color:#707c76}
+#gradePanel .gp-course-result div:last-child strong,#gradePanel .gp-course-result div:last-child small{color:#245b43}
+#gradePanel .gp-course-result.gp-estimated div:last-child strong,#gradePanel .gp-course-result.gp-estimated div:last-child small{color:#3975ad}
+#gradePanel .gp-grade-mode .gp-switch-btn:nth-child(2)[aria-pressed=true]{background:#3975ad;border-color:#3975ad;color:#fff}
