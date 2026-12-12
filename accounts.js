@@ -1,4 +1,4 @@
-import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=7";
+import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=8";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
 import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=8";
