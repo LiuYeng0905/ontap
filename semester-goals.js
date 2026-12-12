@@ -214,10 +214,10 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    switcher.append(actualTab,forecastTab);
    const tip=node("p","gp-entry-tip"),fields=node("div","gp-entry"),result=node("div","gp-course-result");
    const tbkt=node("strong"),exam=node("strong"),courseHP=node("strong"),hpLabel=node("small","gp-result-label");
-   for(const [label,v] of [["Trung bình kiểm tra",tbkt],["Trung bình thi",exam],[hpLabel,courseHP]]){const item=node("div");item.append(typeof label==="string"?node("small","gp-result-label",label):label,v);result.append(item)}
+   for(const [label,v] of [["TB kiểm tra",tbkt],["TB thi",exam],[hpLabel,courseHP]]){const item=node("div");item.append(typeof label==="string"?node("small","gp-result-label",label):label,v);result.append(item)}
    function showFields(){
     actualTab.setAttribute("aria-pressed",String(!projected));forecastTab.setAttribute("aria-pressed",String(projected));
-    tip.textContent=projected?"Ước tính các điểm chưa có. Điểm đã có sẽ được giữ nguyên.":"Nhập điểm thật bạn đã nhận. Chưa có điểm thì để trống.";
+    tip.textContent=projected?"Chỉ dự kiến các điểm còn thiếu.":"Chưa có điểm thì để trống.";
     fields.replaceChildren();
     for(const [groupTitle,subTitle,keys] of [
      ["Kiểm tra hệ số 1","",["hs1_1","hs1_2"]],
@@ -230,7 +230,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
       const label=key==="lt"?"Lý thuyết":key==="th"?"Thực hành":"Lần "+(i+1);
       const locked=projected&&validScore(s.actual[key]),value=projected?(locked?s.actual[key]:s.forecast[key]):s.actual[key];
       const e=input(value,s.name+" "+SCORE_FIELDS.find(f=>f[0]===key)[1]+(projected?" dự kiến":" đã có"));
-      const slot=node("label","gp-score-slot"),labelRow=node("span","gp-slot-label",label);slot.append(labelRow,e);
+      const slot=node("label","gp-score-slot"),labelRow=node("span","gp-slot-label",label);if(key==="lt"||key==="th"||locked)slot.append(labelRow);slot.append(e);
       if(locked){e.disabled=true;slot.classList.add("gp-locked");labelRow.append(node("small","gp-known","Đã có"))}
       else {const scores=projected?s.forecast:s.actual;inputScore(e,n=>{scores[key]=n;save()},update)}
       grid.append(slot);
@@ -247,7 +247,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
     credits.textContent=s.credits+" tín chỉ";
     hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"Điểm môn dự kiến":"Điểm môn học";
     chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);
-    tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm môn dự kiến":"Điểm môn học";
+    tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm dự kiến":"Điểm môn";
    }})
   }
   for(const s of plan.subjects)renderSubject(s);
