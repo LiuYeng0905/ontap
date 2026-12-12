@@ -271,6 +271,9 @@ main:has(>#adminModeChooser:not([hidden]))>#account #logout{color:#78605c}
 main:has(>#adminModeChooser:not([hidden]))>#account #logout::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7'/%3E%3C/svg%3E")}
 main:has(>#adminModeChooser:not([hidden]))>#account #logout::after{content:"";position:absolute;left:-6px;top:50%;transform:translateY(-50%);height:13px;width:1px;background:#cbd9d2}
 main:has(>#adminModeChooser:not([hidden]))>#account :is(#changeButton,#logout):hover{background:#e7f0eb}
+
+/* Borderless goal screen, shared by students and administrators. */
+main:has(>#gradePanel:not([hidden]))>section#gradePanel{border:0;border-radius:0;background:transparent;box-shadow:none;padding:4px 2px 12px;}
 </style></head><body data-portal="admin"><main>
 <header class="study-header"><a class="home-link" href="./" aria-label="Về trang chủ Hoho"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Hoho Study Hub</a><div class="study-brand"><span class="study-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/></svg></span><div class="study-title"><h1>Quản trị hệ thống</h1></div></div><button id="adminModeSwitch" type="button" hidden>← Chọn chế độ</button></header>
 <div id="message" class="notice" role="status" aria-live="polite">Đang kiểm tra kết nối…</div>
