@@ -124,3 +124,8 @@
 #gradePanel .gp-course-result div:last-child strong,#gradePanel .gp-course-result div:last-child small{color:#245b43}
 #gradePanel .gp-course-result.gp-estimated div:last-child strong,#gradePanel .gp-course-result.gp-estimated div:last-child small{color:#3975ad}
 #gradePanel .gp-grade-mode .gp-switch-btn:nth-child(2)[aria-pressed=true]{background:#3975ad;border-color:#3975ad;color:#fff}
+
+/* Shared goal notice styling, independent of admin theme. */
+#gradePanel .gp-overview .gp-insight{box-sizing:border-box;display:block;width:100%;margin:0;border:0;border-radius:8px;padding:10px 11px;font-size:13px;font-weight:550;line-height:1.5;text-align:left;box-shadow:none;background:#fff;color:#536e60}
+#gradePanel .gp-overview .gp-insight.gp-warning{background:#fff0dc;color:#915d1d}
+#gradePanel .gp-overview .gp-insight.gp-success{background:#dff1e4;color:#23663b}
