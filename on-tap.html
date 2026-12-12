@@ -210,6 +210,9 @@ body:not([data-portal="admin"]) #lessons.student-home>section:not(#examSchedule)
 body:not([data-portal="admin"]) #lessons.student-study>#examSchedule{display:none}
 body:not([data-portal="admin"]) #lessons.student-home:not(:has(#examSchedule))::before{content:"Đang tải lịch thi và kiểm tra…";display:block;color:#647b70;padding:16px 0}
 body:not([data-portal="admin"]) main:has(>#goalBack:not([hidden]))>:is(#lessons,#wrongReview,#history,#examPanel,#gradePanel){margin-top:4px}
+
+/* Borderless goal screen, shared by students and administrators. */
+main:has(>#gradePanel:not([hidden]))>section#gradePanel{border:0;border-radius:0;background:transparent;box-shadow:none;padding:4px 2px 12px;}
 </style></head><body><main>
 <header class="study-header"><a class="home-link" href="./" aria-label="Về trang chủ Hoho"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Hoho Study Hub</a><div class="study-brand"><span class="study-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/></svg></span><div class="study-title"><h1>Ôn tập</h1></div></div></header>
 <div id="message" class="notice" role="status" aria-live="polite">Đang kiểm tra kết nối…</div>
