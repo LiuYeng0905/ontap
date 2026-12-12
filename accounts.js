@@ -10,6 +10,9 @@ let subjects=[], library=[], historyRows=[], libraryLoad=0;
 let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0, lessonOpenNumber=0;
 const cfg=window.STUDY_CONFIG||{};
 const adminMode=document.body.dataset.portal==="admin";
+// Studying is personal to the approved account; administration and learner analytics remain role-specific.
+function canSaveStudyProgress(p=profile){return !!p?.id&&p.active&&!p.must_change&&(p.role==="student"||p.role==="admin")}
+function activeStudyTab(){return profile?.role==="admin"?adminTab:studentTab}
 function configureEntry(){
   show("studentCredentials",!adminMode);
   show("adminCredentials",adminMode);
@@ -109,11 +112,11 @@ function renderAccounts(){
 }
 async function loadAccounts(){const id=profile?.id;const result=await api({action:"list"});if(profile?.id!==id||profile?.role!=="admin")return;accounts=result.accounts;renderAccounts()}
 function combinedAttempts(){
- if(profile?.role!=="student")return {};
+ if(!canSaveStudyProgress())return {};
  return mergeAttempts(examData().attempts,...(remoteStudy[profile.id]||[]).map(d=>d.attempts));
 }
 function persistAttempt(a){
- if(profile?.role!=="student")return;
+ if(!canSaveStudyProgress())return;
  try{const data=examData(),old=data.attempts?.[a.id];data.attempts={...data.attempts,...mergeAttempts(old?{[a.id]:old}:{},{[a.id]:a})};saveExamData(data)}
  catch{notify("Không lưu được tiến độ trên thiết bị. Vui lòng kiểm tra bộ nhớ.")}
 }
@@ -132,7 +135,7 @@ async function logLessonAttempt(id,lessonId,attemptId){
 }
 function captureAttempt(event){
  const s=wrongSession,d=event.data;
- if(!s||profile?.role!=="student"||profile.id!==s.userId||event.source!==$("lessonFrame").contentWindow||d?.nonce!==s.nonce||d.type!=="hoho-attempt-v1"||!validQuizState(d.state))return;
+ if(!s||!canSaveStudyProgress()||profile.id!==s.userId||event.source!==$("lessonFrame").contentWindow||d?.nonce!==s.nonce||d.type!=="hoho-attempt-v1"||!validQuizState(d.state))return;
  if(d.reset||d.restoreFailed||!s.attempt){s.answered.clear();startLessonAttempt(s)}
  const a=s.attempt;
  if(a.state&&JSON.stringify(a.state.order)!==JSON.stringify(d.state.order))return;
@@ -140,24 +143,22 @@ function captureAttempt(event){
  persistAttempt(s.attempt);
 }
 async function openLesson(lesson,{attempt=null,fresh=false}={}){
-  if(!profile?.active||profile.must_change)return;
+  if(!canSaveStudyProgress())return;
   const id=profile.id;clearLesson();const request=lessonOpenNumber;notify("Đang mở bài ôn tập…");
   try{
     const {data,error}=await db.storage.from("study-lessons").download(lesson.path);
     if(error||!data)throw Error("Chưa tải được bài này hoặc bài đã bị ẩn.");
     const content=await data.text();await loadCorrections();if(cloudLoad?.id===id)await cloudLoad.task.catch(()=>{});
-    if(profile?.id!==id||!profile.active||profile.must_change||request!==lessonOpenNumber)return;
-    const student=profile.role==="student";
-    const attempts=student?combinedAttempts():{};const chosen=attempt&&attempts[attempt.id]||attempt;
-    const resume=student&&!fresh?(chosen?.path===lesson.path&&chosen.state?chosen:latestIncomplete(attempts,lesson)):null;
+    if(profile?.id!==id||!canSaveStudyProgress()||request!==lessonOpenNumber)return;
+    const attempts=combinedAttempts();const chosen=attempt&&attempts[attempt.id]||attempt;
+    const resume=!fresh?(chosen?.path===lesson.path&&chosen.state?chosen:latestIncomplete(attempts,lesson)):null;
     $("lessonSearch").value="";$("lessonSearchCount").textContent="";
     openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;
-    $("back").textContent=studentTab==="history"?"← Lịch sử":"← Danh sách";
+    $("back").textContent=activeStudyTab()==="history"?"← Lịch sử":"← Danh sách";
     const session={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id,path:lesson.path,answered:new Map(),attempt:resume};
     wrongSession=session;
-    if(student&&!resume)startLessonAttempt(session);
-    if(!student)void logLessonAttempt(id,lesson.id,crypto.randomUUID());
-    $("lessonFrame").srcdoc=bridgeLesson(content,session.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path),student?{state:resume?.state||null}:null);
+    if(!resume)startLessonAttempt(session);
+    $("lessonFrame").srcdoc=bridgeLesson(content,session.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path),{state:resume?.state||null});
     showLibrarySections();show("lessonView",true);notify("");
   }catch(err){if(request===lessonOpenNumber)notify(err.message)}
 }
@@ -565,10 +566,10 @@ function queueStudySync(id,a){
 function flushStudySync(){
  clearTimeout(cloudTimer);cloudTimer=null;
  const id=profile?.id;
- if(!id||profile.role!=="student"||!db||!pendingStudy.has(id))return cloudQueue;
+ if(!canSaveStudyProgress()||!db||!pendingStudy.has(id))return cloudQueue;
  const device=deviceStudyId();const snapshot=pendingStudy.get(id);pendingStudy.delete(id);
  cloudQueue=cloudQueue.catch(()=>{}).then(async()=>{
-  if(profile?.id!==id){if(!pendingStudy.has(id))pendingStudy.set(id,snapshot);return}
+  if(profile?.id!==id||!canSaveStudyProgress()){if(!pendingStudy.has(id))pendingStudy.set(id,snapshot);return}
   try{
    const result=await db.from("study_student_progress").upsert({user_id:id,device_id:device,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id,device_id"});
    if(result.error)throw result.error;cloudReady.add(id);
@@ -579,12 +580,12 @@ function flushStudySync(){
 let remoteStudy={};
 let cloudLoad=null;
 async function loadStudyCloud(){
- const id=profile?.id;if(!id||profile.role!=="student")return;
+ const id=profile?.id;if(!canSaveStudyProgress())return;
  if(cloudLoad?.id===id)return cloudLoad.task;
  const task=(async()=>{
-  await flushStudySync();if(profile?.id!==id)return;
+  await flushStudySync();if(profile?.id!==id||!canSaveStudyProgress())return;
   const device=deviceStudyId();const result=await db.from("study_student_progress").select("device_id,data").eq("user_id",id);
-  if(profile?.id!==id)return;
+  if(profile?.id!==id||!canSaveStudyProgress())return;
   if(result.error){cloudReady.delete(id);return}
   cloudReady.add(id);
   const own=result.data.find(x=>x.device_id===device);let local=examData();
@@ -630,7 +631,7 @@ function adminGuard(){if(profile?.role!=="admin"||!profile.active||profile.must_
 async function loadLibrary(){
  if(!profile?.active||profile.must_change)return;
  const id=profile.id,n=++libraryLoad;
- const schedule=fetchSchedules();const cloud=profile.role==="student"?loadStudyCloud():Promise.resolve();
+ const schedule=fetchSchedules();const cloud=profile.role==="student"||activeStudyTab()==="study"?loadStudyCloud():Promise.resolve();
  const [s,l]=await Promise.all([db.from("study_subjects").select("*").order("position").order("title"),db.from("study_library").select("*").order("position").order("title")]);
  if(profile?.id!==id||n!==libraryLoad)return;
  subjects=checkResult(s)||[];library=checkResult(l)||[];await loadCorrections();if(profile?.id!==id||n!==libraryLoad)return;renderLibrary();
@@ -709,34 +710,29 @@ function renderManagement(){
  }
 }
 async function loadHistory(){
- const id=profile?.id;if(!id)return;
- const student=profile.role==="student";
- if(student)renderHistory(mergeHistory(historyRows,combinedAttempts(),library));
- const [result]=await Promise.all([db.from("study_history").select("id,lesson_id,opened_at").order("opened_at",{ascending:false}).limit(50),student?loadStudyCloud():Promise.resolve()]);
- if(profile?.id!==id)return;
+ if(!canSaveStudyProgress())return;
+ const id=profile.id;
+ renderHistory(mergeHistory(historyRows,combinedAttempts(),library));
+ const [result]=await Promise.all([db.from("study_history").select("id,lesson_id,opened_at").eq("user_id",id).order("opened_at",{ascending:false}).limit(50),loadStudyCloud()]);
+ if(profile?.id!==id||!canSaveStudyProgress())return;
  if(!result.error)historyRows=result.data||[];
- else if(!student)throw result.error;
- const rows=student?mergeHistory(historyRows,combinedAttempts(),library):historyRows;
- renderHistory(rows,!!result.error);
+ renderHistory(mergeHistory(historyRows,combinedAttempts(),library),!!result.error);
 }
 function renderHistory(rows,offline=false){
- const student=profile?.role==="student";
  const list=$("historyList");list.replaceChildren();
  if(!rows.length)list.append(el("p",offline?"Chưa tải được lịch sử. Hãy thử lại khi có mạng.":"Bạn chưa mở bài ôn tập nào.","muted"));
  for(const h of rows){
   const l=library.find(x=>x.id===h.lesson_id),a=h.attempt,c=attemptCounts(a);
   const row=el("div",undefined,"history-row"),info=el("div",undefined,"history-info");
   info.append(el("b",l?.title||"Bài hiện không khả dụng"));
-  if(student){
-   const complete=c&&c.answered===c.total;
-   const status=el("div",c?(complete?"Đã hoàn thành":"Chưa hoàn thành")+" · "+c.answered+"/"+c.total+" câu":a?"Không có tiến độ trắc nghiệm":"Chưa có dữ liệu tiến độ","history-status "+(c?(complete?"is-complete":"is-incomplete"):"is-unknown"));
-   info.append(status);
-   if(c&&!complete){const bar=el("progress",undefined,"history-progress");bar.max=c.total;bar.value=c.answered;bar.setAttribute("aria-label","Tiến độ "+c.answered+"/"+c.total+" câu");info.append(bar)}
-   if(a&&l&&a.path!==l.path)info.append(el("small","Bài đã được cập nhật nội dung","muted"));
-  }
+  const complete=c&&c.answered===c.total;
+  const status=el("div",c?(complete?"Đã hoàn thành":"Chưa hoàn thành")+" · "+c.answered+"/"+c.total+" câu":a?"Không có tiến độ trắc nghiệm":"Chưa có dữ liệu tiến độ","history-status "+(c?(complete?"is-complete":"is-incomplete"):"is-unknown"));
+  info.append(status);
+  if(c&&!complete){const bar=el("progress",undefined,"history-progress");bar.max=c.total;bar.value=c.answered;bar.setAttribute("aria-label","Tiến độ "+c.answered+"/"+c.total+" câu");info.append(bar)}
+  if(a&&l&&a.path!==l.path)info.append(el("small","Bài đã được cập nhật nội dung","muted"));
   info.append(el("small",new Date(h.opened_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));row.append(info);
   if(l){
-   const canResume=student&&c&&a.path===l.path,complete=canResume&&c.answered===c.total;
+   const canResume=c&&a.path===l.path;
    const b=el("button",canResume?(complete?"Xem lại":"Tiếp tục"):"Mở lại","secondary");b.type="button";
    b.onclick=()=>openLesson(l,{attempt:canResume?a:null,fresh:!canResume});row.append(b);
   }
@@ -818,8 +814,8 @@ async function init(){
   $("searchAccounts").oninput=renderAccounts;
   bindLibrary();bindGoogle();bindWrong();bindReports();
  document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="student"||profile.must_change||!profile.active)return;studentTab=b.dataset.studentTab;showLibrarySections();if(studentTab==="history")loadHistory().catch(e=>notify(e.message));if(studentTab==="wrong")loadWrong().catch(e=>notify(e.message));if(studentTab==="reports")loadReports().catch(e=>notify(e.message))});
- document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="admin"||profile.must_change||!profile.active)return;adminTab=b.dataset.adminTab;showLibrarySections();if(adminTab==="analytics")void loadAccessAnalytics();if(adminTab==="requests")loadGoogleRequests().catch(e=>notify(e.message));if(adminTab==="accounts")loadAccounts().catch(e=>notify(e.message));if(adminTab==="reports")Promise.all([loadAccounts(),loadReports()]).then(()=>renderReports()).catch(e=>notify(e.message))});
-  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();if(studentTab==="history"||adminTab==="history")loadHistory().catch(err=>notify(err.message));else loadLibrary().catch(err=>notify(err.message))}};
+ document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="admin"||profile.must_change||!profile.active)return;adminTab=b.dataset.adminTab;showLibrarySections();if(adminTab==="analytics")void loadAccessAnalytics();if(adminTab==="history")loadHistory().catch(e=>notify(e.message));if(adminTab==="study")loadStudyCloud().catch(()=>{});if(adminTab==="requests")loadGoogleRequests().catch(e=>notify(e.message));if(adminTab==="accounts")loadAccounts().catch(e=>notify(e.message));if(adminTab==="reports")Promise.all([loadAccounts(),loadReports()]).then(()=>renderReports()).catch(e=>notify(e.message))});
+  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();if(activeStudyTab()==="history")loadHistory().catch(err=>notify(err.message));else loadLibrary().catch(err=>notify(err.message))}};
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
   await refresh();
