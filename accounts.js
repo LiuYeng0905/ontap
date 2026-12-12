@@ -570,7 +570,7 @@ window.addEventListener("popstate",event=>{
 
 const adminFocusRoutes=new Set(["study","wrong","exam","history","goals"]);
 const adminPrivateRoutes=new Set(["requests","accounts","manage","reports","analytics","choose","learnerHome"]);
-const adminLearnerRoutes=new Set(["learnerHome","study","wrong","history"]);
+const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history"]);
 function adminReady(){return profile?.role==="admin"&&profile.active&&!profile.must_change}
 function adminHistoryState(tab){return {...window.history.state,hohoAdminTab:tab}}
 function renderAdminTab(tab){
@@ -608,7 +608,7 @@ window.addEventListener("popstate",event=>{
 });
 
 function showLibrarySections(){setupReviewTabs();
- if(!$("examPanel")){const p=el("div");p.id="examPanel";p.hidden=true;$("history").after(p);const b=el("button","Thi thử & thống kê");b.type="button";b.dataset.studentTab="exam";b.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8M8 18h5"/></svg></span> Thi thử';b.onclick=()=>navigateStudentTab("exam");$("studentNav").querySelector(".student-tabs").insertBefore(b,$("studentNav").querySelector('[data-student-tab="history"]'))}
+ if(!$("examPanel")){const p=el("div");p.id="examPanel";p.hidden=true;$("history").after(p);const b=el("button","Thi thử & thống kê");b.type="button";b.dataset.studentTab="exam";b.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8M8 18h5"/></svg></span> Thi thử';b.onclick=()=>adminReady()&&adminLearnerRoutes.has(adminTab)?navigateAdminTab("exam"):navigateStudentTab("exam");$("studentNav").querySelector(".student-tabs").insertBefore(b,$("studentNav").querySelector('[data-student-tab="history"]'))}
  const ready=!!profile?.active&&!profile.must_change&&!openedLesson;
  const isAdmin=ready&&profile.role==="admin";
  const isStudent=ready&&profile.role==="student";
