@@ -551,6 +551,20 @@ function showLibrarySections(){setupReviewTabs();
  const goalsVisible=ready&&(isAdmin||isStudent)&&activeStudyTab()==="goals";
  if(!goalsVisible&&!$("gradePanel").hidden)void flushStudySync();
  show("gradePanel",goalsVisible);
+ // Focus mode: temporarily replace the menu with one back action.
+ let goalBack=$("goalBack");
+ if(!goalBack){
+  goalBack=el("button","← Quay lại");goalBack.id="goalBack";goalBack.type="button";goalBack.hidden=true;
+  goalBack.onclick=()=>{
+   const selector=profile?.role==="admin"?'[data-admin-tab="requests"]':'[data-student-tab="study"]';
+   document.querySelector(selector)?.click();
+   window.scrollTo(0,0);
+  };
+  $("gradePanel").before(goalBack);
+ }
+ show("goalBack",goalsVisible);
+ if(goalsVisible){show("studentNav",false);show("adminNav",false);show("account",false);}
+
  show("admin",isAdmin&&["requests","accounts"].includes(adminTab));
  show("requestPanel",adminTab==="requests");show("studentPanel",adminTab==="accounts");
  show("libraryAdmin",isAdmin&&adminTab==="manage");
@@ -616,7 +630,7 @@ function persistGradePlan(id,plan){
 }
 function resetGoals(){
  goalsRequest++;gradeView?.clear();gradeView=null;gradeOwner=null;gradeCatalog=null;
- $("gradePanel")?.replaceChildren();if($("gradePanel"))show("gradePanel",false);
+ $("gradePanel")?.replaceChildren();if($("gradePanel"))show("gradePanel",false);if($("goalBack"))show("goalBack",false);
 }
 async function loadGradeCatalog(id){
  if(!canSaveStudyProgress()||profile.id!==id)return;
