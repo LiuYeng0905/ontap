@@ -125,7 +125,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const p=old?structuredClone(old):{id:key,title:"Toàn khóa",target:null,updatedAt:0,subjects:Array.from({length:6},(_,i)=>makeSubject("term-"+(i+1),"Học kỳ "+(i+1),1))};
   const persist=()=>{p.updatedAt=Math.max(Date.now(),p.updatedAt+1);status.textContent=savePlan(structuredClone(p))===false?"Không lưu được. Vui lòng thử lại.":""};
   const head=node("h2","","Mục tiêu tốt nghiệp"),overview=node("div","gp-overview"),target=input(p.target,"Điểm mục tiêu tốt nghiệp"),targetRow=node("div","gp-target-row"),targetText=node("div","gp-target-text"),control=node("div","gp-target-control");
-  targetText.append(node("strong","","Điểm mục tiêu"),node("small","gp-muted","Trung bình 6 học kỳ muốn đạt"));control.append(target,node("span","gp-muted","/ 10"));targetRow.append(targetText,control);
+  targetText.append(node("strong","","Điểm mục tiêu"));control.append(target,node("span","gp-muted","/ 10"));targetRow.append(targetText,control);
   const metrics=node("div","gp-metrics"),values=[];
   for(const label of ["Trung bình đã có","Trung bình cần đạt"]){const box=node("div","gp-metric"),v=node("strong","gp-number","—");box.append(node("span","gp-metric-label",label),v);metrics.append(box);values.push(v)}
   const insight=node("div","gp-insight");insight.setAttribute("role","status");overview.append(targetRow,metrics,insight);
@@ -137,7 +137,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    if(!left){insight.textContent="Điểm tổng kết toàn khóa: "+format(sum/6,2)+(t===null?".":sum/6+1e-9>=t?". Đã đạt mục tiêu.":". Chưa đạt mục tiêu.");}
    else if(t===null)insight.textContent="Nhập điểm mục tiêu để tính điểm cần đạt.";
    else if(need>10){insight.textContent="Không thể đạt mục tiêu này với điểm hiện tại.";insight.classList.add("gp-warning")}
-   else insight.replaceChildren("Bạn cần đạt trung bình ",node("strong","gp-required-score",format(need,2))," điểm trong "+left+" học kỳ còn lại.");
+   else insight.replaceChildren(left+" học kỳ còn lại cần đạt TB ",node("strong","gp-required-score",format(need,2)));
   }
   inputScore(target,n=>{p.target=n;persist()},update);
   for(const [i,term] of p.subjects.entries()){const row=node("div","gp-subject-summary");row.style.borderBottom="1px solid #dce8e0";const label=node("div","gp-subject-text"),field=input(term.actual.lt,"Điểm học kỳ "+(i+1));field.style.width="90px";field.style.flex="0 0 90px";label.append(node("strong","",term.name));row.append(label,field);list.append(row);inputScore(field,n=>{term.actual.lt=n;persist()},update)}
@@ -162,12 +162,12 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   target.placeholder="VD: 8,5";
   const targetRow=node("div","gp-target-row"),targetText=node("div","gp-target-text");
   const targetLabel=node("label","","Điểm mục tiêu");target.id="gp-target-score";targetLabel.htmlFor=target.id;
-  targetText.append(targetLabel,node("small","gp-muted","Trung bình học kỳ bạn muốn đạt"));
+  targetText.append(targetLabel);
   const targetControl=node("div","gp-target-control");targetControl.append(target,node("span","gp-muted","/ 10"));
   targetRow.append(targetText,targetControl);
   const metrics=node("div","gp-metrics");
   const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v);metrics.append(box);return {v,detail}};
-  const current=metric("Điểm trung bình đã có"),forecast=metric("Điểm trung bình dự kiến","gp-accent");
+  const current=metric("TB đã có"),forecast=metric("TB dự kiến","gp-accent");
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
   overview.append(targetRow,metrics,insight);
   const listHeader=node("div","gp-list-head"),listText=node("div");
@@ -181,7 +181,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    count.textContent=plan.subjects.length+" môn · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
-   else if(g.kind==="remaining")insight.replaceChildren("Các môn chưa có điểm môn học cần đạt trung bình ",node("strong","gp-required-score",format(g.required,2))," để đạt mục tiêu.");
+   else if(g.kind==="remaining")insight.replaceChildren("Các môn còn lại cần đạt TB ",node("strong","gp-required-score",format(g.required,2)));
    else if(g.kind==="impossible"){insight.textContent="Điểm còn thiếu vượt quá 10. Hãy điều chỉnh điểm dự kiến hoặc mục tiêu.";insight.classList.add("gp-warning")}
    else if(g.kind==="met"){insight.textContent=g.gap===0?"Bạn dự kiến vừa đạt mục tiêu.":"Bạn dự kiến vượt mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
    else {insight.textContent="Bạn dự kiến còn thiếu "+format(-g.gap,2)+" điểm để đạt mục tiêu.";insight.classList.add("gp-warning")}
