@@ -577,6 +577,7 @@ function renderAdminTab(tab){
  if(!adminReady()||!adminFocusRoutes.has(tab)&&!adminPrivateRoutes.has(tab))return;
  if(openedLesson)clearLesson();
  if(adminTab==="wrong"&&tab!=="wrong"&&!$("wrongPractice").hidden)$("wrongExit").click();
+ if(tab==="reports"&&adminTab!=="reports"){$("reportFilter").value="pending";$("reportSearch").value="";renderReports()}
  adminTab=tab;showLibrarySections();window.scrollTo(0,0);
  if(tab==="analytics")void loadAccessAnalytics();
  if(tab==="goals")void openGradeGoals().catch(e=>notify(e.message));
