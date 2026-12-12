@@ -570,7 +570,7 @@ window.addEventListener("popstate",event=>{
 
 const adminFocusRoutes=new Set(["study","wrong","exam","history","goals"]);
 const adminPrivateRoutes=new Set(["requests","accounts","manage","reports","analytics","choose","learnerHome"]);
-const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history"]);
+const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history","goals"]);
 function adminReady(){return profile?.role==="admin"&&profile.active&&!profile.must_change}
 function adminHistoryState(tab){return {...window.history.state,hohoAdminTab:tab}}
 function renderAdminTab(tab){
@@ -618,8 +618,8 @@ function showLibrarySections(){setupReviewTabs();
  if($("adminModeChooser"))show("adminModeChooser",adminChoosing);
  if($("adminModeSwitch"))show("adminModeSwitch",isAdmin&&!adminChoosing&&!adminFocusRoutes.has(adminTab));
  show("examPanel",ready&&activeStudyTab()==="exam");if((!ready||activeStudyTab()!=="exam")&&examState)stopExam();show("studentNav",isStudent||adminLearner);show("reportsView",ready&&(isAdmin?adminTab==="reports":studentTab==="reports"));$("reportsHeading").textContent=isAdmin?"Báo lỗi câu hỏi":"Góp ý của tôi";show("wrongReview",ready&&activeStudyTab()==="wrong");if(ready&&activeStudyTab()==="wrong"&&reviewMode==="saved")renderSavedReview();if(isStudent||adminLearner)$("studentGreeting").textContent="Xin chào, "+profile.full_name;
- show("account",!!profile?.active&&!openedLesson&&(profile.must_change||(profile.role==="admin"&&!adminLearner)||studentTab==="account"||studentTab==="reports"));
- if($("accountFeedback"))show("accountFeedback",isStudent&&(studentTab==="account"||studentTab==="reports"));if(isStudent&&studentTab!=="account")show("change",false);
+ show("account",!!profile?.active&&!openedLesson&&(profile.must_change||(profile.role==="admin"?adminChoosing:studentTab==="account"||studentTab==="reports")));
+ if($("accountFeedback"))show("accountFeedback",isStudent&&(studentTab==="account"||studentTab==="reports"));if((isStudent&&studentTab!=="account")||(isAdmin&&!adminChoosing))show("change",false);
  document.querySelectorAll("#studentNav [data-student-tab]").forEach(b=>{b.hidden=adminLearner&&!adminLearnerRoutes.has(b.dataset.studentTab);b.setAttribute("aria-pressed",String(b.dataset.studentTab===activeStudyTab()||(b.dataset.studentTab==="account"&&studentTab==="reports")))});
  show("adminNav",adminManaging);
  show("accessAnalytics",isAdmin&&adminTab==="analytics");
