@@ -85,7 +85,7 @@ function inputScore(e,onValue,refresh){
 }
 function labeledText(label,el){const wrap=node("label","gp-field");wrap.append(node("span","",label),el);return wrap}
 export function createSemesterGoals({host,readPlans,savePlan,uuid=()=>crypto.randomUUID(),confirmRemove=message=>confirm(message)}){
- let plans={},selected="hk3",plan=null,openSubjects=new Set(),lastSave="",active=true;
+ let plans={},selected="hk3",plan=null,openSubjects=new Set(),scoreModes=new Map(),editingSubject=null,lastSave="",active=true;
  const displayPlans=()=>{const loaded=readPlans();plans=mergeGradePlans(loaded);if(!plans.hk3)plans.hk3=defaultSemester();if(!plans[selected])selected=Object.keys(plans)[0];plan=structuredClone(plans[selected])};
  const save=()=>{
   if(!active||!plan)return;
@@ -96,67 +96,108 @@ export function createSemesterGoals({host,readPlans,savePlan,uuid=()=>crypto.ran
  };
  function render(){
   host.replaceChildren();if(!active||!plan)return;
-  const head=node("div","gp-head");head.append(node("div","gp-eyebrow","KẾ HOẠCH CÁ NHÂN"),node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Nhập điểm đã có và thử các mức điểm dự kiến. Đây là kế hoạch cá nhân, không phải bảng điểm của trường."));
+  const head=node("div","gp-head");head.append(node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Lập kế hoạch điểm số riêng của bạn."));
   const semBar=node("div","gp-semester");const select=node("select","gp-input");select.setAttribute("aria-label","Chọn học kỳ");
   for(const p of Object.values(plans)){const o=node("option","",p.title);o.value=p.id;select.append(o)}select.value=selected;
-  select.onchange=()=>{selected=select.value;plan=structuredClone(plans[selected]);openSubjects.clear();render()};
-  const addSemester=button("+ Học kỳ");addSemester.onclick=()=>{const n=Math.max(3,...Object.values(plans).map(p=>Number(p.title.match(/Học kỳ (\d+)/i)?.[1])||0))+1;selected=uuid();plan=newSemester(selected,"Học kỳ "+n);openSubjects.clear();save();render()};
+  select.onchange=()=>{selected=select.value;plan=structuredClone(plans[selected]);openSubjects.clear();scoreModes.clear();editingSubject=null;render()};
+  const addSemester=button("+ Học kỳ");addSemester.onclick=()=>{const n=Math.max(3,...Object.values(plans).map(p=>Number(p.title.match(/Học kỳ (\d+)/i)?.[1])||0))+1;selected=uuid();plan=newSemester(selected,"Học kỳ "+n);openSubjects.clear();scoreModes.clear();editingSubject=null;save();render()};
   semBar.append(select,addSemester);
-  const target=input(plan.target,"Điểm trung bình học kỳ mục tiêu");const targetWrap=labeledText("Mục tiêu học kỳ (0–10)",target);targetWrap.classList.add("gp-target");
-  const metrics=node("div","gp-metrics");const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v,detail);metrics.append(box);return {v,detail}};
-  const current=metric("TB thực tế"),forecast=metric("TB dự kiến","gp-accent"),goal=metric("Mục tiêu");
+
+  const overview=node("div","gp-overview"),target=input(plan.target,"Điểm trung bình học kỳ mục tiêu");
+  target.placeholder="VD: 8,5";
+  const targetRow=node("div","gp-target-row"),targetText=node("div","gp-target-text");
+  const targetLabel=node("label","","Điểm mục tiêu");target.id="gp-target-score";targetLabel.htmlFor=target.id;
+  targetText.append(targetLabel,node("small","gp-muted","Trung bình học kỳ bạn muốn đạt"));
+  const targetControl=node("div","gp-target-control");targetControl.append(target,node("span","gp-muted","/ 10"));
+  targetRow.append(targetText,targetControl);
+  const metrics=node("div","gp-metrics");
+  const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v,detail);metrics.append(box);return {v,detail}};
+  const current=metric("Điểm hiện tại"),forecast=metric("Điểm dự kiến","gp-accent");
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
-  const listHeader=node("div","gp-list-head");listHeader.append(node("h3","","Môn học"),node("small","gp-muted",""));
-  const list=node("div","gp-list");
-  const summaries=[];
+  overview.append(targetRow,metrics,insight);
+  const listHeader=node("div","gp-list-head"),listText=node("div");
+  listText.append(node("h3","","Điểm từng môn"),node("p","gp-muted","Chọn môn để nhập điểm."));
+  const count=node("small","gp-muted");listHeader.append(listText,count);
+  const list=node("div","gp-list"),summaries=[];
   function update(){
    const a=semesterResult(plan,false),p=semesterResult(plan,true),g=goalStatus(plan);
-   current.v.textContent=format(a.average,2);current.detail.textContent=a.coveredCredits+"/"+a.totalCredits+" ĐVHP";
-   forecast.v.textContent=format(p.average,2);forecast.detail.textContent=p.coveredCredits+"/"+p.totalCredits+" ĐVHP";
-   goal.v.textContent=format(plan.target,2);goal.detail.textContent="Thang điểm 10";
-   listHeader.lastChild.textContent=plan.subjects.length+" môn · "+p.totalCredits+" ĐVHP";
+   current.v.textContent=format(a.average,2);current.detail.textContent=a.coveredSubjects+"/"+a.totalSubjects+" môn có điểm HP";
+   forecast.v.textContent=format(p.average,2);forecast.detail.textContent=p.coveredSubjects+"/"+p.totalSubjects+" môn có điểm HP";
+   count.textContent=plan.subjects.length+" môn · "+p.totalCredits+" ĐVHP";
    insight.className="gp-insight";
-   if(g.kind==="empty")insight.textContent=plan.target===null?"Nhập mục tiêu để biết mức điểm cần đạt.":"Thêm môn học để tính mục tiêu.";
-   else if(g.kind==="remaining"){insight.textContent="Các môn chưa có điểm học phần dự kiến cần đạt trung bình "+format(g.required,2)+" nếu giữ nguyên các điểm đã nhập."}
-   else if(g.kind==="impossible"){insight.textContent="Với các điểm dự kiến đã nhập, các môn còn lại cần trên 10 điểm. Hãy điều chỉnh kế hoạch.";insight.classList.add("gp-warning")}
-   else if(g.kind==="met"){insight.textContent=g.gap===0?"Điểm dự kiến vừa đạt mục tiêu.":"Điểm dự kiến cao hơn mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
-   else {insight.textContent="Điểm dự kiến còn thiếu "+format(-g.gap,2)+" điểm so với mục tiêu.";insight.classList.add("gp-warning")}
+   if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
+   else if(g.kind==="remaining")insight.textContent="Các môn chưa có điểm học phần cần đạt trung bình "+format(g.required,2)+" để đạt mục tiêu.";
+   else if(g.kind==="impossible"){insight.textContent="Điểm còn thiếu vượt quá 10. Hãy điều chỉnh điểm dự kiến hoặc mục tiêu.";insight.classList.add("gp-warning")}
+   else if(g.kind==="met"){insight.textContent=g.gap===0?"Bạn dự kiến vừa đạt mục tiêu.":"Bạn dự kiến vượt mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
+   else {insight.textContent="Bạn dự kiến còn thiếu "+format(-g.gap,2)+" điểm để đạt mục tiêu.";insight.classList.add("gp-warning")}
    for(const item of summaries)item.update();
   }
   inputScore(target,n=>{plan.target=n;save()},update);
   const name=input(plan.title,"Tên học kỳ","text");name.maxLength=80;
   name.onchange=()=>{const v=name.value.trim();if(!v){name.value=plan.title;return}plan.title=v;select.selectedOptions[0].textContent=v;save()};
   function renderSubject(s){
-   const d=node("details","gp-subject"),summary=node("summary","gp-subject-summary"),summaryText=node("div","gp-subject-text"),title=node("strong","",s.name),credits=node("small","gp-muted",s.credits+" ĐVHP"),chip=node("div","gp-subject-score"),hp=node("strong","","—");
-   summaryText.append(title,credits);chip.append(hp,node("small","gp-muted","Dự kiến"));summary.append(summaryText,chip,iconArrow());d.append(summary);d.open=openSubjects.has(s.id);
+   const d=node("details","gp-subject"),summary=node("summary","gp-subject-summary"),summaryText=node("div","gp-subject-text"),title=node("strong","",s.name),credits=node("small","gp-muted"),chip=node("div","gp-subject-score"),hp=node("strong","","—"),scoreLabel=node("small","gp-muted");
+   summaryText.append(title,credits);chip.append(hp,scoreLabel);summary.append(summaryText,chip,iconArrow());d.append(summary);d.open=openSubjects.has(s.id);d.setAttribute("name","gp-subject");
    d.ontoggle=()=>{if(d.open)openSubjects.add(s.id);else openSubjects.delete(s.id)};
-   const body=node("div","gp-subject-body"),metadata=node("div","gp-meta");
+   const body=node("div","gp-subject-body"),metadata=node("div","gp-meta"),settings=node("details","gp-settings");
+   settings.open=editingSubject===s.id;settings.ontoggle=()=>{if(settings.open)editingSubject=s.id;else if(editingSubject===s.id)editingSubject=null};
+
    const subjName=input(s.name,"Tên môn học","text");subjName.maxLength=150;subjName.onchange=()=>{const v=subjName.value.trim();if(!v){subjName.value=s.name;return}s.name=v;title.textContent=v;save()};
-   const credit=input(s.credits,"Số đơn vị học phần","credits");credit.oninput=()=>{const v=Number(credit.value);const ok=/^\d{1,2}$/.test(credit.value)&&Number.isInteger(v)&&v>=1&&v<=30;credit.setAttribute("aria-invalid",String(!ok));if(ok){s.credits=v;credits.textContent=v+" ĐVHP";save();update()}};credit.onblur=()=>{credit.value=s.credits;credit.removeAttribute("aria-invalid")};
+   const credit=input(s.credits,"Số đơn vị học phần","credits");credit.oninput=()=>{const v=Number(credit.value);const ok=/^\d{1,2}$/.test(credit.value)&&Number.isInteger(v)&&v>=1&&v<=30;credit.setAttribute("aria-invalid",String(!ok));if(ok){s.credits=v;save();update()}};credit.onblur=()=>{credit.value=s.credits;credit.removeAttribute("aria-invalid")};
    metadata.append(labeledText("Tên môn",subjName),labeledText("ĐVHP",credit));
-   const result=node("div","gp-course-result"),tbkt=node("strong"),exam=node("strong"),actualHP=node("strong");
-   for(const [label,v] of [["TBKT dự kiến",tbkt],["TB thi dự kiến",exam],["HP thực tế",actualHP]]){const item=node("div");item.append(node("small","gp-muted",label),v);result.append(item)}
-   const grid=node("div","gp-scores");
-   grid.append(node("span","gp-col-label","Điểm"),node("span","gp-col-label","Đã có"),node("span","gp-col-label","Dự kiến"));
-   for(const [key,label] of SCORE_FIELDS){
-    const a=input(s.actual[key],s.name+" "+label+" đã có"),p=input(s.forecast[key],s.name+" "+label+" dự kiến");
-    p.disabled=validScore(s.actual[key]);p.title=p.disabled?"Điểm thực tế được ưu tiên":"";
-    inputScore(a,n=>{s.actual[key]=n;p.disabled=n!==null;p.title=p.disabled?"Điểm thực tế được ưu tiên":"";save()},update);
-    inputScore(p,n=>{s.forecast[key]=n;save()},update);
-    grid.append(node("span","gp-score-label",label),a,p);
-   }
    const mode=node("select","gp-input");mode.setAttribute("aria-label","Cách tính điểm thi lý thuyết và thực hành "+s.name);
-   for(const [val,label] of [["equal","Trung bình LT/TH (theo file)"],["30-70","LT 30% · TH 70%"]]){const o=node("option","",label);o.value=val;mode.append(o)}mode.value=s.examMode;mode.onchange=()=>{s.examMode=mode.value;save();update()};
-   const remove=button("Xóa môn","gp-danger");remove.onclick=()=>{if(!confirmRemove("Xóa môn "+s.name+" khỏi kế hoạch và các điểm đã nhập?"))return;plan.subjects=plan.subjects.filter(x=>x.id!==s.id);openSubjects.delete(s.id);save();render()};
-   body.append(metadata,result,grid,labeledText("Cách tính thi khi có cả LT và TH",mode),remove);d.append(body);list.append(d);
-   summaries.push({update(){const a=subjectResult(s,false),p=subjectResult(s,true);hp.textContent=format(p.hp);tbkt.textContent=format(p.tbkt);exam.textContent=format(p.exam);actualHP.textContent=format(a.hp)}})
+   for(const [val,label] of [["equal","Trung bình LT và TH"],["30-70","LT 30% · TH 70%"]]){const o=node("option","",label);o.value=val;mode.append(o)}mode.value=s.examMode;mode.onchange=()=>{s.examMode=mode.value;save();update()};
+   const remove=button("Xóa môn","gp-danger");remove.onclick=()=>{if(!confirmRemove("Xóa môn "+s.name+" khỏi kế hoạch và các điểm đã nhập?"))return;plan.subjects=plan.subjects.filter(x=>x.id!==s.id);openSubjects.delete(s.id);scoreModes.delete(s.id);editingSubject=null;save();render()};
+   settings.append(node("summary","","Cài đặt môn học"),metadata,labeledText("Cách tính điểm thi (nếu có cả LT và TH)",mode),remove);
+
+   let projected=scoreModes.get(s.id)==="forecast";
+   const switcher=node("div","gp-score-switch");switcher.setAttribute("role","group");switcher.setAttribute("aria-label","Loại điểm "+s.name);
+   const actualTab=button("Điểm đã có","gp-switch-btn"),forecastTab=button("Điểm dự kiến","gp-switch-btn");
+   switcher.append(actualTab,forecastTab);
+   const tip=node("p","gp-entry-tip"),fields=node("div","gp-entry"),result=node("div","gp-course-result");
+   const tbkt=node("strong"),exam=node("strong"),courseHP=node("strong"),hpLabel=node("small","gp-result-label");
+   for(const [label,v] of [["TB kiểm tra",tbkt],["TB thi",exam],[hpLabel,courseHP]]){const item=node("div");item.append(typeof label==="string"?node("small","gp-result-label",label):label,v);result.append(item)}
+   function showFields(){
+    actualTab.setAttribute("aria-pressed",String(!projected));forecastTab.setAttribute("aria-pressed",String(projected));
+    tip.textContent=projected?"Ước tính các điểm chưa có. Điểm đã có sẽ được giữ nguyên.":"Nhập điểm thật bạn đã nhận. Chưa có điểm thì để trống.";
+    fields.replaceChildren();
+    for(const [groupTitle,subTitle,keys] of [
+     ["Kiểm tra hệ số 1","",["hs1_1","hs1_2"]],
+     ["Kiểm tra hệ số 2","",["hs2_1","hs2_2","hs2_3"]],
+     ["Điểm thi lần 1","60% điểm học phần",["lt","th"]]
+    ]){
+     const group=node("div","gp-entry-group"),groupHead=node("div","gp-group-head");groupHead.append(node("strong","",groupTitle));if(subTitle)groupHead.append(node("small","gp-muted",subTitle));
+     const grid=node("div","gp-field-grid");grid.style.setProperty("--gp-fields",String(keys.length));
+     for(const [i,key] of keys.entries()){
+      const label=key==="lt"?"Lý thuyết":key==="th"?"Thực hành":"Lần "+(i+1);
+      const locked=projected&&validScore(s.actual[key]),value=projected?(locked?s.actual[key]:s.forecast[key]):s.actual[key];
+      const e=input(value,s.name+" "+SCORE_FIELDS.find(f=>f[0]===key)[1]+(projected?" dự kiến":" đã có"));
+      const slot=node("label","gp-score-slot"),labelRow=node("span","gp-slot-label",label);slot.append(labelRow,e);
+      if(locked){e.disabled=true;slot.classList.add("gp-locked");labelRow.append(node("small","gp-known","Đã có"))}
+      else {const scores=projected?s.forecast:s.actual;inputScore(e,n=>{scores[key]=n;save()},update)}
+      grid.append(slot);
+     }
+     group.append(groupHead,grid);fields.append(group);
+    }
+   }
+   actualTab.onclick=()=>{projected=false;scoreModes.set(s.id,"actual");showFields();update()};
+   forecastTab.onclick=()=>{projected=true;scoreModes.set(s.id,"forecast");showFields();update()};
+   showFields();body.append(switcher,tip,fields,result,settings);d.append(body);list.append(d);
+   summaries.push({update(){
+    const a=subjectResult(s,false),p=subjectResult(s,true),v=projected?p:a;
+    const actualCount=SCORE_FIELDS.filter(([k])=>validScore(s.actual[k])).length,forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
+    credits.textContent=s.credits+" ĐVHP · "+(!actualCount&&!forecastCount?"Chưa nhập điểm":[actualCount?actualCount+" điểm đã có":"",forecastCount?forecastCount+" dự kiến":""].filter(Boolean).join(", "));
+    hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"HP dự kiến":"HP hiện tại";
+    chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);
+    tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"HP dự kiến":"HP hiện tại";
+   }})
   }
   for(const s of plan.subjects)renderSubject(s);
   if(!plan.subjects.length)list.append(node("p","gp-muted gp-empty","Chưa có môn nào. Thêm môn và số ĐVHP để bắt đầu."));
-  const addSubject=button("+ Thêm môn học","gp-add");addSubject.disabled=plan.subjects.length>=60;addSubject.onclick=()=>{const s=makeSubject(uuid(),"Môn mới",1);plan.subjects.push(s);openSubjects.add(s.id);save();render();host.querySelector(".gp-subject:last-child .gp-meta input")?.focus()};
-  const details=node("details","gp-formula");details.append(node("summary","","Cách tính & thông tin học kỳ"),labeledText("Tên học kỳ",name),node("p","gp-muted","TBKT = (tổng HS1 + 2 × tổng HS2) / (số điểm HS1 + 2 × số điểm HS2), làm tròn 1 chữ số. Điểm HP = (TBKT × 2 + TB thi × 3) / 5. TB học kỳ = tổng (điểm HP × ĐVHP) / tổng ĐVHP của môn có điểm HP. Ô trống không tính; điểm đã có luôn ưu tiên hơn dự kiến."));
-  const saved=node("small","gp-save",lastSave||"Tự động lưu riêng theo tài khoản khi nhập điểm");saved.setAttribute("aria-live","polite");
-  host.append(head,semBar,targetWrap,metrics,insight,listHeader,list,addSubject,details,saved);update();
+  const addSubject=button("+ Thêm môn học","gp-add");addSubject.disabled=plan.subjects.length>=60;addSubject.onclick=()=>{const s=makeSubject(uuid(),"Môn mới",1);plan.subjects.push(s);openSubjects.clear();openSubjects.add(s.id);editingSubject=s.id;save();render();host.querySelector(".gp-subject:last-child .gp-meta input")?.focus()};
+  const details=node("details","gp-formula");details.append(node("summary","","Thông tin học kỳ & cách tính"),labeledText("Tên học kỳ",name),node("p","gp-muted","TB kiểm tra tính theo hệ số 1 và 2. Điểm học phần = 40% TB kiểm tra + 60% TB thi. Trung bình học kỳ tính theo số ĐVHP của các môn có điểm học phần. Ô trống không tính. Điểm dự kiến chỉ thay thế điểm chưa có. Đây là kế hoạch cá nhân, không phải điểm chính thức của trường."));
+  const saved=node("small","gp-save",lastSave||"Điểm số được tự động lưu riêng theo tài khoản");saved.setAttribute("aria-live","polite");
+  host.append(head,semBar,overview,listHeader,list,addSubject,details,saved);update();
  }
- return {refresh(){active=true;displayPlans();render()},clear(){active=false;plan=null;plans={};openSubjects.clear();selected="hk3";lastSave="";host.replaceChildren()}};
+ return {refresh(){active=true;displayPlans();render()},clear(){active=false;plan=null;plans={};openSubjects.clear();scoreModes.clear();editingSubject=null;selected="hk3";lastSave="";host.replaceChildren()}};
 }

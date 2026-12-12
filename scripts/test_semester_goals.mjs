@@ -61,6 +61,55 @@ for(const role of ['student','admin']){
 assert.equal(views,2);assert.equal(clears,2);
 for (const file of ['on-tap.html','admin.html']){
  const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
- for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=1','accounts.js?v=semester-goals-1'])assert(html.includes(token),file+' missing '+token);
+ for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=2','accounts.js?v=semester-goals-2'])assert(html.includes(token),file+' missing '+token);
 }
 console.log('PASS: workbook formulas, blank/zero handling, actual vs forecast, exam weighting, goal calculations, per-semester merging, admin/student private account saving, cloud restore, sign-out cleanup, portal integration');
+
+// Render the real planner UI using a small DOM adapter; exercise actual versus
+// expected score modes, defaults, input locking and preservation when switching.
+class UINode{
+ constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.className='';this.textContent='';this.value='';this.style={setProperty(){}};this.classList={add:c=>{this.className+=' '+c},toggle:(c,v)=>{this.className=this.className.split(/\s+/).filter(x=>x&&x!==c).concat(v?[c]:[]).join(' ')}};}
+ append(...nodes){this.children.push(...nodes)}
+ replaceChildren(...nodes){this.children=nodes}
+ setAttribute(k,v){this.attrs[k]=String(v)}
+ getAttribute(k){return this.attrs[k]??null}
+ removeAttribute(k){delete this.attrs[k]}
+ querySelector(selector){return find(this,n=>n.className.split(' ').includes(selector.slice(1)))}
+}
+function walk(node){return [node,...node.children.flatMap(walk)]}
+function find(node,fn){return walk(node).find(fn)}
+const uiHost=new UINode('section'),savedPlans={hk3:defaultSemester()};
+globalThis.document={createElement:tag=>new UINode(tag)};
+const ui=createSemesterGoals({host:uiHost,readPlans:()=>savedPlans,savePlan:p=>{savedPlans[p.id]=structuredClone(p);return true}});
+ui.refresh();
+const btn=(root,label)=>find(root,n=>n.tag==='button'&&n.textContent===label);
+const firstCourse=find(uiHost,n=>n.className==='gp-subject');
+const byAria=(root,label)=>find(root,n=>n.attrs['aria-label']?.endsWith(label));
+const score=(root,label,value)=>{const el=byAria(root,label);assert(el,label);el.value=String(value);el.oninput()};
+assert.equal(btn(firstCourse,'Điểm đã có').attrs['aria-pressed'],'true');
+assert.equal(btn(firstCourse,'Điểm dự kiến').attrs['aria-pressed'],'false');
+assert.equal(walk(firstCourse).filter(n=>n.tag==='input'&&n.attrs['aria-label']?.endsWith('đã có')).length,7);
+score(firstCourse,'HS1 · Lần 1 đã có',8);
+score(firstCourse,'Thi LT đã có',9);
+btn(firstCourse,'Điểm dự kiến').onclick();
+assert.equal(btn(firstCourse,'Điểm dự kiến').attrs['aria-pressed'],'true');
+assert.equal(byAria(firstCourse,'HS1 · Lần 1 dự kiến').value,8);
+assert.equal(byAria(firstCourse,'HS1 · Lần 1 dự kiến').disabled,true);
+score(firstCourse,'HS2 · Lần 1 dự kiến',10);
+assert.equal(savedPlans.hk3.subjects[0].actual.hs1_1,8);
+assert.equal(savedPlans.hk3.subjects[0].forecast.hs2_1,10);
+btn(firstCourse,'Điểm đã có').onclick();
+assert.equal(byAria(firstCourse,'HS2 · Lần 1 đã có').value,'');
+score(firstCourse,'HS2 · Lần 1 đã có',7);
+btn(firstCourse,'Điểm dự kiến').onclick();
+assert.equal(byAria(firstCourse,'HS2 · Lần 1 dự kiến').value,7);
+assert.equal(byAria(firstCourse,'HS2 · Lần 1 dự kiến').disabled,true);
+assert.equal(savedPlans.hk3.subjects[0].forecast.hs2_1,10);
+assert.equal(subjectResult(savedPlans.hk3.subjects[0],true).hp,8.3);
+ui.refresh();
+const reloaded=find(uiHost,n=>n.className==='gp-subject');
+assert.equal(byAria(reloaded,'HS2 · Lần 1 dự kiến').value,7);
+assert.equal(find(reloaded,n=>n.className==='gp-settings').open,false);
+ui.clear();assert.equal(uiHost.children.length,0);
+delete globalThis.document;
+console.log('PASS: simplified planner rendering, two score modes, actual entry precedence, saved forecast preservation and compact settings');
