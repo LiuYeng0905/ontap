@@ -23,7 +23,7 @@ export function subjectResult(subject,projected=false){
  for(const [key,,w] of SCORE_FIELDS){const n=get(key);if(w&&n!==null){sum+=n*w;weight+=w}}
  const tbkt=weight?round(sum/weight):null,lt=get("lt"),th=get("th");
  let exam=null;
- if(lt!==null&&th!==null)exam=subject.examMode==="30-70"?lt*.3+th*.7:(lt+th)/2;
+ if(lt!==null&&th!==null)exam=(lt+th)/2;
  else exam=lt??th;
  const hp=tbkt===null||exam===null?null:round((tbkt*2+exam*3)/5);
  return {tbkt,exam:exam===null?null:round(exam),hp};
@@ -75,7 +75,7 @@ export function composeCatalogPlans(rows,personal){
  const result={};
  for(const semester of (rows||[]).slice().sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id))){
   const old=personal[semester.id];
-  const subjects=(semester.study_grade_subjects||[]).filter(x=>!x.archived).slice().sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id)).map(x=>{
+  const subjects=(semester.study_grade_subjects||[]).filter(x=>!x.archived&&!x.deleted).slice().sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id)).map(x=>{
    const prev=old?.subjects.find(s=>s.id===x.id);
    return {id:x.id,name:x.name,credits:x.credits,examMode:x.exam_mode,actual:{...prev?.actual},forecast:{...prev?.forecast}};
   });
@@ -175,12 +175,10 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
     const subjName=input(s.name,"Tên môn học","text");subjName.maxLength=150;
     const credit=input(s.credits,"Số tín chỉ","credits");
     metadata.append(labeledText("Tên môn",subjName),labeledText("Tín chỉ",credit));
-    const mode=node("select","gp-input");mode.setAttribute("aria-label","Cách tính điểm thi lý thuyết và thực hành "+s.name);
-    for(const [val,label] of [["equal","Trung bình LT và TH"],["30-70","LT 30% · TH 70%"]]){const o=node("option","",label);o.value=val;mode.append(o)}mode.value=s.examMode;
-    const saveSettings=button("Lưu thay đổi chung","gp-quiet");saveSettings.onclick=()=>{const v=subjName.value.trim(),c=Number(credit.value);if(!v||!Number.isInteger(c)||c<1||c>30){credit.setAttribute("aria-invalid","true");return}return catalogChange(saveSettings,"subject","update",{id:s.id,name:v,credits:c,exam_mode:mode.value})};
+    const saveSettings=button("Lưu thay đổi chung","gp-quiet");saveSettings.onclick=()=>{const v=subjName.value.trim(),c=Number(credit.value);if(!v||!Number.isInteger(c)||c<1||c>30){credit.setAttribute("aria-invalid","true");return}return catalogChange(saveSettings,"subject","update",{id:s.id,name:v,credits:c,exam_mode:"equal"})};
     const remove=button("Ẩn môn khỏi danh sách chung","gp-danger");remove.onclick=()=>{if(!confirmRemove("Ẩn môn "+s.name+" khỏi kế hoạch của cả lớp? Điểm đã nhập vẫn được giữ lại."))return;openSubjects.delete(s.id);scoreModes.delete(s.id);editingSubject=null;return catalogChange(remove,"subject","update",{id:s.id,archived:true})};
-    const actions=node("div","gp-catalog-actions");actions.append(saveSettings,remove);
-    settings.append(node("summary","","Cài đặt môn học (cả lớp)"),metadata,labeledText("Cách tính điểm thi (nếu có cả LT và TH)",mode),actions);
+    const actions=node("div","gp-catalog-actions");const del=button("Xóa môn học","gp-danger");del.onclick=()=>{if(!confirmRemove("Xóa môn "+s.name+" khỏi danh sách cả lớp? Điểm cũ vẫn được bảo toàn."))return;openSubjects.delete(s.id);scoreModes.delete(s.id);editingSubject=null;return catalogChange(del,"subject","update",{id:s.id,deleted:true,archived:true})};actions.append(saveSettings,remove,del);
+    settings.append(node("summary","","Cài đặt môn học (cả lớp)"),metadata,actions);
    }
 
    let projected=scoreModes.get(s.id)==="forecast";
@@ -237,12 +235,12 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    const error=node("p","gp-muted");error.setAttribute("role","status");
    add.onclick=()=>{const name=newName.value.trim(),credits=Number(newCredit.value),semester=readCatalog().find(s=>s.id===plan.id);
     if(!name||!Number.isInteger(credits)||credits<1||credits>30){error.textContent="Nhập tên môn và số tín chỉ từ 1 đến 30.";return}
-    if(!semester||semester.study_grade_subjects?.length>=60){error.textContent="Không thể thêm môn: đã đạt giới hạn môn của học kỳ.";return}
+    if(!semester||(semester.study_grade_subjects||[]).filter(s=>!s.deleted).length>=60){error.textContent="Không thể thêm môn: đã đạt giới hạn môn của học kỳ.";return}
     const id=uuid(),position=Math.max(0,...(semester.study_grade_subjects||[]).map(s=>s.position))+1;
     return catalogChange(add,"subject","insert",{id,semester_id:plan.id,name,credits,position,exam_mode:"equal"});
    };
    form.append(row,add,error);host.append(form);
-   const archived=(readCatalog().find(s=>s.id===plan.id)?.study_grade_subjects||[]).filter(s=>s.archived);
+   const archived=(readCatalog().find(s=>s.id===plan.id)?.study_grade_subjects||[]).filter(s=>s.archived&&!s.deleted);
    if(archived.length){const box=node("details","gp-formula");box.append(node("summary","","Môn đã ẩn"));for(const s of archived){const row=node("div","gp-archived-row"),restore=button("Hiện lại","gp-quiet");restore.onclick=()=>catalogChange(restore,"subject","update",{id:s.id,archived:false});row.append(node("span","",s.name),restore);box.append(row)}host.append(box)}
   }
   if(canManageCatalog){const settings=node("details","gp-formula");settings.append(node("summary","","Đổi tên học kỳ"),labeledText("Tên học kỳ",name),renameSemester);host.append(settings)}
