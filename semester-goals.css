@@ -149,3 +149,9 @@
 #gradePanel .gp-subject-score small{display:none}#gradePanel .gp-chevron{font-size:20px}
 #gradePanel .gp-add-form{margin:6px 0}#gradePanel .gp-add{padding:8px;margin:4px 0}
 }
+
+/* Focused goal screen, both portals. */
+#goalBack[hidden]{display:none!important}
+#goalBack{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:38px;padding:7px 13px;margin:0 0 5px;border:0;border-radius:9px;background:#e4f1e9;color:#245b43;font-size:14px;font-weight:650;box-shadow:none}
+main:has(>#gradePanel:not([hidden]))>.study-header{display:none}
+main:has(>#gradePanel:not([hidden]))>#gradePanel{margin-top:4px}
