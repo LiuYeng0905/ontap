@@ -139,7 +139,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const targetControl=node("div","gp-target-control");targetControl.append(target,node("span","gp-muted","/ 10"));
   targetRow.append(targetText,targetControl);
   const metrics=node("div","gp-metrics");
-  const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v,detail);metrics.append(box);return {v,detail}};
+  const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v);metrics.append(box);return {v,detail}};
   const current=metric("Điểm trung bình đã có"),forecast=metric("Điểm trung bình dự kiến","gp-accent");
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
   overview.append(targetRow,metrics,insight);
@@ -149,8 +149,8 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const list=node("div","gp-list"),summaries=[];
   function update(){
    const a=semesterResult(plan,false),p=semesterResult(plan,true),g=goalStatus(plan);
-   current.v.textContent=format(a.average,2);current.detail.textContent=a.coveredSubjects+"/"+a.totalSubjects+" môn có điểm";
-   forecast.v.textContent=format(p.average,2);forecast.detail.textContent=p.coveredSubjects+"/"+p.totalSubjects+" môn có điểm";
+   current.v.textContent=format(a.average,2);
+   forecast.v.textContent=format(p.average,2);
    count.textContent=plan.subjects.length+" môn · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
