@@ -1,7 +1,7 @@
-import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=6";
+import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=7";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
-import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=7";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=8";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;
@@ -620,7 +620,7 @@ function resetGoals(){
 }
 async function loadGradeCatalog(id){
  if(!canSaveStudyProgress()||profile.id!==id)return;
- const result=await db.from("study_grade_semesters").select("id,title,position,study_grade_subjects(id,semester_id,name,credits,exam_mode,position,archived)").order("position");
+ const result=await db.from("study_grade_semesters").select("id,title,position,study_grade_subjects(id,semester_id,name,credits,exam_mode,position,archived,deleted)").order("position");
  if(profile?.id!==id||!canSaveStudyProgress())return;
  if(result.error)throw Error("Không tải được danh sách môn chung.");
  gradeCatalog=result.data||[];
