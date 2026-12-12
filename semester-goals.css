@@ -119,11 +119,11 @@
 
 /* Distinct actual and projected score colors. */
 #gradePanel .gp-subject-score strong,#gradePanel .gp-subject-score small{color:#245b43}
-#gradePanel .gp-subject-score.gp-estimated strong,#gradePanel .gp-subject-score.gp-estimated small,#gradePanel .gp-accent .gp-number,#gradePanel .gp-accent .gp-metric-label{color:#3975ad}
+#gradePanel .gp-subject-score.gp-estimated strong,#gradePanel .gp-subject-score.gp-estimated small,#gradePanel .gp-accent .gp-number,#gradePanel .gp-accent .gp-metric-label{color:#a85b18}
 #gradePanel .gp-subject-score.gp-ungraded strong,#gradePanel .gp-subject-score.gp-ungraded small{color:#707c76}
 #gradePanel .gp-course-result div:last-child strong,#gradePanel .gp-course-result div:last-child small{color:#245b43}
-#gradePanel .gp-course-result.gp-estimated div:last-child strong,#gradePanel .gp-course-result.gp-estimated div:last-child small{color:#3975ad}
-#gradePanel .gp-grade-mode .gp-switch-btn:nth-child(2)[aria-pressed=true]{background:#3975ad;border-color:#3975ad;color:#fff}
+#gradePanel .gp-course-result.gp-estimated div:last-child strong,#gradePanel .gp-course-result.gp-estimated div:last-child small{color:#a85b18}
+#gradePanel .gp-grade-mode .gp-switch-btn:nth-child(2)[aria-pressed=true]{background:#a85b18;border-color:#a85b18;color:#fff}
 
 /* Shared goal notice styling, independent of admin theme. */
 #gradePanel .gp-overview .gp-insight{box-sizing:border-box;display:block;width:100%;margin:0;border:0;border-radius:8px;padding:10px 11px;font-size:13px;font-weight:550;line-height:1.5;text-align:left;box-shadow:none;background:#fff;color:#536e60}
@@ -133,3 +133,19 @@
 #gradePanel .gp-insight .gp-required-score{font-size:1em;font-weight:700;color:#245b43;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 #gradePanel .gp-overview .gp-insight:not(.gp-warning):not(.gp-success){text-align:center;background:#fff;border:0;box-shadow:none}
+
+/* Compact mobile goal overview; expanded editing controls remain intact. */
+#gradePanel .gp-legend{display:flex;justify-content:center;gap:16px;margin:8px 0;font-size:12px}
+#gradePanel .gp-legend span:first-child{color:#245b43}#gradePanel .gp-legend span:last-child{color:#a85b18}
+@media(max-width:767px){
+#gradePanel .gp-head{margin-bottom:6px}#gradePanel h2{font-size:17px;margin:0}
+#gradePanel .gp-semester{margin-bottom:8px}#gradePanel .gp-overview{padding:10px}
+#gradePanel .gp-target-row{padding-bottom:7px}#gradePanel .gp-metrics{margin:7px 0;gap:0}
+#gradePanel .gp-metric{grid-template-rows:auto auto;gap:3px;padding:2px}
+#gradePanel .gp-list-head{margin:9px 0 4px}#gradePanel .gp-subject-summary{padding:8px 0;gap:6px}
+#gradePanel .gp-subject-text{display:flex;align-items:center;gap:8px}#gradePanel .gp-subject-text strong{flex:1;font-size:14px}
+#gradePanel .gp-subject-text small{margin:0;white-space:nowrap;font-size:11px}
+#gradePanel .gp-subject-score{flex-basis:52px;width:52px}#gradePanel .gp-subject-score strong{font-size:18px}
+#gradePanel .gp-subject-score small{display:none}#gradePanel .gp-chevron{font-size:20px}
+#gradePanel .gp-add-form{margin:6px 0}#gradePanel .gp-add{padding:8px;margin:4px 0}
+}
