@@ -88,7 +88,7 @@ export function retainPrivateSubjects(plan,previous){
  const ids=new Set(plan.subjects.map(s=>s.id));
  return {...plan,subjects:[...plan.subjects,...previous.subjects.filter(s=>!ids.has(s.id)&&SCORE_FIELDS.some(([k])=>validScore(s.actual[k])||validScore(s.forecast[k])))]};
 }
-const format=(n,d=1)=>n===null?"—":n.toLocaleString("vi-VN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const format=(n,d=1)=>n===null?"—":n.toFixed(d);
 const node=(tag,cls="",text="")=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const button=(text,cls="gp-quiet")=>{const b=node("button",cls,text);b.type="button";return b};
 const input=(value,aria,kind="score")=>{const e=node("input","gp-input");e.type="text";e.value=value??"";e.inputMode=kind==="score"?"decimal":kind==="credits"?"numeric":"text";e.autocomplete="off";e.setAttribute("aria-label",aria);if(kind==="score"){e.placeholder="—";e.maxLength=5}if(kind==="credits"){e.maxLength=2}return e};
