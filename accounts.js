@@ -1,3 +1,4 @@
+import {mergeGradePlans,createSemesterGoals} from "./semester-goals.js?v=1";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
 import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=7";
@@ -41,7 +42,7 @@ async function loadAccessAnalytics(){
 }
 
 const clearLesson=()=>{lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{resetGoals();analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -547,6 +548,9 @@ function showLibrarySections(){setupReviewTabs();
  if(isStudent)void recordStudent();
  show("lessons",ready&&(isAdmin?adminTab==="study":studentTab==="study"));
  show("history",ready&&(isAdmin?adminTab==="history":studentTab==="history"));
+ const goalsVisible=ready&&(isAdmin||isStudent)&&activeStudyTab()==="goals";
+ if(!goalsVisible&&!$("gradePanel").hidden)void flushStudySync();
+ show("gradePanel",goalsVisible);
  show("admin",isAdmin&&["requests","accounts"].includes(adminTab));
  show("requestPanel",adminTab==="requests");show("studentPanel",adminTab==="accounts");
  show("libraryAdmin",isAdmin&&adminTab==="manage");
@@ -590,8 +594,8 @@ async function loadStudyCloud(){
   cloudReady.add(id);
   const own=result.data.find(x=>x.device_id===device);let local=examData();
   if(!localStorage.getItem("hoho-exam:"+id)&&own){local=own.data;localStorage.setItem("hoho-exam:"+id,JSON.stringify(local))}
-  else if(own?.data?.attempts){
-   local={...local,attempts:mergeAttempts(own.data.attempts,local.attempts)};
+  else if(own?.data?.attempts||own?.data?.gradePlans){
+   local={...local,...(own.data.attempts?{attempts:mergeAttempts(own.data.attempts,local.attempts)}:{}),...(own.data.gradePlans?{gradePlans:mergeGradePlans(own.data.gradePlans,local.gradePlans)}:{})};
    localStorage.setItem("hoho-exam:"+id,JSON.stringify(local));
   }
   remoteStudy[id]=result.data.filter(x=>x.device_id!==device).map(x=>x.data);
@@ -599,6 +603,32 @@ async function loadStudyCloud(){
   if(localStorage.getItem("hoho-exam:"+id)&&JSON.stringify(local)!==JSON.stringify(own?.data))queueStudySync(id,local);
  })();
  cloudLoad={id,task};try{await task}finally{if(cloudLoad?.task===task)cloudLoad=null}
+}
+
+let gradeView=null,gradeOwner=null,goalsRequest=0;
+function readGradePlans(){
+ if(!canSaveStudyProgress())return {};
+ return mergeGradePlans(...(remoteStudy[profile.id]||[]).map(d=>d.gradePlans),examData().gradePlans);
+}
+function persistGradePlan(id,plan){
+ if(!canSaveStudyProgress()||profile.id!==id)return false;
+ try{const d=examData();d.gradePlans=mergeGradePlans(d.gradePlans,{[plan.id]:plan});saveExamData(d);return true}catch{return false}
+}
+function resetGoals(){
+ goalsRequest++;gradeView?.clear();gradeView=null;gradeOwner=null;
+ $("gradePanel")?.replaceChildren();if($("gradePanel"))show("gradePanel",false);
+}
+async function openGradeGoals(){
+ if(!canSaveStudyProgress()||activeStudyTab()!=="goals")return;
+ const id=profile.id,request=++goalsRequest,host=$("gradePanel");
+ if(!gradeView||gradeOwner!==id){
+  host.textContent="Đang tải kế hoạch…";
+  gradeView=createSemesterGoals({host,readPlans:()=>profile?.id===id?readGradePlans():{},savePlan:p=>persistGradePlan(id,p)});
+  gradeOwner=id;
+ }
+ await loadStudyCloud().catch(()=>{});
+ if(profile?.id!==id||!canSaveStudyProgress()||activeStudyTab()!=="goals"||request!==goalsRequest)return;
+ gradeView.refresh();
 }
 
 async function captureBookmark(event){const d=event.data,w=wrongSession;if(!w||event.source!==$("lessonFrame").contentWindow||!d||!["hoho-bookmark-v1","hoho-bookmark-query"].includes(d.type)||d.nonce!==w.nonce||profile?.id!==w.userId||profile.role!=="student"||!validAnswer({...d,selectedIndex:d.correctIndex}))return;const key=w.lessonId+":"+await keyFor(d);if(profile?.id!==w.userId||wrongSession!==w)return;let saved=!!combinedStudy().bookmarks[key]?.done;if(d.type==="hoho-bookmark-v1"){const a=examData();a.bookmarks=a.bookmarks||{};saved=!saved;a.bookmarks[key]={done:saved,at:Date.now(),lesson_id:w.lessonId,question:d.question,choices:d.choices,correct_index:d.correctIndex};saveExamData(a)}event.source.postMessage({type:"hoho-bookmark-state",nonce:w.nonce,question:d.question,saved},"*")}
@@ -813,8 +843,8 @@ async function init(){
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
   $("searchAccounts").oninput=renderAccounts;
   bindLibrary();bindGoogle();bindWrong();bindReports();
- document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="student"||profile.must_change||!profile.active)return;studentTab=b.dataset.studentTab;showLibrarySections();if(studentTab==="history")loadHistory().catch(e=>notify(e.message));if(studentTab==="wrong")loadWrong().catch(e=>notify(e.message));if(studentTab==="reports")loadReports().catch(e=>notify(e.message))});
- document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="admin"||profile.must_change||!profile.active)return;adminTab=b.dataset.adminTab;showLibrarySections();if(adminTab==="analytics")void loadAccessAnalytics();if(adminTab==="history")loadHistory().catch(e=>notify(e.message));if(adminTab==="study")loadStudyCloud().catch(()=>{});if(adminTab==="requests")loadGoogleRequests().catch(e=>notify(e.message));if(adminTab==="accounts")loadAccounts().catch(e=>notify(e.message));if(adminTab==="reports")Promise.all([loadAccounts(),loadReports()]).then(()=>renderReports()).catch(e=>notify(e.message))});
+ document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="student"||profile.must_change||!profile.active)return;studentTab=b.dataset.studentTab;showLibrarySections();if(studentTab==="goals")void openGradeGoals().catch(e=>notify(e.message));if(studentTab==="history")loadHistory().catch(e=>notify(e.message));if(studentTab==="wrong")loadWrong().catch(e=>notify(e.message));if(studentTab==="reports")loadReports().catch(e=>notify(e.message))});
+ document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="admin"||profile.must_change||!profile.active)return;adminTab=b.dataset.adminTab;showLibrarySections();if(adminTab==="analytics")void loadAccessAnalytics();if(adminTab==="goals")void openGradeGoals().catch(e=>notify(e.message));if(adminTab==="history")loadHistory().catch(e=>notify(e.message));if(adminTab==="study")loadStudyCloud().catch(()=>{});if(adminTab==="requests")loadGoogleRequests().catch(e=>notify(e.message));if(adminTab==="accounts")loadAccounts().catch(e=>notify(e.message));if(adminTab==="reports")Promise.all([loadAccounts(),loadReports()]).then(()=>renderReports()).catch(e=>notify(e.message))});
   $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();if(activeStudyTab()==="history")loadHistory().catch(err=>notify(err.message));else loadLibrary().catch(err=>notify(err.message))}};
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
