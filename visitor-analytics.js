@@ -66,6 +66,7 @@ function start(){
   document.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
+    if(target.closest('#openSupport')){track('support');return}
     const card=target.closest('a.card');
     if(card){track(features[Object.keys(features).find(k=>card.classList.contains(k))]);return}
     const tab=target.closest('[data-student-tab]');
