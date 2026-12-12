@@ -48,7 +48,7 @@ function start(){
 
   // Count deliberate opens, not background refreshes. Keep navigation non-blocking.
   const features={study:'study',grade:'grade_calc',absence:'attendance',schedule:'timetable','grade-lookup':'grade_lookup'};
-  const tabs={study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam'};
+  const tabs={study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam',goals:'goals'};
   const track=feature=>{
     if(!feature||document.body.dataset.portal==='admin')return;
     try{
