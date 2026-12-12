@@ -155,3 +155,16 @@
 #goalBack{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:38px;padding:7px 13px;margin:0 0 5px;border:0;border-radius:9px;background:#e4f1e9;color:#245b43;font-size:14px;font-weight:650;box-shadow:none}
 main:has(>#gradePanel:not([hidden]))>.study-header{display:none}
 main:has(>#gradePanel:not([hidden]))>#gradePanel{margin-top:4px}
+
+/* Keep credits in a quiet aligned column, away from the grade. */
+#gradePanel .gp-list-head,#gradePanel .gp-list>.gp-subject>.gp-subject-summary{display:grid;grid-template-columns:minmax(0,1fr) 42px 24px 104px 14px;gap:0;align-items:center}
+#gradePanel .gp-list-head .gp-count{grid-column:1;text-align:left;white-space:normal;font-weight:600}
+#gradePanel .gp-credit-heading,#gradePanel .gp-credit-value{grid-column:2;text-align:center;white-space:nowrap;font-size:12px;color:#647b70;font-variant-numeric:tabular-nums}
+#gradePanel .gp-list>.gp-subject>.gp-subject-summary .gp-subject-score{grid-column:4;width:100%}
+#gradePanel .gp-list>.gp-subject>.gp-subject-summary .gp-chevron{grid-column:5;text-align:right}
+#gradePanel .gp-list>.gp-subject>.gp-subject-summary .gp-subject-text{padding-right:6px}
+@media(max-width:767px){
+#gradePanel .gp-list-head,#gradePanel .gp-list>.gp-subject>.gp-subject-summary{grid-template-columns:minmax(0,1fr) 40px 24px 52px 12px;gap:0}
+#gradePanel .gp-credit-heading,#gradePanel .gp-credit-value{font-size:11px}
+}
+@media(max-width:365px){#gradePanel .gp-list-head,#gradePanel .gp-list>.gp-subject>.gp-subject-summary{grid-template-columns:minmax(0,1fr) 36px 18px 48px 12px}}
