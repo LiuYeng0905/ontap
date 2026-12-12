@@ -130,4 +130,6 @@
 #gradePanel .gp-overview .gp-insight.gp-warning{background:#fff0dc;color:#915d1d}
 #gradePanel .gp-overview .gp-insight.gp-success{background:#dff1e4;color:#23663b}
 
-#gradePanel .gp-insight .gp-required-score{font-size:1.35em;font-weight:800;color:#245b43;white-space:nowrap;font-variant-numeric:tabular-nums}
+#gradePanel .gp-insight .gp-required-score{font-size:1em;font-weight:700;color:#245b43;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+#gradePanel .gp-overview .gp-insight:not(.gp-warning):not(.gp-success){text-align:center;background:#fff;border:0;box-shadow:none}
