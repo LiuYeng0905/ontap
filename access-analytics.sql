@@ -82,7 +82,7 @@ returns void language plpgsql security definer set search_path='' as $$
 declare ts timestamptz:=now(); d date:=(ts at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
   if exists(select 1 from public.study_accounts a where a.id=auth.uid() and a.role='admin') then return; end if;
- if p_browser is null or p_browser='00000000-0000-0000-0000-000000000000'::uuid or p_feature is null or p_feature not in ('study','grade_calc','attendance','timetable','grade_lookup','wrong','history','reports','exam','exam_schedule') then
+ if p_browser is null or p_browser='00000000-0000-0000-0000-000000000000'::uuid or p_feature is null or p_feature not in ('study','grade_calc','attendance','timetable','grade_lookup','wrong','history','reports','exam','exam_schedule','goals','support') then
  raise exception 'Invalid feature';
  end if;
  insert into public.study_feature_daily as s(browser_id,day,feature,last_seen) values(p_browser,d,p_feature,ts)
