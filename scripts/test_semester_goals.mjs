@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {randomUUID} from 'node:crypto';
 import {mergeAttempts} from '../lesson-attempts.js';
-import {parseScore,defaultSemester,newSemester,makeSubject,subjectResult,semesterResult,goalStatus,mergeGradePlans,createSemesterGoals} from '../semester-goals.js';
+import {parseScore,defaultSemester,newSemester,makeSubject,subjectResult,semesterResult,goalStatus,mergeGradePlans,composeCatalogPlans,retainPrivateSubjects,createSemesterGoals} from '../semester-goals.js';
 const seed=defaultSemester();
+const catalog=[{id:"hk3",title:"Học kỳ 3",position:3,study_grade_subjects:seed.subjects.map((s,i)=>({id:s.id,semester_id:"hk3",name:s.name,credits:s.credits,exam_mode:s.examMode,position:i+1,archived:false}))}];
 assert.equal(seed.subjects.length,7);
 assert.equal(semesterResult(seed).totalCredits,21);
 assert.equal(semesterResult(seed).average,null);
@@ -35,13 +36,24 @@ const source=fs.readFileSync(new URL('../accounts.js',import.meta.url),'utf8');
 const segment=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
 const code=segment('function canSaveStudyProgress(','function configureEntry(')+segment('function examData(){','async function captureBookmark(');
 const storage=new Map(),cloud=new Map(),host={hidden:true,replaceChildren(){this.textContent=''},textContent:''};
-const db={from(table){assert.equal(table,'study_student_progress');return{
+const shared=structuredClone(catalog);
+const db={from(table){
+ if(table==='study_grade_semesters'||table==='study_grade_subjects'){
+  let insert=null,patch=null,id=null;
+  const query={select(){return query},order:async()=>({data:structuredClone(shared)}),insert(row){insert=row;return query},update(row){patch=row;return query},eq(field,value){id=value;return query},async single(){
+   assert.equal(ctx.profile.role,'admin');
+   if(table==='study_grade_semesters'){if(insert){shared.push({...insert,study_grade_subjects:[]});return {data:insert}}const row=shared.find(x=>x.id===id);Object.assign(row,patch);return {data:row}}
+   if(insert){const row={archived:false,...insert};shared.find(x=>x.id===row.semester_id).study_grade_subjects.push(row);return {data:row}}
+   const row=shared.flatMap(x=>x.study_grade_subjects).find(x=>x.id===id);Object.assign(row,patch);return {data:row}
+  }};return query;
+ }
+ assert.equal(table,'study_student_progress');return{
  upsert:async row=>{assert.equal(row.user_id,ctx.profile.id);cloud.set(row.user_id+':'+row.device_id,structuredClone(row));return{}},
  select(){return{eq:async(field,id)=>{assert.equal(field,'user_id');assert.equal(id,ctx.profile.id);return{data:[...cloud.values()].filter(r=>r.user_id===id)}}}}
 }}};
 let views=0,clears=0,rendered;
-const ctx=vm.createContext({profile:null,studentTab:'goals',adminTab:'goals',db,Date,crypto:{randomUUID},mergeAttempts,mergeGradePlans,$:id=>id==='gradePanel'?host:null,show:(id,v)=>host.hidden=!v,
- createSemesterGoals({readPlans,savePlan}){views++;return{refresh(){rendered=readPlans()},clear(){clears++;rendered=null},savePlan}},
+const ctx=vm.createContext({profile:null,studentTab:'goals',adminTab:'goals',db,Date,crypto:{randomUUID},mergeAttempts,mergeGradePlans,retainPrivateSubjects,$:id=>id==='gradePanel'?host:null,show:(id,v)=>host.hidden=!v,
+ createSemesterGoals({readPlans,savePlan,readCatalog,canManageCatalog}){views++;return{refresh(){rendered=composeCatalogPlans(readCatalog(),readPlans())},clear(){clears++;rendered=null},savePlan,canManageCatalog}},
  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setTimeout:()=>1,clearTimeout(){}});
 vm.runInContext(code,ctx);const run=code=>vm.runInContext(code,ctx);
 for(const role of ['student','admin']){
@@ -52,16 +64,21 @@ for(const role of ['student','admin']){
  assert.equal(run('examData().bank.preserve'),1);
  await run('flushStudySync()');assert.equal([...cloud.values()].find(x=>x.user_id===role).data.gradePlans.hk3.target,ctx.plan.target);
  const remote={...newer,target:ctx.plan.target,updatedAt:3};cloud.set(role+':remote',{user_id:role,device_id:'remote',data:{gradePlans:{hk3:remote,hk4:p}}});
- await run('openGradeGoals()');assert.equal(rendered.hk3.subjects.length,6);assert.equal(rendered.hk4.id,'hk4');
+ await run('openGradeGoals()');assert.equal(rendered.hk3.subjects.length,7);assert.equal(rendered.hk4,undefined);
  assert.equal(rendered.hk3.target,ctx.plan.target);
  assert.equal(run('persistGradePlan("other",plan)'),false);
+ assert.equal(run('gradeView.canManageCatalog'),role==='admin');
+ ctx.newRow={id:'shared-new',semester_id:'hk3',name:'Môn chung',credits:2,position:8,exam_mode:'equal'};
+ if(role==='student')await assert.rejects(run('writeGradeCatalog(profile.id,"subject","insert",newRow)'),/Chỉ Admin/);
+ else{await run('writeGradeCatalog(profile.id,"subject","insert",newRow)');assert.equal(shared[0].study_grade_subjects.length,8);assert.equal(run('gradeCatalog[0].study_grade_subjects.length'),8)}
+
  ctx.profile.active=false;assert.equal(run('persistGradePlan(profile.id,plan)'),false);assert.equal(Object.keys(run('readGradePlans()')).length,0);
  run('resetGoals()');assert.equal(rendered,null);assert.equal(host.hidden,true);
 }
 assert.equal(views,2);assert.equal(clears,2);
 for (const file of ['on-tap.html','admin.html']){
  const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
- for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=2','accounts.js?v=semester-goals-2'])assert(html.includes(token),file+' missing '+token);
+ for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=3','accounts.js?v=semester-goals-3'])assert(html.includes(token),file+' missing '+token);
 }
 console.log('PASS: workbook formulas, blank/zero handling, actual vs forecast, exam weighting, goal calculations, per-semester merging, admin/student private account saving, cloud restore, sign-out cleanup, portal integration');
 
@@ -80,7 +97,7 @@ function walk(node){return [node,...node.children.flatMap(walk)]}
 function find(node,fn){return walk(node).find(fn)}
 const uiHost=new UINode('section'),savedPlans={hk3:defaultSemester()};
 globalThis.document={createElement:tag=>new UINode(tag)};
-const ui=createSemesterGoals({host:uiHost,readPlans:()=>savedPlans,savePlan:p=>{savedPlans[p.id]=structuredClone(p);return true}});
+const ui=createSemesterGoals({host:uiHost,readPlans:()=>savedPlans,savePlan:p=>{savedPlans[p.id]=structuredClone(p);return true},readCatalog:()=>catalog});
 ui.refresh();
 const btn=(root,label)=>find(root,n=>n.tag==='button'&&n.textContent===label);
 const firstCourse=find(uiHost,n=>n.className==='gp-subject');
@@ -109,7 +126,24 @@ assert.equal(subjectResult(savedPlans.hk3.subjects[0],true).hp,8.3);
 ui.refresh();
 const reloaded=find(uiHost,n=>n.className==='gp-subject');
 assert.equal(byAria(reloaded,'HS2 · Lần 1 dự kiến').value,7);
-assert.equal(find(reloaded,n=>n.className==='gp-settings').open,false);
+assert.equal(find(reloaded,n=>n.className==='gp-settings'),undefined);
+assert.equal(find(uiHost,n=>n.textContent==='+ Thêm môn học'),undefined);
+assert.equal(btn(uiHost,'+ Học kỳ'),undefined);
+assert.equal(find(reloaded,n=>n.className==='gp-subject-text').children[1].textContent,'1 tín chỉ');
+assert.equal(find(uiHost,n=>n.textContent==='7 môn · 21 tín chỉ').textContent,'7 môn · 21 tín chỉ');
+assert(!walk(uiHost).some(n=>/\d+ điểm đã có/.test(n.textContent)));
+const adminUI=createSemesterGoals({host:uiHost,readPlans:()=>savedPlans,savePlan:p=>{savedPlans[p.id]=structuredClone(p);return true},readCatalog:()=>catalog,canManageCatalog:true,uuid:()=>'new-course',writeCatalog:async(kind,action,row)=>{assert.equal(kind,'subject');assert.equal(action,'insert');catalog[0].study_grade_subjects.push({...row,archived:false})}});
+adminUI.refresh();assert(btn(uiHost,'+ Học kỳ'));assert(find(uiHost,n=>n.className==='gp-settings'));
+byAria(uiHost,'Tên môn mới').value='Môn mới thử nghiệm';byAria(uiHost,'Số tín chỉ môn mới').value='2';await btn(uiHost,'Thêm cho cả lớp').onclick();
+assert.equal(catalog[0].study_grade_subjects.length,8);
+ui.refresh();assert.equal(walk(uiHost).filter(n=>n.className==='gp-subject').length,8);
+assert.equal(savedPlans.hk3.subjects[0].actual.hs1_1,8);
+const archived=structuredClone(catalog);archived[0].study_grade_subjects[0].archived=true;
+const projected=composeCatalogPlans(archived,savedPlans).hk3;
+assert(!projected.subjects.some(s=>s.id==='hk3-1'));
+assert.equal(retainPrivateSubjects(projected,savedPlans.hk3).subjects.find(s=>s.id==='hk3-1').actual.hs1_1,8);
+assert.equal(composeCatalogPlans(catalog,{hk3:retainPrivateSubjects(projected,savedPlans.hk3)}).hk3.subjects[0].actual.hs1_1,8);
+
 ui.clear();assert.equal(uiHost.children.length,0);
 delete globalThis.document;
-console.log('PASS: simplified planner rendering, two score modes, actual entry precedence, saved forecast preservation and compact settings');
+console.log('PASS: role-specific controls, shared catalog add, score preservation, archived course restoration, simplified labels and both score modes');

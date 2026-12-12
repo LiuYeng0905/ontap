@@ -82,3 +82,12 @@
  #gradePanel .gp-subject-body{max-width:680px}
 }
 @media(max-width:365px){#gradePanel .gp-overview{padding:11px}#gradePanel .gp-target-control input{width:72px}#gradePanel .gp-target-text small{font-size:11px}#gradePanel .gp-field-grid{gap:6px}#gradePanel .gp-subject-summary{gap:6px}#gradePanel .gp-switch-btn{font-size:13px}#gradePanel .gp-list-head>small{font-size:11px}}
+#gradePanel .gp-catalog-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+#gradePanel .gp-catalog-actions .gp-danger{margin:0;white-space:normal;text-align:left}
+#gradePanel .gp-add-form{border:0;background:transparent;padding:0;margin:12px 0 6px}
+#gradePanel .gp-add-form>summary{cursor:pointer;list-style:none;text-align:center;font-weight:650}
+#gradePanel .gp-add-form>summary::-webkit-details-marker{display:none}
+#gradePanel .gp-add-form>button{margin-top:12px}
+#gradePanel .gp-add-form>p{margin-top:6px}
+#gradePanel .gp-archived-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #dce8e0}
+#gradePanel .gp-formula>p{margin-top:8px}

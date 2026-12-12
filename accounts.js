@@ -1,4 +1,4 @@
-import {mergeGradePlans,createSemesterGoals} from "./semester-goals.js?v=2";
+import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=3";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
 import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=7";
@@ -605,30 +605,58 @@ async function loadStudyCloud(){
  cloudLoad={id,task};try{await task}finally{if(cloudLoad?.task===task)cloudLoad=null}
 }
 
-let gradeView=null,gradeOwner=null,goalsRequest=0;
+let gradeView=null,gradeOwner=null,goalsRequest=0,gradeCatalog=null;
 function readGradePlans(){
  if(!canSaveStudyProgress())return {};
  return mergeGradePlans(...(remoteStudy[profile.id]||[]).map(d=>d.gradePlans),examData().gradePlans);
 }
 function persistGradePlan(id,plan){
  if(!canSaveStudyProgress()||profile.id!==id)return false;
- try{const d=examData();d.gradePlans=mergeGradePlans(d.gradePlans,{[plan.id]:plan});saveExamData(d);return true}catch{return false}
+ try{const d=examData(),previous=readGradePlans()[plan.id];d.gradePlans=mergeGradePlans(d.gradePlans,{[plan.id]:retainPrivateSubjects(plan,previous)});saveExamData(d);return true}catch{return false}
 }
 function resetGoals(){
- goalsRequest++;gradeView?.clear();gradeView=null;gradeOwner=null;
+ goalsRequest++;gradeView?.clear();gradeView=null;gradeOwner=null;gradeCatalog=null;
  $("gradePanel")?.replaceChildren();if($("gradePanel"))show("gradePanel",false);
+}
+async function loadGradeCatalog(id){
+ if(!canSaveStudyProgress()||profile.id!==id)return;
+ const result=await db.from("study_grade_semesters").select("id,title,position,study_grade_subjects(id,semester_id,name,credits,exam_mode,position,archived)").order("position");
+ if(profile?.id!==id||!canSaveStudyProgress())return;
+ if(result.error)throw Error("Không tải được danh sách môn chung.");
+ gradeCatalog=result.data||[];
+}
+async function writeGradeCatalog(id,kind,action,row){
+ if(!canSaveStudyProgress()||profile.id!==id||profile.role!=="admin"||!gradeCatalog)throw Error("Chỉ Admin được quản lý danh sách môn.");
+ if(!["semester","subject"].includes(kind)||!["insert","update"].includes(action))throw Error("Thao tác không hợp lệ.");
+ const table=kind==="semester"?"study_grade_semesters":"study_grade_subjects",{id:rowId,...changes}=row;
+ const query=action==="insert"?db.from(table).insert(row):db.from(table).update(changes).eq("id",rowId);
+ const result=await query.select("*").single();
+ if(result.error||!result.data)throw Error("Máy chủ chưa lưu thay đổi. Vui lòng thử lại.");
+ if(profile?.id!==id||!canSaveStudyProgress()||profile.role!=="admin"||!gradeCatalog)return;
+ const data=result.data;
+ if(kind==="semester"){
+  const old=gradeCatalog.find(s=>s.id===data.id);
+  if(old)Object.assign(old,data);else gradeCatalog.push({...data,study_grade_subjects:[]});
+ }else{
+  const semester=gradeCatalog.find(s=>s.id===data.semester_id);
+  if(!semester){await loadGradeCatalog(id);return}
+  const subjects=semester.study_grade_subjects||(semester.study_grade_subjects=[]),old=subjects.find(s=>s.id===data.id);
+  if(old)Object.assign(old,data);else subjects.push(data);
+ }
 }
 async function openGradeGoals(){
  if(!canSaveStudyProgress()||activeStudyTab()!=="goals")return;
  const id=profile.id,request=++goalsRequest,host=$("gradePanel");
  if(!gradeView||gradeOwner!==id){
-  host.textContent="Đang tải kế hoạch…";
-  gradeView=createSemesterGoals({host,readPlans:()=>profile?.id===id?readGradePlans():{},savePlan:p=>persistGradePlan(id,p)});
+  host.textContent="Đang tải kế hoạch…";gradeCatalog=null;
+  gradeView=createSemesterGoals({host,readPlans:()=>profile?.id===id?readGradePlans():{},savePlan:p=>persistGradePlan(id,p),
+   readCatalog:()=>profile?.id===id?gradeCatalog:null,writeCatalog:(kind,action,row)=>writeGradeCatalog(id,kind,action,row),canManageCatalog:profile.role==="admin"});
   gradeOwner=id;
  }
- await loadStudyCloud().catch(()=>{});
+ const [,catalog]=await Promise.allSettled([loadStudyCloud(),loadGradeCatalog(id)]);
  if(profile?.id!==id||!canSaveStudyProgress()||activeStudyTab()!=="goals"||request!==goalsRequest)return;
  gradeView.refresh();
+ if(catalog.status==="rejected"&&gradeCatalog)notify("Chưa cập nhật được danh sách môn mới nhất. Đang dùng danh sách đã tải.");
 }
 
 async function captureBookmark(event){const d=event.data,w=wrongSession;if(!w||event.source!==$("lessonFrame").contentWindow||!d||!["hoho-bookmark-v1","hoho-bookmark-query"].includes(d.type)||d.nonce!==w.nonce||profile?.id!==w.userId||profile.role!=="student"||!validAnswer({...d,selectedIndex:d.correctIndex}))return;const key=w.lessonId+":"+await keyFor(d);if(profile?.id!==w.userId||wrongSession!==w)return;let saved=!!combinedStudy().bookmarks[key]?.done;if(d.type==="hoho-bookmark-v1"){const a=examData();a.bookmarks=a.bookmarks||{};saved=!saved;a.bookmarks[key]={done:saved,at:Date.now(),lesson_id:w.lessonId,question:d.question,choices:d.choices,correct_index:d.correctIndex};saveExamData(a)}event.source.postMessage({type:"hoho-bookmark-state",nonce:w.nonce,question:d.question,saved},"*")}
