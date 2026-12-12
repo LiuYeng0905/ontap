@@ -170,15 +170,15 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const current=metric("TB đã có"),forecast=metric("TB dự kiến","gp-accent");
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
   overview.append(targetRow,metrics,insight);
-  const listHeader=node("div","gp-list-head"),listText=node("div");
+  const listHeader=node("div","gp-list-head");
   
-  const count=node("small","gp-muted");listHeader.append(listText,count);
+  const count=node("small","gp-muted gp-count");listHeader.append(count,node("small","gp-muted gp-credit-heading","Tín chỉ"));
   const list=node("div","gp-list"),summaries=[];
   function update(){
    const a=semesterResult(plan,false),p=semesterResult(plan,true),g=goalStatus(plan);
    current.v.textContent=format(a.average,2);
    forecast.v.textContent=format(p.average,2);
-   count.textContent=plan.subjects.length+" môn · "+p.totalCredits+" tín chỉ";
+   count.textContent=plan.subjects.length+" môn học · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
    else if(g.kind==="remaining")insight.replaceChildren("Các môn còn lại cần đạt TB ",node("strong","gp-required-score",format(g.required,2)));
@@ -191,8 +191,8 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const name=input(plan.title,"Tên học kỳ","text");name.maxLength=80;
   const renameSemester=button("Lưu tên học kỳ","gp-quiet");renameSemester.onclick=()=>{const v=name.value.trim();if(!v){name.value=plan.title;return}return catalogChange(renameSemester,"semester","update",{id:plan.id,title:v})};
   function renderSubject(s){
-   const d=node("details","gp-subject"),summary=node("summary","gp-subject-summary"),summaryText=node("div","gp-subject-text"),title=node("strong","",s.name),credits=node("small","gp-muted"),chip=node("div","gp-subject-score"),hp=node("strong","","—"),scoreLabel=node("small","gp-muted");
-   summaryText.append(title,credits);chip.append(hp,scoreLabel);summary.append(summaryText,chip,iconArrow());d.append(summary);d.open=openSubjects.has(s.id);d.setAttribute("name","gp-subject");
+   const d=node("details","gp-subject"),summary=node("summary","gp-subject-summary"),summaryText=node("div","gp-subject-text"),title=node("strong","",s.name),credits=node("small","gp-muted gp-credit-value"),chip=node("div","gp-subject-score"),hp=node("strong","","—"),scoreLabel=node("small","gp-muted");
+   summaryText.append(title);chip.append(hp,scoreLabel);summary.append(summaryText,credits,chip,iconArrow());d.append(summary);d.open=openSubjects.has(s.id);d.setAttribute("name","gp-subject");
    d.ontoggle=()=>{if(d.open)openSubjects.add(s.id);else openSubjects.delete(s.id)};
    const body=node("div","gp-subject-body");
    let settings=null;
@@ -244,7 +244,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    summaries.push({update(){
     const a=subjectResult(s,false),p=subjectResult(s,true),v=projected?p:a;
     const forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
-    credits.textContent=s.credits+" TC";
+    credits.textContent=String(s.credits);credits.setAttribute("aria-label",s.credits+" tín chỉ");
     hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"Điểm môn dự kiến":"Điểm môn học";
     chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);chip.classList.toggle("gp-ungraded",p.hp===null);result.classList.toggle("gp-estimated",projected);
     tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm dự kiến":"Điểm môn";
