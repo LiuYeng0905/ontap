@@ -100,3 +100,19 @@
 #gradePanel .gp-score-switch .gp-switch-btn{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;font-size:14px;font-weight:700;background:#fff;color:#496457;border:1px solid #d6e2dc;box-shadow:none}
 #gradePanel .gp-score-switch .gp-switch-btn[aria-pressed=true]{background:#286747;color:#fff;border-color:#286747}
 #gradePanel .gp-save:empty{display:none}
+
+/* Compact score entry, shared by student and admin. */
+#gradePanel .gp-subject-body{gap:8px;padding:0 0 12px}
+#gradePanel .gp-subject-summary{padding:12px 0}
+#gradePanel .gp-score-switch{padding:3px;gap:3px}
+#gradePanel .gp-score-switch .gp-switch-btn{min-height:36px;padding:6px 4px}
+#gradePanel .gp-entry-tip{font-size:12px;line-height:1.35}
+#gradePanel .gp-entry{gap:10px}
+#gradePanel .gp-group-head{margin-bottom:5px}
+#gradePanel .gp-score-slot{gap:3px;justify-content:flex-end}
+#gradePanel .gp-score-slot .gp-input{height:40px;padding:5px 8px}
+#gradePanel .gp-slot-label{min-height:0}
+#gradePanel .gp-course-result{padding:8px 4px;align-items:center}
+#gradePanel .gp-course-result div{gap:3px;align-content:center}
+#gradePanel .gp-course-result strong{font-size:19px;font-variant-numeric:tabular-nums}
+#gradePanel .gp-course-result div:last-child strong{font-size:24px;font-weight:750}
