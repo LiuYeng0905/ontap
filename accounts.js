@@ -1,3 +1,4 @@
+import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
 import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=7";
 const $ = id => document.getElementById(id);
@@ -6,7 +7,7 @@ let noticeTimer;
 const notify = msg => {clearTimeout(noticeTimer);$("message").textContent=msg||"";if(msg==="Đã gửi góp ý cho Admin.")noticeTimer=setTimeout(()=>{if($("message").textContent===msg)$("message").textContent="";if($("wrongSaveStatus").textContent===msg){$("wrongSaveStatus").textContent="";show("wrongSaveStatus",false)}},3000);};
 let pendingGoogle=false,adminTab="requests",studentTab="study",expandedSubjects=new Set();
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
-let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0;
+let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0, lessonOpenNumber=0;
 const cfg=window.STUDY_CONFIG||{};
 const adminMode=document.body.dataset.portal==="admin";
 function configureEntry(){
@@ -36,7 +37,7 @@ async function loadAccessAnalytics(){
   }
 }
 
-const clearLesson=()=>{$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
+const clearLesson=()=>{lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
 const clearPrivate=()=>{analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];document.querySelector('.report-update-count')?.remove();pendingGoogle=false;adminTab="requests";studentTab="study";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
@@ -107,23 +108,62 @@ function renderAccounts(){
   }
 }
 async function loadAccounts(){const id=profile?.id;const result=await api({action:"list"});if(profile?.id!==id||profile?.role!=="admin")return;accounts=result.accounts;renderAccounts()}
-async function openLesson(lesson){
+function combinedAttempts(){
+ if(profile?.role!=="student")return {};
+ return mergeAttempts(examData().attempts,...(remoteStudy[profile.id]||[]).map(d=>d.attempts));
+}
+function persistAttempt(a){
+ if(profile?.role!=="student")return;
+ try{const data=examData(),old=data.attempts?.[a.id];data.attempts={...data.attempts,...mergeAttempts(old?{[a.id]:old}:{},{[a.id]:a})};saveExamData(data)}
+ catch{notify("Không lưu được tiến độ trên thiết bị. Vui lòng kiểm tra bộ nhớ.")}
+}
+function startLessonAttempt(session){
+ const now=Date.now(),a={id:crypto.randomUUID(),lessonId:session.lessonId,path:session.path,openedAt:now,updatedAt:now,state:null};
+ session.attempt=a;
+ persistAttempt(a);
+ void logLessonAttempt(session.userId,session.lessonId,a.id);
+ return a;
+}
+async function logLessonAttempt(id,lessonId,attemptId){
+ try{
+  const result=await db.from("study_history").insert({id:attemptId,lesson_id:lessonId});
+  if(profile?.id===id&&result.error&&profile.role!=="student")notify("Đã mở bài nhưng chưa lưu được lịch sử.");
+ }catch{if(profile?.id===id&&profile.role!=="student")notify("Đã mở bài nhưng chưa lưu được lịch sử.")}
+}
+function captureAttempt(event){
+ const s=wrongSession,d=event.data;
+ if(!s||profile?.role!=="student"||profile.id!==s.userId||event.source!==$("lessonFrame").contentWindow||d?.nonce!==s.nonce||d.type!=="hoho-attempt-v1"||!validQuizState(d.state))return;
+ if(d.reset||d.restoreFailed||!s.attempt){s.answered.clear();startLessonAttempt(s)}
+ const a=s.attempt;
+ if(a.state&&JSON.stringify(a.state.order)!==JSON.stringify(d.state.order))return;
+ s.attempt={...a,updatedAt:Math.max(Date.now(),a.updatedAt+1),state:d.state};
+ persistAttempt(s.attempt);
+}
+async function openLesson(lesson,{attempt=null,fresh=false}={}){
   if(!profile?.active||profile.must_change)return;
-  const id=profile.id;clearLesson();notify("Đang mở bài ôn tập…");
+  const id=profile.id;clearLesson();const request=lessonOpenNumber;notify("Đang mở bài ôn tập…");
   try{
     const {data,error}=await db.storage.from("study-lessons").download(lesson.path);
     if(error||!data)throw Error("Chưa tải được bài này hoặc bài đã bị ẩn.");
-    const content=await data.text();await loadCorrections();
-    if(profile?.id!==id||!profile.active||profile.must_change)return;
-    $("lessonSearch").value="";$("lessonSearchCount").textContent="";openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;wrongSession={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id,answered:new Map()};$("lessonFrame").srcdoc=bridgeLesson(content,wrongSession.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path));
+    const content=await data.text();await loadCorrections();if(cloudLoad?.id===id)await cloudLoad.task.catch(()=>{});
+    if(profile?.id!==id||!profile.active||profile.must_change||request!==lessonOpenNumber)return;
+    const student=profile.role==="student";
+    const attempts=student?combinedAttempts():{};const chosen=attempt&&attempts[attempt.id]||attempt;
+    const resume=student&&!fresh?(chosen?.path===lesson.path&&chosen.state?chosen:latestIncomplete(attempts,lesson)):null;
+    $("lessonSearch").value="";$("lessonSearchCount").textContent="";
+    openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;
+    $("back").textContent=studentTab==="history"?"← Lịch sử":"← Danh sách";
+    const session={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id,path:lesson.path,answered:new Map(),attempt:resume};
+    wrongSession=session;
+    if(student&&!resume)startLessonAttempt(session);
+    if(!student)void logLessonAttempt(id,lesson.id,crypto.randomUUID());
+    $("lessonFrame").srcdoc=bridgeLesson(content,session.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path),student?{state:resume?.state||null}:null);
     showLibrarySections();show("lessonView",true);notify("");
-    const result=await db.from("study_history").insert({lesson_id:lesson.id});
-    if(profile?.id===id){if(result.error)notify("Đã mở bài nhưng chưa lưu được lịch sử.");else if(studentTab==="history"||adminTab==="history")await loadHistory();}
-  }catch(err){notify(err.message)}
+  }catch(err){if(request===lessonOpenNumber)notify(err.message)}
 }
 
 
-function lessonAnswerBridge(nonce,fixes=[]){
+function lessonAnswerBridge(nonce,fixes=[],attemptConfig=null){
  const clean=x=>{const t=document.createElement("template");t.innerHTML=String(x);return t.content.textContent.trim()};
  const applyFixes=()=>{
   if(typeof quizData==="undefined"||!Array.isArray(quizData.questions))return;
@@ -136,9 +176,9 @@ function lessonAnswerBridge(nonce,fixes=[]){
   }
  };
  applyFixes();
- const send=(question,choices,correctIndex,selectedIndex)=>{
+ const send=(question,choices,correctIndex,selectedIndex,restored=false)=>{
   if(!Array.isArray(choices))return;
-  parent.postMessage({type:"hoho-answer-v1",nonce,question:clean(question),choices:choices.map(clean),correctIndex,selectedIndex},"*");
+  parent.postMessage({type:"hoho-answer-v1",nonce,question:clean(question),choices:choices.map(clean),correctIndex,selectedIndex,restored},"*");
  };
  window.hohoRecordAnswer=send;
  const answered=new Map();const answerKey=(question,choices)=>JSON.stringify([clean(question),choices.map(clean).sort()]);
@@ -162,14 +202,77 @@ function lessonAnswerBridge(nonce,fixes=[]){
  const safeAttach=()=>{try{applyFixes();attachReports();searchCards()}catch(e){console.warn("Hoho report buttons:",e)}};safeAttach();window.addEventListener("load",safeAttach);const host=document.getElementById("quiz-box")||document.getElementById("app")||document.body;if(host)new MutationObserver(safeAttach).observe(host,{childList:true,subtree:true});
  if(typeof selectAnswer==="function"&&typeof quizData!=="undefined"&&typeof activeQuestions!=="undefined"){
   const original=selectAnswer;
+  let progress=null,restoring=false;
+  const canonicalOf=q=>quizData.questions.find(x=>x.num===q.num&&x.q===q.q);
+  const remember=(q,selectedOptIndex,record)=>{
+   const canonical=canonicalOf(q);if(!canonical)return;
+   const selected=canonical.a.indexOf(q.a[selectedOptIndex]);
+   const correctText=clean(q.a[q.correct]),actualCorrect=canonical.a.map(clean).indexOf(correctText);
+   if(selected>=0&&actualCorrect>=0){answered.set(answerKey(canonical.q,canonical.a),correctText);send(canonical.q,canonical.a,actualCorrect,selected,!record)}
+  };
+  const snapshot=(flags={})=>{
+   if(progress)parent.postMessage({type:"hoho-attempt-v1",nonce,state:progress,...flags},"*");
+  };
+  const captureLayout=()=>{
+   if(!activeQuestions.length||activeQuestions.length!==quizData.questions.length)return null;
+   const used=new Set(),order=[];
+   for(const q of activeQuestions){
+    const i=quizData.questions.findIndex((x,j)=>!used.has(j)&&x.num===q.num&&x.q===q.q);
+    if(i<0)return null;used.add(i);
+    const canonical=quizData.questions[i],usedOptions=new Set(),opts=[];
+    for(const value of q.a){const j=canonical.a.findIndex((x,k)=>x===value&&!usedOptions.has(k));if(j<0)return null;usedOptions.add(j);opts.push(j)}
+    if(opts.length!==canonical.a.length)return null;order.push([i,opts]);
+   }
+   return {order,answers:order.map(()=>null),last:-1};
+  };
+  const restore=state=>{
+   if(!state||typeof renderQuiz!=="function"||state.order.length!==quizData.questions.length)return false;
+   const qs=[];
+   for(const [i,opts] of state.order){
+    const q=quizData.questions[i];if(!q||opts.length!==q.a.length||opts.some(j=>j<0||j>=q.a.length))return false;
+    qs.push({...q,a:opts.map(j=>q.a[j]),correct:opts.indexOf(q.correct)});
+   }
+   activeQuestions=qs;renderQuiz();answered.clear();restoring=true;
+   try{
+    progress=JSON.parse(JSON.stringify(state));
+    progress.answers.forEach((choice,i)=>{if(choice===null)return;original(i,choice);remember(activeQuestions[i],choice,false)});
+   }finally{restoring=false}
+   safeAttach();
+   if(progress.answers.some(x=>x===null)){
+    const after=progress.answers.findIndex((x,i)=>i>progress.last&&x===null),next=after<0?progress.answers.indexOf(null):after;
+    requestAnimationFrame(()=>document.getElementById("q-card-"+next)?.scrollIntoView({block:"start"}));
+   }
+   return true;
+  };
   selectAnswer=function(qIndex,selectedOptIndex){
    const card=document.getElementById("q-card-"+qIndex);
    if(!card||card.classList.contains("answered"))return original.apply(this,arguments);
-   applyFixes();const q=activeQuestions[qIndex],canonical=quizData.questions.find(x=>x.num===q.num&&x.q===q.q);
+   applyFixes();const q=activeQuestions[qIndex];
    const result=original.apply(this,arguments);
-   if(canonical){const selected=canonical.a.indexOf(q.a[selectedOptIndex]);if(selected>=0){const correctText=clean(q.a[q.correct]);const actualCorrect=canonical.a.map(clean).indexOf(correctText);if(actualCorrect>=0){answered.set(answerKey(canonical.q,canonical.a),correctText);send(canonical.q,canonical.a,actualCorrect,selected);}}}safeAttach();
-   return result;
+   if(card.classList.contains("answered")){
+    remember(q,selectedOptIndex,!restoring);
+    if(progress&&!restoring&&Number.isInteger(qIndex)&&Number.isInteger(selectedOptIndex)&&qIndex>=0&&qIndex<progress.answers.length&&selectedOptIndex>=0&&selectedOptIndex<progress.order[qIndex][1].length){
+     progress.answers[qIndex]=selectedOptIndex;progress.last=qIndex;snapshot();
+    }
+   }
+   safeAttach();return result;
   };
+  if(attemptConfig){
+   const setup=()=>{
+    applyFixes();
+    if(attemptConfig.state&&restore(attemptConfig.state))return;
+    progress=captureLayout();snapshot(attemptConfig.state?{restoreFailed:true}:{});
+   };
+   if(document.readyState==="complete")setup();else window.addEventListener("load",setup,{once:true});
+   if(typeof resetQuiz==="function"){
+    const originalReset=resetQuiz;
+    resetQuiz=function(){
+     const result=originalReset.apply(this,arguments);
+     answered.clear();applyFixes();progress=captureLayout();snapshot({reset:true});return result;
+    };
+   }
+  }
+
  }else if(typeof finish==="function"&&typeof S!=="undefined"&&typeof react==="function"&&typeof R!=="undefined"){
   const original=finish;
   finish=function(say){
@@ -181,9 +284,9 @@ function lessonAnswerBridge(nonce,fixes=[]){
   };
  }
 }
-function bridgeLesson(content,nonce,fixes=[]){
+function bridgeLesson(content,nonce,fixes=[],attemptConfig=null){
  // Only add a small bridge to the isolated frame; no credentials are passed to it.
- const script="<scr"+"ipt>("+lessonAnswerBridge.toString()+")("+JSON.stringify(nonce)+","+JSON.stringify(fixes).replace(/</g,"\\u003c")+");</scr"+"ipt>";
+ const script="<scr"+"ipt>("+lessonAnswerBridge.toString()+")("+JSON.stringify(nonce)+","+JSON.stringify(fixes).replace(/</g,"\\u003c")+","+JSON.stringify(attemptConfig).replace(/</g,"\\u003c")+");</scr"+"ipt>";
  const i=content.toLowerCase().lastIndexOf("</body>");
  return i>=0?content.slice(0,i)+script+content.slice(i):content+script;
 }
@@ -210,6 +313,7 @@ function captureAnswer(event){
  const d=event.data,s=wrongSession;
  if(!s||event.source!==$("lessonFrame").contentWindow||!d||d.type!=="hoho-answer-v1"||d.nonce!==s.nonce||!validAnswer(d)||profile?.id!==s.userId)return;
  s.answered.set(JSON.stringify([d.question,d.choices.slice().sort()]),d);
+ if(d.restored===true&&s.attempt?.state)return;
  wrongQueue=wrongQueue.catch(()=>{}).then(()=>storeAnswer(s.userId,s.lessonId,d)).catch(()=>{if(profile?.id===s.userId){$("wrongSaveStatus").textContent="Chưa lưu được câu trả lời. Kiểm tra kết nối.";show("wrongSaveStatus",true);notify("Có câu trả lời chưa được lưu.")}});
 }
 async function loadWrong(){
@@ -257,7 +361,7 @@ function renderWrongQuestion(){
 }
 function exitWrong(){reviewItems=[];reviewIndex=0;show("wrongPractice",false);show("wrongGroups",true);$("wrongChoices").replaceChildren();loadWrong().catch(e=>notify(e.message))}
 function bindWrong(){
- window.addEventListener("message",captureAnswer);window.addEventListener("message",captureBookmark);
+ window.addEventListener("message",captureAnswer);window.addEventListener("message",captureBookmark);window.addEventListener("message",captureAttempt);
  $("wrongReload").onclick=()=>loadWrong().catch(e=>notify(e.message));
  $("wrongFilter").onchange=()=>{if(!$("wrongPractice").hidden)exitWrong();else renderWrongGroups()};
  $("wrongExit").onclick=exitWrong;$("wrongNext").onclick=()=>{reviewIndex++;renderWrongQuestion()};
@@ -450,12 +554,52 @@ function showLibrarySections(){setupReviewTabs();
 
 let examState=null,examTimer=null;
 function examData(){try{return JSON.parse(localStorage.getItem("hoho-exam:"+profile.id))||{bank:{},stats:{},results:[]}}catch{return {bank:{},stats:{},results:[]}}}
-let cloudQueue=Promise.resolve(),cloudReady=new Set();
+let cloudQueue=Promise.resolve(),cloudReady=new Set(),cloudTimer=null;
+const pendingStudy=new Map();
 function deviceStudyId(){let id=localStorage.getItem("hoho-study-device");if(!id){id=crypto.randomUUID();localStorage.setItem("hoho-study-device",id)}return id}
 function saveExamData(a){const id=profile.id;localStorage.setItem("hoho-exam:"+id,JSON.stringify(a));queueStudySync(id,a)}
-function queueStudySync(id,a){const device=deviceStudyId(),snapshot=JSON.parse(JSON.stringify(a));cloudQueue=cloudQueue.catch(()=>{}).then(async()=>{if(profile?.id!==id)return;const result=await db.from("study_student_progress").upsert({user_id:id,device_id:device,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id,device_id"});if(result.error){cloudReady.delete(id);return}cloudReady.add(id)})}
+function queueStudySync(id,a){
+ pendingStudy.set(id,JSON.parse(JSON.stringify(a)));
+ if(!cloudTimer)cloudTimer=setTimeout(()=>{cloudTimer=null;void flushStudySync()},4000);
+}
+function flushStudySync(){
+ clearTimeout(cloudTimer);cloudTimer=null;
+ const id=profile?.id;
+ if(!id||profile.role!=="student"||!db||!pendingStudy.has(id))return cloudQueue;
+ const device=deviceStudyId();const snapshot=pendingStudy.get(id);pendingStudy.delete(id);
+ cloudQueue=cloudQueue.catch(()=>{}).then(async()=>{
+  if(profile?.id!==id){if(!pendingStudy.has(id))pendingStudy.set(id,snapshot);return}
+  try{
+   const result=await db.from("study_student_progress").upsert({user_id:id,device_id:device,data:snapshot,updated_at:new Date().toISOString()},{onConflict:"user_id,device_id"});
+   if(result.error)throw result.error;cloudReady.add(id);
+  }catch{cloudReady.delete(id);if(!pendingStudy.has(id))pendingStudy.set(id,snapshot)}
+ });
+ return cloudQueue;
+}
 let remoteStudy={};
-async function loadStudyCloud(){const id=profile?.id;if(!id||profile.role!=="student")return;await cloudQueue;if(profile?.id!==id)return;const device=deviceStudyId();const result=await db.from("study_student_progress").select("device_id,data").eq("user_id",id);if(profile?.id!==id)return;if(result.error){cloudReady.delete(id);return}cloudReady.add(id);const own=result.data.find(x=>x.device_id===device);let local=examData();if(!localStorage.getItem("hoho-exam:"+id)&&own){local=own.data;localStorage.setItem("hoho-exam:"+id,JSON.stringify(local))}remoteStudy[id]=result.data.filter(x=>x.device_id!==device).map(x=>x.data);queueStudySync(id,local)}
+let cloudLoad=null;
+async function loadStudyCloud(){
+ const id=profile?.id;if(!id||profile.role!=="student")return;
+ if(cloudLoad?.id===id)return cloudLoad.task;
+ const task=(async()=>{
+  await flushStudySync();if(profile?.id!==id)return;
+  const device=deviceStudyId();const result=await db.from("study_student_progress").select("device_id,data").eq("user_id",id);
+  if(profile?.id!==id)return;
+  if(result.error){cloudReady.delete(id);return}
+  cloudReady.add(id);
+  const own=result.data.find(x=>x.device_id===device);let local=examData();
+  if(!localStorage.getItem("hoho-exam:"+id)&&own){local=own.data;localStorage.setItem("hoho-exam:"+id,JSON.stringify(local))}
+  else if(own?.data?.attempts){
+   local={...local,attempts:mergeAttempts(own.data.attempts,local.attempts)};
+   localStorage.setItem("hoho-exam:"+id,JSON.stringify(local));
+  }
+  remoteStudy[id]=result.data.filter(x=>x.device_id!==device).map(x=>x.data);
+  // Recover locally saved changes after a tab was closed or the network failed.
+  if(localStorage.getItem("hoho-exam:"+id)&&JSON.stringify(local)!==JSON.stringify(own?.data))queueStudySync(id,local);
+ })();
+ cloudLoad={id,task};try{await task}finally{if(cloudLoad?.task===task)cloudLoad=null}
+}
+
 async function captureBookmark(event){const d=event.data,w=wrongSession;if(!w||event.source!==$("lessonFrame").contentWindow||!d||!["hoho-bookmark-v1","hoho-bookmark-query"].includes(d.type)||d.nonce!==w.nonce||profile?.id!==w.userId||profile.role!=="student"||!validAnswer({...d,selectedIndex:d.correctIndex}))return;const key=w.lessonId+":"+await keyFor(d);if(profile?.id!==w.userId||wrongSession!==w)return;let saved=!!combinedStudy().bookmarks[key]?.done;if(d.type==="hoho-bookmark-v1"){const a=examData();a.bookmarks=a.bookmarks||{};saved=!saved;a.bookmarks[key]={done:saved,at:Date.now(),lesson_id:w.lessonId,question:d.question,choices:d.choices,correct_index:d.correctIndex};saveExamData(a)}event.source.postMessage({type:"hoho-bookmark-state",nonce:w.nonce,question:d.question,saved},"*")}
 function combinedStudy(){const a=examData();const out={bank:{...a.bank},stats:{},results:[],completed:{},bookmarks:{}};for(const d of [a,...(remoteStudy[profile.id]||[])]){Object.assign(out.bank,d.bank||{});for(const [k,v] of Object.entries(d.bookmarks||{})){if(!out.bookmarks[k]||v.at>out.bookmarks[k].at)out.bookmarks[k]=v}for(const [k,v] of Object.entries(d.completed||{})){if(!out.completed[k]||v.at>out.completed[k].at)out.completed[k]=v}for(const [k,v] of Object.entries(d.stats||{})){const t=out.stats[k]||{n:0,c:0};t.n+=v.n;t.c+=v.c;out.stats[k]=t}out.results.push(...(d.results||[]))}for(const type of ["bank","bookmarks"])for(const [k,q] of Object.entries(out[type]))out[type][k]={...q,correct_index:correctedIndex(q)};return out}
 
@@ -566,12 +710,41 @@ function renderManagement(){
 }
 async function loadHistory(){
  const id=profile?.id;if(!id)return;
- const result=await db.from("study_history").select("lesson_id,opened_at").order("opened_at",{ascending:false}).limit(50);
+ const student=profile.role==="student";
+ if(student)renderHistory(mergeHistory(historyRows,combinedAttempts(),library));
+ const [result]=await Promise.all([db.from("study_history").select("id,lesson_id,opened_at").order("opened_at",{ascending:false}).limit(50),student?loadStudyCloud():Promise.resolve()]);
  if(profile?.id!==id)return;
- historyRows=checkResult(result)||[];const list=$("historyList");list.replaceChildren();
- if(!historyRows.length)list.append(el("p","Bạn chưa mở bài ôn tập nào.","muted"));
- for(const h of historyRows){const l=library.find(x=>x.id===h.lesson_id);const row=el("div",undefined,"history-row");row.append(el("b",l?.title||"Bài hiện không khả dụng"),el("div",new Date(h.opened_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));if(l){const b=el("button","Mở lại","secondary");b.onclick=()=>openLesson(l);row.append(b)}list.append(row)}
+ if(!result.error)historyRows=result.data||[];
+ else if(!student)throw result.error;
+ const rows=student?mergeHistory(historyRows,combinedAttempts(),library):historyRows;
+ renderHistory(rows,!!result.error);
 }
+function renderHistory(rows,offline=false){
+ const student=profile?.role==="student";
+ const list=$("historyList");list.replaceChildren();
+ if(!rows.length)list.append(el("p",offline?"Chưa tải được lịch sử. Hãy thử lại khi có mạng.":"Bạn chưa mở bài ôn tập nào.","muted"));
+ for(const h of rows){
+  const l=library.find(x=>x.id===h.lesson_id),a=h.attempt,c=attemptCounts(a);
+  const row=el("div",undefined,"history-row"),info=el("div",undefined,"history-info");
+  info.append(el("b",l?.title||"Bài hiện không khả dụng"));
+  if(student){
+   const complete=c&&c.answered===c.total;
+   const status=el("div",c?(complete?"Đã hoàn thành":"Chưa hoàn thành")+" · "+c.answered+"/"+c.total+" câu":a?"Không có tiến độ trắc nghiệm":"Chưa có dữ liệu tiến độ","history-status "+(c?(complete?"is-complete":"is-incomplete"):"is-unknown"));
+   info.append(status);
+   if(c&&!complete){const bar=el("progress",undefined,"history-progress");bar.max=c.total;bar.value=c.answered;bar.setAttribute("aria-label","Tiến độ "+c.answered+"/"+c.total+" câu");info.append(bar)}
+   if(a&&l&&a.path!==l.path)info.append(el("small","Bài đã được cập nhật nội dung","muted"));
+  }
+  info.append(el("small",new Date(h.opened_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));row.append(info);
+  if(l){
+   const canResume=student&&c&&a.path===l.path,complete=canResume&&c.answered===c.total;
+   const b=el("button",canResume?(complete?"Xem lại":"Tiếp tục"):"Mở lại","secondary");b.type="button";
+   b.onclick=()=>openLesson(l,{attempt:canResume?a:null,fresh:!canResume});row.append(b);
+  }
+  list.append(row);
+ }
+ if(offline&&rows.length)list.append(el("p","Đang hiển thị lịch sử đã lưu trên thiết bị.","muted"));
+}
+
 function bindLibrary(){
  $("searchLessons").oninput=renderLibrary;
  $("refreshLibrary").onclick=()=>loadLibrary().catch(e=>notify(e.message));
@@ -638,7 +811,7 @@ async function init(){
   bindForm("loginForm",async()=>{if(!adminMode)return;const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw Error("Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa.");await refresh()});
   bindForm("passwordForm",async()=>{if($("newPassword").value!==$("confirmPassword").value)throw Error("Mật khẩu nhập lại không khớp.");try{await api({action:"change_password",current_password:$("oldPassword").value,password:$("newPassword").value});await db.auth.signOut();clearPrivate();show("login",true);notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")}finally{$("passwordForm").reset()}});
   bindForm("resetForm",async()=>{if(!resetId)return;try{await api({action:"reset_password",id:resetId,password:$("resetPassword").value});resetId=null;show("resetForm",false);await loadAccounts();notify("Đã đặt lại mật khẩu tạm thời.")}finally{$("resetPassword").value=""}});
-  $("logout").onclick=async()=>{++refreshNumber;clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
+  $("logout").onclick=async()=>{++refreshNumber;await flushStudySync();clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
   $("changeButton").onclick=()=>show("change",profile?.must_change||$("change").hidden);
   $("cancelReset").onclick=()=>{resetId=null;$("resetForm").reset();show("resetForm",false)};
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
@@ -646,11 +819,12 @@ async function init(){
   bindLibrary();bindGoogle();bindWrong();bindReports();
  document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="student"||profile.must_change||!profile.active)return;studentTab=b.dataset.studentTab;showLibrarySections();if(studentTab==="history")loadHistory().catch(e=>notify(e.message));if(studentTab==="wrong")loadWrong().catch(e=>notify(e.message));if(studentTab==="reports")loadReports().catch(e=>notify(e.message))});
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>{if(profile?.role!=="admin"||profile.must_change||!profile.active)return;adminTab=b.dataset.adminTab;showLibrarySections();if(adminTab==="analytics")void loadAccessAnalytics();if(adminTab==="requests")loadGoogleRequests().catch(e=>notify(e.message));if(adminTab==="accounts")loadAccounts().catch(e=>notify(e.message));if(adminTab==="reports")Promise.all([loadAccounts(),loadReports()]).then(()=>renderReports()).catch(e=>notify(e.message))});
-  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();loadLibrary().catch(err=>notify(err.message))}};
+  $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();if(studentTab==="history"||adminTab==="history")loadHistory().catch(err=>notify(err.message));else loadLibrary().catch(err=>notify(err.message))}};
   db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
   await refresh();
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshAdminReportBadge().catch(()=>{})});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)void flushStudySync();else{void flushStudySync();void refreshAdminReportBadge().catch(()=>{})}});
+  window.addEventListener("pagehide",()=>{void flushStudySync()});
   setInterval(()=>{if(!document.hidden&&profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile?.role==="student")refreshReportBadge().catch(()=>{});if(profile||pendingGoogle)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
 }
 init().catch(()=>notify("Không tải được hệ thống. Vui lòng thử lại."));
