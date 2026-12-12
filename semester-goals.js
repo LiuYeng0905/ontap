@@ -118,12 +118,12 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const copy={...plan,updatedAt:Math.max(Date.now(),plan.updatedAt+1)};
   plan.updatedAt=copy.updatedAt;plans[plan.id]=structuredClone(copy);
   lastSave=savePlan(copy)===false?"Không lưu được. Kiểm tra bộ nhớ thiết bị.":"Đã lưu trên thiết bị";
-  const label=host.querySelector(".gp-save");if(label)label.textContent=lastSave;
+  const label=host.querySelector(".gp-save");if(label)label.textContent=lastSave.startsWith("Không")?lastSave:"";
  };
  function render(){
   host.replaceChildren();if(!active)return;
-  if(!plan){host.append(node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Chưa tải được danh sách môn học chung. Vui lòng mở lại mục Mục tiêu để thử lại."));return}
-  const head=node("div","gp-head");head.append(node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Lập kế hoạch điểm số riêng của bạn."));
+  if(!plan){host.append(node("h2","","Tính điểm môn học"),node("p","gp-muted","Chưa tải được danh sách môn học chung. Vui lòng mở lại mục Mục tiêu để thử lại."));return}
+  const head=node("div","gp-head");head.append(node("h2","","Tính điểm môn học"));
   const semBar=node("div","gp-semester");const select=node("select","gp-input");select.setAttribute("aria-label","Chọn học kỳ");
   for(const p of Object.values(plans)){const o=node("option","",p.title);o.value=p.id;select.append(o)}select.value=selected;
   select.onchange=()=>{selected=select.value;plan=structuredClone(plans[selected]);openSubjects.clear();scoreModes.clear();editingSubject=null;render()};
@@ -140,7 +140,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   targetRow.append(targetText,targetControl);
   const metrics=node("div","gp-metrics");
   const metric=(label,cls="")=>{const box=node("div","gp-metric "+cls),v=node("strong","gp-number","—"),detail=node("small","gp-muted");box.append(node("span","gp-metric-label",label),v,detail);metrics.append(box);return {v,detail}};
-  const current=metric("Điểm hiện tại"),forecast=metric("Điểm dự kiến","gp-accent");
+  const current=metric("Điểm trung bình đã có"),forecast=metric("Điểm trung bình dự kiến","gp-accent");
   const insight=node("div","gp-insight");insight.setAttribute("role","status");
   overview.append(targetRow,metrics,insight);
   const listHeader=node("div","gp-list-head"),listText=node("div");
@@ -149,12 +149,12 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   const list=node("div","gp-list"),summaries=[];
   function update(){
    const a=semesterResult(plan,false),p=semesterResult(plan,true),g=goalStatus(plan);
-   current.v.textContent=format(a.average,2);current.detail.textContent=a.coveredSubjects+"/"+a.totalSubjects+" môn có điểm HP";
-   forecast.v.textContent=format(p.average,2);forecast.detail.textContent=p.coveredSubjects+"/"+p.totalSubjects+" môn có điểm HP";
+   current.v.textContent=format(a.average,2);current.detail.textContent=a.coveredSubjects+"/"+a.totalSubjects+" môn có điểm";
+   forecast.v.textContent=format(p.average,2);forecast.detail.textContent=p.coveredSubjects+"/"+p.totalSubjects+" môn có điểm";
    count.textContent=plan.subjects.length+" môn · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
-   else if(g.kind==="remaining")insight.textContent="Các môn chưa có điểm học phần cần đạt trung bình "+format(g.required,2)+" để đạt mục tiêu.";
+   else if(g.kind==="remaining")insight.textContent="Các môn chưa có điểm môn học cần đạt trung bình "+format(g.required,2)+" để đạt mục tiêu.";
    else if(g.kind==="impossible"){insight.textContent="Điểm còn thiếu vượt quá 10. Hãy điều chỉnh điểm dự kiến hoặc mục tiêu.";insight.classList.add("gp-warning")}
    else if(g.kind==="met"){insight.textContent=g.gap===0?"Bạn dự kiến vừa đạt mục tiêu.":"Bạn dự kiến vượt mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
    else {insight.textContent="Bạn dự kiến còn thiếu "+format(-g.gap,2)+" điểm để đạt mục tiêu.";insight.classList.add("gp-warning")}
@@ -189,7 +189,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    switcher.append(actualTab,forecastTab);
    const tip=node("p","gp-entry-tip"),fields=node("div","gp-entry"),result=node("div","gp-course-result");
    const tbkt=node("strong"),exam=node("strong"),courseHP=node("strong"),hpLabel=node("small","gp-result-label");
-   for(const [label,v] of [["TB kiểm tra",tbkt],["TB thi",exam],[hpLabel,courseHP]]){const item=node("div");item.append(typeof label==="string"?node("small","gp-result-label",label):label,v);result.append(item)}
+   for(const [label,v] of [["Trung bình kiểm tra",tbkt],["Trung bình thi",exam],[hpLabel,courseHP]]){const item=node("div");item.append(typeof label==="string"?node("small","gp-result-label",label):label,v);result.append(item)}
    function showFields(){
     actualTab.setAttribute("aria-pressed",String(!projected));forecastTab.setAttribute("aria-pressed",String(projected));
     tip.textContent=projected?"Ước tính các điểm chưa có. Điểm đã có sẽ được giữ nguyên.":"Nhập điểm thật bạn đã nhận. Chưa có điểm thì để trống.";
@@ -197,7 +197,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
     for(const [groupTitle,subTitle,keys] of [
      ["Kiểm tra hệ số 1","",["hs1_1","hs1_2"]],
      ["Kiểm tra hệ số 2","",["hs2_1","hs2_2","hs2_3"]],
-     ["Điểm thi lần 1","60% điểm học phần",["lt","th"]]
+     ["Điểm thi lần 1","",["lt","th"]]
     ]){
      const group=node("div","gp-entry-group"),groupHead=node("div","gp-group-head");groupHead.append(node("strong","",groupTitle));if(subTitle)groupHead.append(node("small","gp-muted",subTitle));
      const grid=node("div","gp-field-grid");grid.style.setProperty("--gp-fields",String(keys.length));
@@ -220,9 +220,9 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
     const a=subjectResult(s,false),p=subjectResult(s,true),v=projected?p:a;
     const forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
     credits.textContent=s.credits+" tín chỉ";
-    hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"HP dự kiến":"HP hiện tại";
+    hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"Điểm môn dự kiến":"Điểm môn học";
     chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);
-    tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"HP dự kiến":"HP hiện tại";
+    tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm môn dự kiến":"Điểm môn học";
    }})
   }
   for(const s of plan.subjects)renderSubject(s);
@@ -245,11 +245,9 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    const archived=(readCatalog().find(s=>s.id===plan.id)?.study_grade_subjects||[]).filter(s=>s.archived);
    if(archived.length){const box=node("details","gp-formula");box.append(node("summary","","Môn đã ẩn"));for(const s of archived){const row=node("div","gp-archived-row"),restore=button("Hiện lại","gp-quiet");restore.onclick=()=>catalogChange(restore,"subject","update",{id:s.id,archived:false});row.append(node("span","",s.name),restore);box.append(row)}host.append(box)}
   }
-  const details=node("details","gp-formula");details.append(node("summary","","Thông tin học kỳ & cách tính"));
-  if(canManageCatalog)details.append(labeledText("Tên học kỳ",name),renameSemester);
-  details.append(node("p","gp-muted","TB kiểm tra tính theo hệ số 1 và 2. Điểm học phần = 40% TB kiểm tra + 60% TB thi. Trung bình học kỳ tính theo số tín chỉ của các môn có điểm học phần. Ô trống không tính. Điểm dự kiến chỉ thay thế điểm chưa có. Đây là kế hoạch cá nhân, không phải điểm chính thức của trường."));
-  const saved=node("small","gp-save",lastSave||"Điểm số được tự động lưu riêng theo tài khoản");saved.setAttribute("aria-live","polite");
-  host.append(details,saved);update();
+  if(canManageCatalog){const settings=node("details","gp-formula");settings.append(node("summary","","Đổi tên học kỳ"),labeledText("Tên học kỳ",name),renameSemester);host.append(settings)}
+  const saved=node("small","gp-save",lastSave.startsWith("Không")?lastSave:"");saved.setAttribute("aria-live","polite");
+  host.append(saved);update();
  }
  return {refresh(){active=true;displayPlans();render()},clear(){active=false;plan=null;plans={};openSubjects.clear();scoreModes.clear();editingSubject=null;selected="hk3";lastSave="";host.replaceChildren()}};
 }
