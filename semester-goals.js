@@ -209,7 +209,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    }
 
    let projected=scoreModes.get(s.id)==="forecast";
-   const switcher=node("div","gp-score-switch");switcher.setAttribute("role","group");switcher.setAttribute("aria-label","Loại điểm "+s.name);
+   const switcher=node("div","gp-score-switch gp-grade-mode");switcher.setAttribute("role","group");switcher.setAttribute("aria-label","Loại điểm "+s.name);
    const actualTab=button("Điểm đã có","gp-switch-btn"),forecastTab=button("Điểm dự kiến","gp-switch-btn");
    switcher.append(actualTab,forecastTab);
    const tip=node("p","gp-entry-tip"),fields=node("div","gp-entry"),result=node("div","gp-course-result");
@@ -246,7 +246,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
     const forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
     credits.textContent=s.credits+" tín chỉ";
     hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"Điểm môn dự kiến":"Điểm môn học";
-    chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);
+    chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);chip.classList.toggle("gp-ungraded",p.hp===null);result.classList.toggle("gp-estimated",projected);
     tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm dự kiến":"Điểm môn";
    }})
   }
