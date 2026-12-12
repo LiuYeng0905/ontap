@@ -145,7 +145,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
  }
  function render(){
   host.replaceChildren();if(!active)return;
-  const nav=node("div","gp-score-switch");nav.style.marginBottom="16px";
+  const nav=node("div","gp-score-switch");nav.style.marginBottom="8px";
   for(const [key,label] of [["semester","Học kỳ"],["whole","Toàn khóa"]]){const b=button(label,"gp-switch-btn");b.setAttribute("aria-pressed",String(scope===key));b.onclick=()=>{scope=key;render()};nav.append(b)}
   host.append(nav);
   if(scope==="whole"){renderWhole();return;}
@@ -244,7 +244,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    summaries.push({update(){
     const a=subjectResult(s,false),p=subjectResult(s,true),v=projected?p:a;
     const forecastCount=SCORE_FIELDS.filter(([k])=>!validScore(s.actual[k])&&validScore(s.forecast[k])).length;
-    credits.textContent=s.credits+" tín chỉ";
+    credits.textContent=s.credits+" TC";
     hp.textContent=format(p.hp);scoreLabel.textContent=p.hp===null?"Chưa đủ điểm":forecastCount?"Điểm môn dự kiến":"Điểm môn học";
     chip.classList.toggle("gp-estimated",p.hp!==null&&forecastCount>0);chip.classList.toggle("gp-ungraded",p.hp===null);result.classList.toggle("gp-estimated",projected);
     tbkt.textContent=format(v.tbkt);exam.textContent=format(v.exam);courseHP.textContent=format(v.hp);hpLabel.textContent=projected?"Điểm dự kiến":"Điểm môn";
@@ -252,7 +252,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   }
   for(const s of plan.subjects)renderSubject(s);
   if(!plan.subjects.length)list.append(node("p","gp-muted gp-empty",canManageCatalog?"Chưa có môn nào. Thêm môn cho cả lớp.":"Chưa có môn học. Admin sẽ cập nhật danh sách."));
-  host.append(head,semBar,overview,listHeader,list);
+  const legend=node("div","gp-legend");legend.append(node("span","","● Điểm đã có"),node("span","","● Điểm dự kiến"));host.append(head,semBar,overview,listHeader,list,legend);
   if(canManageCatalog){
    const form=node("details","gp-add-form");form.append(node("summary","gp-add","+ Thêm môn học"));
    const newName=input("","Tên môn mới","text");newName.placeholder="Nhập tên môn học";newName.maxLength=150;
