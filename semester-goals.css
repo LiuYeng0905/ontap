@@ -169,13 +169,13 @@ main:has(>#gradePanel:not([hidden]))>#gradePanel{margin-top:4px}
 }
 @media(max-width:365px){#gradePanel .gp-list-head,#gradePanel .gp-list>.gp-subject>.gp-subject-summary{grid-template-columns:minmax(0,1fr) 36px 18px 48px 12px}}
 
-/* Shared typography: three text sizes, with one score emphasis size. */
-#gradePanel{font-size:14px;line-height:1.45}
+/* Three shared typography sizes: 12, 16, 18px. */
+#gradePanel{font-size:16px;line-height:1.45}
 #gradePanel h2,#gradePanel h3{font-size:16px;line-height:1.35;font-weight:700}
-#gradePanel :is(.gp-input,.gp-quiet,.gp-add,.gp-danger,.gp-switch-btn,.gp-target-text label,.gp-metric-label,.gp-insight,.gp-subject-text strong,.gp-group-head strong,.gp-settings summary,.gp-formula summary){font-size:14px}
-#gradePanel .gp-score-switch .gp-switch-btn,#gradePanel .gp-overview .gp-insight{font-size:14px}
+#gradePanel :is(.gp-input,.gp-quiet,.gp-add,.gp-danger,.gp-switch-btn,.gp-target-text label,.gp-metric-label,.gp-insight,.gp-subject-text strong,.gp-group-head strong,.gp-settings summary,.gp-formula summary){font-size:16px}
+#gradePanel .gp-score-switch .gp-switch-btn,#gradePanel .gp-overview .gp-insight{font-size:16px}
 #gradePanel :is(.gp-muted,.gp-head .gp-muted,.gp-entry-tip,.gp-slot-label,.gp-known,.gp-result-label,.gp-field,.gp-save,.gp-legend,.gp-credit-heading,.gp-credit-value,.gp-subject-text small,.gp-subject-score small,.gp-metric small,.gp-list-head>small){font-size:12px}
-#gradePanel .gp-input{font-size:16px} /* Prevent automatic zoom on iPhone. */
 #gradePanel .gp-target-control input{font-size:16px}
 #gradePanel .gp-number,#gradePanel .gp-subject-score strong,#gradePanel .gp-course-result strong,#gradePanel .gp-course-result div:last-child strong{font-size:18px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
 #gradePanel .gp-chevron{font-size:18px}
+#goalBack{font-size:16px}
