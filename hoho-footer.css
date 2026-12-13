@@ -67,3 +67,40 @@ main :is(button#wrongExit,button.study-back),main #lessonView button#back {
   min-height: 30px;
   padding-block: 2px;
 }
+
+/* Center sign-in between the existing header and safe-area footer. */
+body > main:has(> #login:not([hidden])) > #login {
+  width: min(100%, 470px);
+  margin: auto auto !important;
+  padding: 18px 16px;
+}
+body > main:has(> #login:not([hidden])) > #login > h2 {
+  margin: 0 0 12px;
+  text-align: center;
+}
+body > main:has(> #login:not([hidden])) #studentCredentials > .muted {
+  text-align: center;
+  margin: 10px 0 0;
+}
+body > main:has(> #login:not([hidden])) > footer {
+  margin-top: 0 !important;
+  padding-top: 12px !important;
+}
+/* A dense goal overview need not reserve an extra blank block before its signature.
+   Long content stays scrollable; the footer is never fixed or clipped. */
+@media (max-width: 1023px) {
+  body > main:has(> #gradePanel:not([hidden])) > #gradePanel {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  body > main:has(> #gradePanel:not([hidden])) > footer {
+    padding-top: 8px !important;
+  }
+  #gradePanel .gp-list > .gp-subject > .gp-subject-summary {
+    min-height: 38px;
+    padding-block: 6px;
+  }
+  #gradePanel .gp-legend {
+    margin-block: 6px;
+  }
+}
