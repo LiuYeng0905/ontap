@@ -2,7 +2,7 @@
    when the portal content is short. Both portals load this stylesheet. */
 body > main:not(:has(> #lessonView:not([hidden]))) {
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 @media (max-width: 1023px) {
@@ -31,4 +31,22 @@ body > main:not(:has(> #lessonView:not([hidden]))) > footer {
     align-self: end;
     justify-self: stretch;
   }
+}
+
+/* Mobile navigation bars may overlay the reported web viewport. */
+@media (max-width: 1023px) {
+  body > main:not(:has(> #lessonView:not([hidden]))) {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* Flexbox must not stretch the shared back control across the portal. */
+body > main > button#goalBack:not([hidden]),
+body > main > button#adminModeSwitch:not([hidden]) {
+  align-self: flex-start;
+  justify-self: start;
+  justify-content: flex-start;
+  width: max-content;
+  min-height: 32px;
+  padding: 2px 0;
+  margin: 0 0 2px;
 }
