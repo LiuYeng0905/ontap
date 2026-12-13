@@ -120,7 +120,7 @@ async function verifyAccount({quiet=false}={}){
       if(num!==refreshNumber||profile?.id!==p.id||openedLesson)return;
       const saved=readOpenLesson(p.id);
       const lesson=saved&&library.find(l=>l.id===saved.lessonId&&l.path===saved.path&&(p.role==="admin"||l.visible));
-      if(lesson){if(p.role==="admin"){adminTab=adminLearnerRoutes.has(saved.tab)?saved.tab:"study";history.replaceState(adminHistoryState(adminTab),"")}else{studentTab=studentRoutes.has(saved.tab)?saved.tab:"study";history.replaceState(studentHistoryState(studentTab),"")}await openLesson(lesson,{attempt:combinedAttempts()[saved.attemptId]||null,restoring:true})}
+      if(lesson){if(p.role==="admin"){adminTab=adminLearnerRoutes.has(saved.tab)?saved.tab:"study";if(adminFocusRoutes.has(adminTab)){history.replaceState(adminHistoryState("learnerHome"),"");history.pushState(adminHistoryState(adminTab),"")}else history.replaceState(adminHistoryState(adminTab),"")}else{studentTab=studentRoutes.has(saved.tab)?saved.tab:"study";if(studentTab!=="home"){history.replaceState(studentHistoryState("home"),"");history.pushState(studentHistoryState(studentTab),"")}else history.replaceState(studentHistoryState(studentTab),"")}await openLesson(lesson,{attempt:combinedAttempts()[saved.attemptId]||null,restoring:true})}
       else if(saved)rememberOpenLesson(p.id,null);
     }catch(err){notify(err.message)}
   }
