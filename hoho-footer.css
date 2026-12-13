@@ -1,0 +1,34 @@
+/* Keep the existing signature in normal flow, at the viewport bottom only
+   when the portal content is short. Both portals load this stylesheet. */
+body > main:not(:has(> #lessonView:not([hidden]))) {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 1023px) {
+  body > main:not(:has(> #lessonView:not([hidden]))) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (min-width: 1024px) {
+  body > main:not(:has(> #lessonView:not([hidden]))):not(:has(> #adminNav:not([hidden]))) {
+    display: flex;
+    flex-direction: column;
+  }
+}
+body > main:not(:has(> #lessonView:not([hidden]))) > * {
+  flex-shrink: 0;
+}
+body > main:not(:has(> #lessonView:not([hidden]))) > footer {
+  margin: auto 0 0 !important;
+  padding: 24px 0 0 !important;
+  text-align: center;
+  flex: 0 0 auto;
+}
+@media (min-width: 1024px) {
+  body > main:has(> #adminNav:not([hidden])) > footer {
+    align-self: end;
+    justify-self: stretch;
+  }
+}
