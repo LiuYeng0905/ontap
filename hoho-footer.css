@@ -68,19 +68,47 @@ main :is(button#wrongExit,button.study-back),main #lessonView button#back {
   padding-block: 2px;
 }
 
-/* Keep login visually grouped with the page header. */
+/* Minimal, single-focus login screen shared by both portals. */
+body > main:has(> #login:not([hidden])) > .study-header .study-brand {
+  display: none;
+}
 body > main:has(> #login:not([hidden])) > #login {
-  width: min(100%, 470px);
-  margin: 16px auto 0 !important;
-  padding: 16px;
+  width: min(100%, 420px);
+  margin: clamp(24px, 12svh, 108px) auto 0 !important;
+  padding: 0 4px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+body > main:has(> #login:not([hidden])) > #login > .login-mark {
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: #176b57;
+  margin: 0 auto 12px;
 }
 body > main:has(> #login:not([hidden])) > #login > h2 {
-  margin: 0 0 10px;
-  text-align: left;
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 650;
+}
+body > main:has(> #login:not([hidden])) #googleLogin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  background: #fff;
+  border: 1px solid #d6ded9;
+  border-radius: 10px;
+  box-shadow: none;
+  margin: 0 !important;
 }
 body > main:has(> #login:not([hidden])) #studentCredentials > .muted {
-  text-align: left;
-  margin: 10px 0 0;
+  text-align: center;
+  margin: 12px 0 0;
 }
 body > main:has(> #login:not([hidden])) > footer {
   margin-top: auto !important;
