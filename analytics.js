@@ -3,21 +3,21 @@ export function createStudentRecorder({getDb,getProfile,storage=()=>localStorage
   return async function record(){
     const p=getProfile();
     if(!p?.active||p.must_change||p.role!=='student'||busy)return;
-    const ts=now(),key='hoho.access.student.session:'+p.id;
+    const ts=now(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(ts)),key='hoho.access.student.session:v2:'+p.id+':'+day;
     let last=0;try{last=Number(storage().getItem(key)||0)}catch{}
     if(ts>=last&&ts-last<1800000||lastAttempt&&ts-lastAttempt<60000)return;
     lastAttempt=ts;busy=true;
-    try{const {error}=await getDb().rpc('hoho_record_student');if(!error)try{storage().setItem(key,String(ts))}catch{}}catch{}finally{busy=false}
+    try{const st=storage(),browserKey='hoho.access.browser.v2';let browser;try{browser=JSON.parse(st.getItem(browserKey)||'null')}catch{}if(!browser?.id||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(browser.id)){browser={id:crypto.randomUUID(),last:0,sent:0};st.setItem(browserKey,JSON.stringify(browser))}const {error}=await getDb().rpc('hoho_record_student',{p_browser:browser.id});if(!error)try{storage().setItem(key,String(ts))}catch{}}catch{}finally{busy=false}
   };
 }
 export function renderAnalytics(host,data){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  const fmt=n=>Number(n||0).toLocaleString('vi-VN');
  const grid=el('div',undefined,'access-metrics');
- for(const [label,value] of [['Lượt truy cập',data.visits],['Trình duyệt',data.browsers],['Học viên',data.students]]){
+ for(const [label,value] of [['Phiên trình duyệt',data.visits],['Trình duyệt',data.browsers],['Lượt học viên',(data.student_ranking||[]).reduce((n,r)=>n+Number(r.sessions||0),0)],['Học viên',data.students]]){
   const box=el('div',undefined,'access-metric');box.style.cssText='text-align:center;gap:6px';box.append(el('span',label),el('strong',fmt(value)));grid.append(box);
  }
- host.replaceChildren(grid);
+ host.replaceChildren(grid);host.append(el('small','Phiên trình duyệt và lượt học viên là hai chỉ số riêng; nhiều tài khoản có thể dùng chung trình duyệt. Dữ liệu cũ có thể thiếu phiên trình duyệt.','muted'));
  const tabs=el('div');tabs.style.cssText='display:flex;gap:8px;margin:20px 0 12px';
  const content=el('div');content.className='access-ranking';const style=el('style');style.textContent='#accessAnalytics .access-ranking details > summary::-webkit-details-marker{display:none} #accessAnalytics .access-ranking details > summary::marker{content:""} #accessAnalytics .access-ranking details > summary::after,#accessAnalytics .access-ranking details > summary::before{content:none!important}';host.append(style,tabs,content);
  const buttons=['Học viên','Chức năng'].map(label=>{const b=el('button',label);b.type='button';b.style.cssText='flex:1;min-width:0;padding:10px;margin:0;border:0;border-radius:9px;font-size:1rem;font-weight:600;box-shadow:none';tabs.append(b);return b});
