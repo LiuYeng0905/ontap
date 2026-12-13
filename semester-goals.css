@@ -179,3 +179,15 @@ main:has(>#gradePanel:not([hidden]))>#gradePanel{margin-top:4px}
 #gradePanel .gp-number,#gradePanel .gp-subject-score strong,#gradePanel .gp-course-result strong,#gradePanel .gp-course-result div:last-child strong{font-size:18px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
 #gradePanel .gp-chevron{font-size:18px}
 #goalBack{font-size:16px}
+
+/* Goal overview hierarchy, shared by both portals. */
+main:has(>#gradePanel:not([hidden]))>#goalBack{background:transparent;padding:4px 0;min-height:34px;font-size:14px;margin-bottom:2px}
+#gradePanel .gp-metric{grid-template-rows:auto auto;gap:5px;padding:4px 2px}
+#gradePanel .gp-metric-label{font-size:13px;font-weight:600}
+#gradePanel .gp-number{font-size:26px;line-height:1.15}
+#gradePanel .gp-target-control input{font-variant-numeric:tabular-nums}
+#gradePanel .gp-overview .gp-insight:has(.gp-required-score){display:grid;justify-items:center;gap:3px;padding:9px 8px;background:#e2efe6;text-align:center}
+#gradePanel .gp-required-label{font-size:13px;font-weight:550}
+#gradePanel .gp-insight .gp-required-score{font-size:28px;line-height:1.15;font-weight:750}
+#gradePanel .gp-credit-value,#gradePanel .gp-credit-heading{font-weight:400;color:#647b70}
+main:has(>#gradePanel:not([hidden]))>footer{margin-top:6px!important}

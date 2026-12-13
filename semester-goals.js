@@ -93,14 +93,16 @@ const node=(tag,cls="",text="")=>{const e=document.createElement(tag);if(cls)e.c
 const button=(text,cls="gp-quiet")=>{const b=node("button",cls,text);b.type="button";return b};
 const input=(value,aria,kind="score")=>{const e=node("input","gp-input");e.type="text";e.value=value??"";e.inputMode=kind==="score"?"decimal":kind==="credits"?"numeric":"text";e.autocomplete="off";e.setAttribute("aria-label",aria);if(kind==="score"){e.placeholder="—";e.maxLength=5}if(kind==="credits"){e.maxLength=2}return e};
 const iconArrow=()=>{const e=node("span","gp-chevron","›");e.setAttribute("aria-hidden","true");return e};
-function inputScore(e,onValue,refresh){
+function inputScore(e,onValue,refresh,decimals=null){
  let last=e.value;
+ const normalize=n=>n===null?"":decimals===null?String(n):n.toFixed(decimals);
+ if(decimals!==null){const n=parseScore(e.value);if(n!==undefined)e.value=last=normalize(n)}
  e.oninput=()=>{
   const n=parseScore(e.value);e.setAttribute("aria-invalid",String(n===undefined));
   if(n===undefined)return;
-  last=n===null?"":String(n);onValue(n);refresh();
+  last=normalize(n);onValue(n);refresh();
  };
- e.onblur=()=>{if(e.getAttribute("aria-invalid")==="true"){e.value=last;e.removeAttribute("aria-invalid")}};
+ e.onblur=()=>{if(decimals!==null||e.getAttribute("aria-invalid")==="true"){e.value=last;e.removeAttribute("aria-invalid")}};
 }
 function labeledText(label,el){const wrap=node("label","gp-field");wrap.append(node("span","",label),el);return wrap}
 export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCatalog,canManageCatalog=false,uuid=()=>crypto.randomUUID(),confirmRemove=message=>confirm(message)}){
@@ -137,9 +139,9 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    if(!left){insight.textContent="Điểm tổng kết toàn khóa: "+format(sum/6,2)+(t===null?".":sum/6+1e-9>=t?". Đã đạt mục tiêu.":". Chưa đạt mục tiêu.");}
    else if(t===null)insight.textContent="Nhập điểm mục tiêu để tính điểm cần đạt.";
    else if(need>10){insight.textContent="Không thể đạt mục tiêu này với điểm hiện tại.";insight.classList.add("gp-warning")}
-   else insight.replaceChildren(left+" học kỳ còn lại cần đạt TB ",node("strong","gp-required-score",format(need,2)));
+   else insight.replaceChildren(node("span","gp-required-label",left+" học kỳ còn lại cần đạt trung bình"),node("strong","gp-required-score",format(need,2)));
   }
-  inputScore(target,n=>{p.target=n;persist()},update);
+  inputScore(target,n=>{p.target=n;persist()},update,2);
   for(const [i,term] of p.subjects.entries()){const row=node("div","gp-subject-summary");row.style.borderBottom="1px solid #dce8e0";const label=node("div","gp-subject-text"),field=input(term.actual.lt,"Điểm học kỳ "+(i+1));field.style.width="90px";field.style.flex="0 0 90px";label.append(node("strong","",term.name));row.append(label,field);list.append(row);inputScore(field,n=>{term.actual.lt=n;persist()},update)}
   host.append(head,overview,node("h3","","Điểm từng học kỳ"),list,status);update();
  }
@@ -150,7 +152,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   host.append(nav);
   if(scope==="whole"){renderWhole();return;}
   if(!plan){host.append(node("h2","","Mục tiêu học kỳ"),node("p","gp-muted","Chưa tải được danh sách môn học chung. Vui lòng mở lại mục Mục tiêu để thử lại."));return}
-  const head=node("div","gp-head");head.append(node("h2","","Mục tiêu học kỳ"));
+
   const semBar=node("div","gp-semester");const select=node("select","gp-input");select.setAttribute("aria-label","Chọn học kỳ");
   for(const p of Object.values(plans)){const o=node("option","",p.title);o.value=p.id;select.append(o)}select.value=selected;
   select.onchange=()=>{selected=select.value;plan=structuredClone(plans[selected]);openSubjects.clear();scoreModes.clear();editingSubject=null;render()};
@@ -181,13 +183,13 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    count.textContent=plan.subjects.length+" môn học · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
-   else if(g.kind==="remaining")insight.replaceChildren("Các môn còn lại cần đạt TB ",node("strong","gp-required-score",format(g.required,2)));
+   else if(g.kind==="remaining")insight.replaceChildren(node("span","gp-required-label","Các môn còn lại cần đạt trung bình"),node("strong","gp-required-score",format(g.required,2)));
    else if(g.kind==="impossible"){insight.textContent="Điểm còn thiếu vượt quá 10. Hãy điều chỉnh điểm dự kiến hoặc mục tiêu.";insight.classList.add("gp-warning")}
    else if(g.kind==="met"){insight.textContent=g.gap===0?"Bạn dự kiến vừa đạt mục tiêu.":"Bạn dự kiến vượt mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
    else {insight.textContent="Bạn dự kiến còn thiếu "+format(-g.gap,2)+" điểm để đạt mục tiêu.";insight.classList.add("gp-warning")}
    for(const item of summaries)item.update();
   }
-  inputScore(target,n=>{plan.target=n;save()},update);
+  inputScore(target,n=>{plan.target=n;save()},update,2);
   const name=input(plan.title,"Tên học kỳ","text");name.maxLength=80;
   const renameSemester=button("Lưu tên học kỳ","gp-quiet");renameSemester.onclick=()=>{const v=name.value.trim();if(!v){name.value=plan.title;return}return catalogChange(renameSemester,"semester","update",{id:plan.id,title:v})};
   function renderSubject(s){
@@ -252,7 +254,7 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
   }
   for(const s of plan.subjects)renderSubject(s);
   if(!plan.subjects.length)list.append(node("p","gp-muted gp-empty",canManageCatalog?"Chưa có môn nào. Thêm môn cho cả lớp.":"Chưa có môn học. Admin sẽ cập nhật danh sách."));
-  const legend=node("div","gp-legend");legend.append(node("span","","● Điểm đã có"),node("span","","● Điểm dự kiến"));host.append(head,semBar,overview,listHeader,list,legend);
+  const legend=node("div","gp-legend");legend.append(node("span","","● Điểm đã có"),node("span","","● Điểm dự kiến"));host.append(semBar,overview,listHeader,list,legend);
   if(canManageCatalog){
    const form=node("details","gp-add-form");form.append(node("summary","gp-add","+ Thêm môn học"));
    const newName=input("","Tên môn mới","text");newName.placeholder="Nhập tên môn học";newName.maxLength=150;
