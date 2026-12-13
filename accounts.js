@@ -479,7 +479,7 @@ function renderReports(){
    item.append(head,el("h3",l?.title||"Bài hiện không khả dụng","report-clean-title"));
    const meta=el("div",undefined,"report-clean-meta");meta.append(el("span",a?.full_name||"Học viên"),el("span",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})));
    item.append(meta);
-   const identity=el("details",undefined,"report-clean-identity");identity.append(el("summary","Thông tin học viên"),el("div",[a?.email,a?.student_code].filter(Boolean).join(" · ")||r.user_id));item.append(identity);
+
   }else{
    item.append(el("b",[s?.title,l?.title||"Bài hiện không khả dụng"].filter(Boolean).join(" • ")),el("div",new Date(r.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),"muted"));
   }
