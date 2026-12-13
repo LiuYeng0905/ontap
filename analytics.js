@@ -14,10 +14,10 @@ export function renderAnalytics(host,data){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  const fmt=n=>Number(n||0).toLocaleString('vi-VN');
  const grid=el('div',undefined,'access-metrics');
- for(const [label,value] of [['Phiên trình duyệt',data.visits],['Trình duyệt',data.browsers],['Lượt học viên',(data.student_ranking||[]).reduce((n,r)=>n+Number(r.sessions||0),0)],['Học viên',data.students]]){
+ for(const [label,value] of [['Lượt truy cập',data.visits],['Trình duyệt',data.browsers],['Học viên',data.students]]){
   const box=el('div',undefined,'access-metric');box.style.cssText='text-align:center;gap:6px';box.append(el('span',label),el('strong',fmt(value)));grid.append(box);
  }
- host.replaceChildren(grid);host.append(el('small','Phiên trình duyệt và lượt học viên là hai chỉ số riêng; nhiều tài khoản có thể dùng chung trình duyệt. Dữ liệu cũ có thể thiếu phiên trình duyệt.','muted'));
+ host.replaceChildren(grid);
  const tabs=el('div');tabs.style.cssText='display:flex;gap:8px;margin:20px 0 12px';
  const content=el('div');content.className='access-ranking';const style=el('style');style.textContent='#accessAnalytics .access-ranking details > summary::-webkit-details-marker{display:none} #accessAnalytics .access-ranking details > summary::marker{content:""} #accessAnalytics .access-ranking details > summary::after,#accessAnalytics .access-ranking details > summary::before{content:none!important}';host.append(style,tabs,content);
  const buttons=['Học viên','Chức năng'].map(label=>{const b=el('button',label);b.type='button';b.style.cssText='flex:1;min-width:0;padding:10px;margin:0;border:0;border-radius:9px;font-size:1rem;font-weight:600;box-shadow:none';tabs.append(b);return b});
