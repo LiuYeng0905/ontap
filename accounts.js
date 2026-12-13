@@ -354,7 +354,7 @@ function renderWrongQuestion(){
  $("wrongProgress").textContent="Câu "+(reviewIndex+1)+" / "+reviewItems.length;
  $("wrongQuestion").textContent=r.question;$("wrongFeedback").textContent="";show("wrongNext",false);$("reportWrong").disabled=true;
  const list=$("wrongChoices");list.replaceChildren();
- r.choices.forEach((choice,i)=>{const b=el("button",String.fromCharCode(65+i)+". "+choice,"wrong-choice");b.onclick=async()=>{
+ r.choices.forEach((choice,i)=>{const b=el("button",undefined,"wrong-choice");b.type="button";b.append(el("span",String.fromCharCode(65+i)+".","wrong-choice-letter"),el("span",choice,"wrong-choice-text"));b.onclick=async()=>{
   const id=profile?.id;if(!id||activeStudyTab()!=="wrong")return;
   const buttons=[...list.querySelectorAll("button")];buttons.forEach(x=>x.disabled=true);
   const d={question:r.question,choices:r.choices,correctIndex:r.correct_index,selectedIndex:i};
