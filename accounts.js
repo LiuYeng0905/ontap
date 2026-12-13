@@ -640,7 +640,7 @@ function showLibrarySections(){setupReviewTabs();
  show("accessAnalytics",isAdmin&&adminTab==="analytics");
  if(isStudent)void recordStudent();
  const studentHome=isStudent&&studentTab==="home";
- const studentFocus=isStudent&&["study","wrong","exam","history","goals"].includes(studentTab);
+ const studentFocus=isStudent&&["study","wrong","exam","history","goals","reports"].includes(studentTab);
  const adminFocus=isAdmin&&adminFocusRoutes.has(adminTab);
  show("lessons",ready&&(isAdmin?adminTab==="study"||adminTab==="learnerHome":studentTab==="study"||studentHome));
  $("lessons").classList.toggle("admin-learner-home",adminLearner&&adminTab==="learnerHome");
@@ -656,7 +656,7 @@ function showLibrarySections(){setupReviewTabs();
   goalBack=el("button","← Quay lại");goalBack.id="goalBack";goalBack.type="button";goalBack.hidden=true;
   goalBack.onclick=()=>{
    if(profile?.role==="admin")backAdminStudy();
-   else if(profile?.role==="student")navigateStudentTab("home");
+   else if(profile?.role==="student")navigateStudentTab(studentTab==="reports"?"account":"home");
    window.scrollTo(0,0);
   };
   $("studentNav").before(goalBack);
