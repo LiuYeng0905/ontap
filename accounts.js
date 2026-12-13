@@ -41,8 +41,11 @@ async function loadAccessAnalytics(){
   }
 }
 
-const clearLesson=()=>{lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{resetGoals();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson();$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
+const resumeKey=id=>"hoho-open-lesson:"+id;
+function rememberOpenLesson(id,value){try{if(value)sessionStorage.setItem(resumeKey(id),JSON.stringify(value));else sessionStorage.removeItem(resumeKey(id))}catch{}}
+function readOpenLesson(id){try{return JSON.parse(sessionStorage.getItem(resumeKey(id))||"null")}catch{return null}}
+const clearLesson=(forget=true)=>{if(forget&&profile?.id)rememberOpenLesson(profile.id,null);lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
+const clearPrivate=()=>{resetGoals();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -53,12 +56,20 @@ async function api(payload){
 }
 async function refresh({quiet=false}={}){
   const num=++refreshNumber;
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(num!==refreshNumber)return;
+  if(sessionError){notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại.");return}
+  if(!session){clearPrivate();show("login",true);if(!quiet)notify("");return}
   const {data:{user},error}=await db.auth.getUser();
   if(num!==refreshNumber)return;
-  if(error||!user){clearPrivate();show("login",true);if(!quiet)notify("");return}
+  if(error||!user){
+    if(error&&![401,403].includes(error.status)){notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại.");return}
+    rememberOpenLesson(session.user.id,null);clearPrivate();show("login",true);if(!quiet)notify("");return
+  }
   const result=await db.from("study_accounts").select("id,email,full_name,student_code,role,active,must_change").eq("id",user.id).maybeSingle();
   if(num!==refreshNumber)return;
   const p=result.data;
+  if(result.error){notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại.");return}
   // Only the verified database role grants admin access; a URL parameter never does.
   if(adminMode&&(result.error||!p?.active||p.role!=="admin")){
     clearPrivate();show("login",true);
@@ -70,7 +81,7 @@ async function refresh({quiet=false}={}){
   }
 
   if(!result.error&&!p&&user.identities?.some(i=>i.provider==="google")){await showGooglePending(user,num);return}
-  if(result.error||!p?.active){clearPrivate();show("login",true);notify(result.error?"Không kiểm tra được tài khoản. Vui lòng thử lại.":"Tài khoản chưa được cấp hoặc đã bị khóa.");await db.auth.signOut({scope:"local"});return}
+  if(!p?.active){rememberOpenLesson(user.id,null);clearPrivate();show("login",true);notify(result.error?"Không kiểm tra được tài khoản. Vui lòng thử lại.":"Tài khoản chưa được cấp hoặc đã bị khóa.");await db.auth.signOut({scope:"local"});return}
   const changed=profile?.id!==p.id||profile?.must_change!==p.must_change||profile?.role!==p.role;
   if(changed)clearPrivate();
   profile=p;if(changed&&studentReady())window.history.replaceState(studentHistoryState("home"),"");if(changed&&adminReady())window.history.replaceState(adminHistoryState("choose"),"");pendingGoogle=false;show("googlePending",false);show("changeButton",p.must_change||!user.identities?.length||user.identities.some(i=>i.provider==="email"));
@@ -81,7 +92,14 @@ async function refresh({quiet=false}={}){
   else{
     showLibrarySections();
     if(!quiet)notify("");
-    if(changed)try{await Promise.all([loadLibrary(),...(p.role==="admin"?[loadGoogleRequests(),refreshAdminReportBadge().catch(()=>{})]:[refreshReportBadge()])])}catch(err){notify(err.message)}
+    if(changed||(!openedLesson&&readOpenLesson(p.id)))try{
+      await Promise.all([loadLibrary(),...(p.role==="admin"?[loadGoogleRequests(),refreshAdminReportBadge().catch(()=>{})]:[refreshReportBadge()])]);
+      if(num!==refreshNumber||profile?.id!==p.id||openedLesson)return;
+      const saved=readOpenLesson(p.id);
+      const lesson=saved&&library.find(l=>l.id===saved.lessonId&&l.path===saved.path&&(p.role==="admin"||l.visible));
+      if(lesson){if(p.role==="admin"){adminTab=adminLearnerRoutes.has(saved.tab)?saved.tab:"study";history.replaceState(adminHistoryState(adminTab),"")}else{studentTab=studentRoutes.has(saved.tab)?saved.tab:"study";history.replaceState(studentHistoryState(studentTab),"")}await openLesson(lesson,{attempt:combinedAttempts()[saved.attemptId]||null,restoring:true})}
+      else if(saved)rememberOpenLesson(p.id,null);
+    }catch(err){notify(err.message)}
   }
 }
 function bindForm(id,task){
@@ -137,15 +155,15 @@ async function logLessonAttempt(id,lessonId,attemptId){
 function captureAttempt(event){
  const s=wrongSession,d=event.data;
  if(!s||!canSaveStudyProgress()||profile.id!==s.userId||event.source!==$("lessonFrame").contentWindow||d?.nonce!==s.nonce||d.type!=="hoho-attempt-v1"||!validQuizState(d.state))return;
- if(d.reset||d.restoreFailed||!s.attempt){s.answered.clear();startLessonAttempt(s)}
+ if(d.reset||d.restoreFailed||!s.attempt){s.answered.clear();startLessonAttempt(s);rememberOpenLesson(s.userId,{lessonId:s.lessonId,path:s.path,attemptId:s.attempt.id,tab:activeStudyTab()})}
  const a=s.attempt;
  if(a.state&&JSON.stringify(a.state.order)!==JSON.stringify(d.state.order))return;
  s.attempt={...a,updatedAt:Math.max(Date.now(),a.updatedAt+1),state:d.state};
  persistAttempt(s.attempt);
 }
-async function openLesson(lesson,{attempt=null,fresh=false}={}){
+async function openLesson(lesson,{attempt=null,fresh=false,restoring=false}={}){
   if(!canSaveStudyProgress())return;
-  const id=profile.id;clearLesson();const request=lessonOpenNumber;notify("Đang mở bài ôn tập…");
+  const id=profile.id;clearLesson(!restoring);const request=lessonOpenNumber;notify("Đang mở bài ôn tập…");
   try{
     const {data,error}=await db.storage.from("study-lessons").download(lesson.path);
     if(error||!data)throw Error("Chưa tải được bài này hoặc bài đã bị ẩn.");
@@ -159,6 +177,7 @@ async function openLesson(lesson,{attempt=null,fresh=false}={}){
     const session={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id,path:lesson.path,answered:new Map(),attempt:resume};
     wrongSession=session;
     if(!resume)startLessonAttempt(session);
+    rememberOpenLesson(id,{lessonId:lesson.id,path:lesson.path,attemptId:session.attempt.id,tab:activeStudyTab()});
     $("lessonFrame").srcdoc=bridgeLesson(content,session.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path),{state:resume?.state||null});
     showLibrarySections();show("lessonView",true);notify("");
   }catch(err){if(request===lessonOpenNumber)notify(err.message)}
@@ -1003,12 +1022,12 @@ async function init(){
   if(!cfg.url||!cfg.key){notify("Trang đang chờ kết nối Supabase. Admin cần cấu hình dự án trước khi sử dụng.");return}
   try{
     const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-    db=createClient(cfg.url,cfg.key);
+    db=createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}});
   }catch{notify("Không kết nối được hệ thống tài khoản. Vui lòng thử lại.");return}
   bindForm("loginForm",async()=>{if(!adminMode)return;const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw Error("Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa.");await refresh()});
-  bindForm("passwordForm",async()=>{if($("newPassword").value!==$("confirmPassword").value)throw Error("Mật khẩu nhập lại không khớp.");try{await api({action:"change_password",current_password:$("oldPassword").value,password:$("newPassword").value});await db.auth.signOut();clearPrivate();show("login",true);notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")}finally{$("passwordForm").reset()}});
+  bindForm("passwordForm",async()=>{if($("newPassword").value!==$("confirmPassword").value)throw Error("Mật khẩu nhập lại không khớp.");try{await api({action:"change_password",current_password:$("oldPassword").value,password:$("newPassword").value});if(profile?.id)rememberOpenLesson(profile.id,null);await db.auth.signOut();clearPrivate();show("login",true);notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")}finally{$("passwordForm").reset()}});
   bindForm("resetForm",async()=>{if(!resetId)return;try{await api({action:"reset_password",id:resetId,password:$("resetPassword").value});resetId=null;show("resetForm",false);await loadAccounts();notify("Đã đặt lại mật khẩu tạm thời.")}finally{$("resetPassword").value=""}});
-  $("logout").onclick=async()=>{++refreshNumber;await flushStudySync();clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
+  $("logout").onclick=async()=>{++refreshNumber;await flushStudySync();if(profile?.id)rememberOpenLesson(profile.id,null);clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
   $("changeButton").onclick=()=>show("change",profile?.must_change||$("change").hidden);
   $("cancelReset").onclick=()=>{resetId=null;$("resetForm").reset();show("resetForm",false)};
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
@@ -1020,11 +1039,11 @@ async function init(){
  if($("adminModeSwitch"))$("adminModeSwitch").onclick=()=>navigateAdminTab("choose");
  document.querySelectorAll("[data-admin-tab]").forEach(b=>b.onclick=()=>navigateAdminTab(b.dataset.adminTab));
   $("back").onclick=()=>{clearLesson();if(profile&&!profile.must_change){showLibrarySections();if(activeStudyTab()==="history")loadHistory().catch(err=>notify(err.message));else loadLibrary().catch(err=>notify(err.message))}};
-  db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;clearPrivate();show("login",true)}});
+  db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){++refreshNumber;if(profile?.id)rememberOpenLesson(profile.id,null);clearPrivate();show("login",true)}});
   $("accessPeriod").onchange=loadAccessAnalytics;
-  await refresh();
+  await refresh().catch(()=>notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại."));
   document.addEventListener("visibilitychange",()=>{if(document.hidden)void flushStudySync();else{void flushStudySync();void refreshAdminReportBadge().catch(()=>{})}});
   window.addEventListener("pagehide",()=>{void flushStudySync()});
-  setInterval(()=>{if(!document.hidden&&profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile?.role==="student")refreshReportBadge().catch(()=>{});if(profile||pendingGoogle)refresh({quiet:true}).catch(()=>{clearPrivate();show("login",true);notify("Không thể xác minh phiên đăng nhập.")})},30000);
+  setInterval(()=>{if(document.hidden)return;if(profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile?.role==="student")void refreshReportBadge().catch(()=>{});if(profile||pendingGoogle||$("login").hidden)refresh({quiet:true}).catch(()=>notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại."))},60000);
 }
 init().catch(()=>notify("Không tải được hệ thống. Vui lòng thử lại."));
