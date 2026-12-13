@@ -17,3 +17,13 @@ body #reportsView .report-flat .report-edit{border:0;border-radius:0;background:
 #reportsView .report-flat .report-edit>summary::-webkit-details-marker{display:none}
 #reportsView .report-flat .report-edit>summary::before{content:"";width:15px;height:15px;margin-right:6px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23176b57' stroke-width='1.8'%3E%3Cpath d='m4 20 4-1 12-12-3-3L5 16Z'/%3E%3C/svg%3E")}
 #reportsView .report-flat .report-edit .row{flex-wrap:wrap;gap:8px}
+
+/* Keep the two collapsed actions together; expanded editors use the full width. */
+#reportsView .report-flat .report-edit-actions{display:flex;justify-content:flex-end;align-items:flex-start;flex-wrap:wrap;gap:4px 20px;min-width:0}
+#reportsView .report-flat .report-edit-actions>.report-edit{min-width:0;max-width:100%}
+#reportsView .report-flat .report-edit-actions>.report-edit[open]{flex-basis:100%}
+#reportsView .report-flat .report-edit-actions>.report-edit>summary{min-height:44px;gap:6px;white-space:nowrap;cursor:pointer}
+#reportsView .report-flat .report-edit-actions>.report-edit>summary::before{margin:0;flex:none}
+#reportsView .report-flat .report-edit-answer>summary{color:#596b64;font-weight:600}
+#reportsView .report-flat .report-edit-answer>summary::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23596b64' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.4-2.6M3 5v7h7M12 7v5l3 2'/%3E%3C/svg%3E")}
+#reportsView .report-flat .report-edit-actions summary:focus-visible{outline:2px solid #176b57;outline-offset:3px;border-radius:4px}
