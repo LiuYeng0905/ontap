@@ -550,7 +550,7 @@ function renderSavedReview(){
 let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);host.append(nav,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
 // Keep browser/Android Back in the student portal before leaving the site.
 const studentRoutes=new Set(["home","study","wrong","exam","history","goals","account","reports"]);
-function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab}}
+function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab,hohoFeedbackFromAccount:false}}
 function studentReady(){return profile?.role==="student"&&profile.active&&!profile.must_change}
 function renderStudentTab(tab){
  if(!studentReady()||!studentRoutes.has(tab))return;
@@ -566,6 +566,12 @@ function renderStudentTab(tab){
 function navigateStudentTab(tab){
  if(!studentReady()||!studentRoutes.has(tab)||tab===studentTab)return;
  const current=window.history.state?.hohoStudentTab;
+ if(studentTab==="account"&&tab==="reports"){
+  window.history.replaceState(studentHistoryState("account"),"");
+  window.history.pushState({...studentHistoryState("reports"),hohoFeedbackFromAccount:true},"");
+  renderStudentTab(tab);return;
+ }
+ if(studentTab==="reports"&&tab==="account"&&current==="reports"&&window.history.state?.hohoFeedbackFromAccount){window.history.back();return;}
  if(tab==="home"){
   if(current&&current!=="home"){window.history.back();return}
   window.history.replaceState(studentHistoryState("home"),"");renderStudentTab("home");return;
