@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
     if (callerError || !caller?.active) return reply({error:"Tài khoản chưa được cấp hoặc đã bị khóa."},403);
     const body = await req.json();
     if (body.action === "change_password") {
+      if (caller.role !== "admin") return reply({error:"Học viên quản lý mật khẩu tại Google."},403);
       if (!validPassword(body.password)) return reply({error:"Mật khẩu mới phải có 9–128 ký tự."},400);
       // Verify the current password to prevent a stolen session changing credentials.
       if (typeof body.current_password !== "string" || body.current_password === body.password) return reply({error:"Nhập mật khẩu hiện tại và mật khẩu mới khác nhau."},400);
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
       const {data,error} = await admin.from("study_accounts").select("id,email,full_name,student_code,role,active,must_change,created_at").order("created_at",{ascending:false});
       return error ? reply({error:"Không tải được danh sách."},500) : reply({accounts:data});
     }
-    if (!["set_active","reset_password","delete_student"].includes(body.action)) return reply({error:"Thao tác không hợp lệ."},400);
+    if (!["set_active","delete_student"].includes(body.action)) return reply({error:"Thao tác không hợp lệ."},400);
     if (typeof body.id !== "string") return reply({error:"Thiếu tài khoản."},400);
     const {data: target,error: targetError} = await admin.from("study_accounts").select("id,role,active,email").eq("id",body.id).single();
     if (targetError || !target || target.role !== "student") return reply({error:"Chỉ được quản lý tài khoản sinh viên."},403);
@@ -64,11 +65,7 @@ Deno.serve(async (req) => {
       const {error} = await admin.from("study_accounts").update({active:body.active}).eq("id",target.id);
       return error ? reply({error:"Không cập nhật được tài khoản."},500) : reply({ok:true});
     }
-    if (!validPassword(body.password)) return reply({error:"Mật khẩu tạm thời phải có 9–128 ký tự."},400);
-    const {error: guardError} = await admin.from("study_accounts").update({must_change:true}).eq("id",target.id);
-    if (guardError) return reply({error:"Không cập nhật được trạng thái."},500);
-    const {error} = await admin.auth.admin.updateUserById(target.id,{password:body.password});
-    return error ? reply({error:"Không đặt lại được mật khẩu; tài khoản đang yêu cầu đổi mật khẩu."},400) : reply({ok:true});
+    return reply({error:"Thao tác không hợp lệ."},400);
   } catch {
     return reply({error:"Yêu cầu không hợp lệ hoặc máy chủ gặp lỗi."},500);
   }

@@ -8,7 +8,7 @@ let noticeTimer;
 const notify = msg => {clearTimeout(noticeTimer);$("message").textContent=msg||"";if(msg==="Đã gửi góp ý cho Admin.")noticeTimer=setTimeout(()=>{if($("message").textContent===msg)$("message").textContent="";if($("wrongSaveStatus").textContent===msg){$("wrongSaveStatus").textContent="";show("wrongSaveStatus",false)}},3000);};
 let pendingGoogle=false,adminTab="choose",studentTab="home",expandedSubjects=new Set();
 let subjects=[], library=[], historyRows=[], libraryLoad=0;
-let db, profile, accounts=[], resetId=null, openedLesson=null, refreshNumber=0, lessonOpenNumber=0;
+let db, profile, accounts=[], openedLesson=null, refreshNumber=0, lessonOpenNumber=0;
 const cfg=window.STUDY_CONFIG||{};
 const adminMode=document.body.dataset.portal==="admin";
 // Studying is personal to the approved account; administration and learner analytics remain role-specific.
@@ -56,7 +56,7 @@ function checkpointOpenLesson(){
  const s=wrongSession;rememberOpenLesson(s.userId,{lessonId:s.lessonId,path:s.path,attemptId:s.attempt?.id,tab:activeStudyTab()});
 }
 const clearLesson=(forget=true)=>{if(forget&&profile?.id)rememberOpenLesson(profile.id,null);lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{cloudFresh=null;libraryFresh=null;resetGoals();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];resetId=null;$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","resetForm","libraryAdmin","history"].forEach(id=>show(id,false));["resetForm","passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{cloudFresh=null;libraryFresh=null;resetGoals();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","libraryAdmin","history"].forEach(id=>show(id,false));["passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -107,7 +107,7 @@ async function verifyAccount({quiet=false}={}){
   if(!p?.active){rememberOpenLesson(user.id,null);clearPrivate();show("login",true);notify(result.error?"Không kiểm tra được tài khoản. Vui lòng thử lại.":"Tài khoản chưa được cấp hoặc đã bị khóa.");await db.auth.signOut({scope:"local"});return}
   const changed=profile?.id!==p.id||profile?.must_change!==p.must_change||profile?.role!==p.role;
   if(changed)clearPrivate();
-  const previous=profile;profile=p;if(changed&&studentReady())window.history.replaceState(studentHistoryState("home"),"");if(changed&&adminReady())window.history.replaceState(adminHistoryState("choose"),"");pendingGoogle=false;show("googlePending",false);show("changeButton",p.must_change||!user.identities?.length||user.identities.some(i=>i.provider==="email"));
+  const previous=profile;profile=p;if(changed&&studentReady())window.history.replaceState(studentHistoryState("home"),"");if(changed&&adminReady())window.history.replaceState(adminHistoryState("choose"),"");pendingGoogle=false;show("googlePending",false);show("changeButton",p.role==="admin");
   show("login",false);if(changed||!quiet)show("account",true);
   $("memberName").textContent=p.full_name;$("role").textContent=p.role==="admin"?"Quản trị viên":("Sinh viên • "+(p.student_code||""));
   $("changeHint").textContent=p.must_change?"Bạn cần đổi mật khẩu tạm thời trước khi vào bài ôn tập.":"Mật khẩu mới tối thiểu 9 ký tự.";
@@ -144,10 +144,9 @@ function renderAccounts(){
       const actions=document.createElement("div");actions.className="row";
       const lock=document.createElement("button");lock.type="button";lock.className="secondary";lock.textContent=a.active?"Khóa":"Mở khóa";
       lock.onclick=async()=>{if(!confirm((a.active?"Khóa":"Mở khóa")+" tài khoản "+a.full_name+"?"))return;lock.disabled=true;try{await api({action:"set_active",id:a.id,active:!a.active});await loadAccounts();notify("Đã cập nhật trạng thái.")}catch(err){notify(err.message)}finally{lock.disabled=false}};
-      const reset=document.createElement("button");reset.type="button";reset.className="secondary";reset.textContent="Đặt lại mật khẩu";reset.onclick=()=>{resetId=a.id;$("resetName").textContent="Đặt lại mật khẩu: "+a.full_name;$("resetForm").reset();show("resetForm",true);$("resetPassword").focus()};
       const remove=document.createElement("button");remove.type="button";remove.style.background="#a62c36";remove.textContent="Xóa tài khoản";
-      remove.onclick=async()=>{if(!confirm("Xóa vĩnh viễn tài khoản "+a.full_name+" ("+a.email+") và lịch sử ôn tập? Mã sinh viên sẽ được giải phóng. Không thể hoàn tác."))return;const entered=prompt("Nhập chính xác email của học viên để xác nhận xóa:", "");if(entered===null)return;if(entered.trim().toLowerCase()!==a.email.toLowerCase()){notify("Email xác nhận không khớp. Chưa xóa tài khoản.");return}remove.disabled=true;try{await api({action:"delete_student",id:a.id,confirm_email:entered.trim()});if(resetId===a.id){resetId=null;$("resetForm").reset();show("resetForm",false)}await loadAccounts();notify("Đã xóa tài khoản học viên.")}catch(err){notify(err.message)}finally{remove.disabled=false}};
-      actions.append(lock,reset,remove);row.append(actions);
+      remove.onclick=async()=>{if(!confirm("Xóa vĩnh viễn tài khoản "+a.full_name+" ("+a.email+") và lịch sử ôn tập? Mã sinh viên sẽ được giải phóng. Không thể hoàn tác."))return;const entered=prompt("Nhập chính xác email của học viên để xác nhận xóa:", "");if(entered===null)return;if(entered.trim().toLowerCase()!==a.email.toLowerCase()){notify("Email xác nhận không khớp. Chưa xóa tài khoản.");return}remove.disabled=true;try{await api({action:"delete_student",id:a.id,confirm_email:entered.trim()});await loadAccounts();notify("Đã xóa tài khoản học viên.")}catch(err){notify(err.message)}finally{remove.disabled=false}};
+      actions.append(lock,remove);row.append(actions);
     }
     list.append(row);
   }
@@ -1055,10 +1054,8 @@ async function init(){
   }catch{notify("Không kết nối được hệ thống tài khoản. Vui lòng thử lại.");return}
   bindForm("loginForm",async()=>{if(!adminMode)return;const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw Error("Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa.");await refresh()});
   bindForm("passwordForm",async()=>{if($("newPassword").value!==$("confirmPassword").value)throw Error("Mật khẩu nhập lại không khớp.");try{await api({action:"change_password",current_password:$("oldPassword").value,password:$("newPassword").value});if(profile?.id)rememberOpenLesson(profile.id,null);await db.auth.signOut();clearPrivate();show("login",true);notify("Đã đổi mật khẩu. Vui lòng đăng nhập lại.")}finally{$("passwordForm").reset()}});
-  bindForm("resetForm",async()=>{if(!resetId)return;try{await api({action:"reset_password",id:resetId,password:$("resetPassword").value});resetId=null;show("resetForm",false);await loadAccounts();notify("Đã đặt lại mật khẩu tạm thời.")}finally{$("resetPassword").value=""}});
   $("logout").onclick=async()=>{++refreshNumber;await flushStudySync();if(profile?.id)rememberOpenLesson(profile.id,null);clearPrivate();show("login",true);const {error}=await db.auth.signOut({scope:"local"});notify(error?"Không thể kết thúc phiên trên máy chủ. Hãy thử lại.":"Đã đăng xuất.")};
   $("changeButton").onclick=()=>show("change",profile?.must_change||$("change").hidden);
-  $("cancelReset").onclick=()=>{resetId=null;$("resetForm").reset();show("resetForm",false)};
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
   $("searchAccounts").oninput=renderAccounts;
   bindLibrary();bindGoogle();bindWrong();bindReports();

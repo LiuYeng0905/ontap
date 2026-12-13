@@ -78,7 +78,7 @@ for(const role of ['student','admin']){
 assert.equal(views,2);assert.equal(clears,2);
 for (const file of ['on-tap.html','admin.html']){
  const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
- for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=18','accounts.js?v=performance-44'])assert(html.includes(token),file+' missing '+token);
+ for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=18','accounts.js?v=google-only-45'])assert(html.includes(token),file+' missing '+token);
 }
 console.log('PASS: workbook formulas, blank/zero handling, actual vs forecast, exam weighting, goal calculations, per-semester merging, admin/student private account saving, cloud restore, sign-out cleanup, portal integration');
 
