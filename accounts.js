@@ -425,7 +425,7 @@ function refreshReportProposal(){const select=$("reportProposal"),choices=propos
 function openReport(lessonId,question,choices=null,correctIndex=null){
  if(!profile?.active||profile.must_change||!library.some(l=>l.id===lessonId)||typeof question!=="string")return;
  const q=question.trim().slice(0,5000);if(!q)return;
- closeReport();const valid=Array.isArray(choices)&&Number.isInteger(correctIndex)&&correctIndex>=0&&correctIndex<choices.length;reportContext={userId:profile.id,lessonId,question:q,choices:valid?choices.slice():null,correctIndex:valid?correctIndex:null};const reason=$("reportReason").querySelector('option[value="answer"]');reason.disabled=!valid;if(reason.disabled&&$("reportReason").value==="answer")$("reportReason").value="other";$("reportQuestion").textContent=q;refreshReportProposal();$("reportDialog").showModal();
+ closeReport();const valid=Array.isArray(choices)&&Number.isInteger(correctIndex)&&correctIndex>=0&&correctIndex<choices.length;reportContext={userId:profile.id,lessonId,question:q,choices:valid?choices.slice():null,correctIndex:valid?correctIndex:null};const reason=$("reportReason").querySelector('option[value="answer"]');reason.disabled=!valid;if(reason.disabled&&$("reportReason").value==="answer")$("reportReason").value="other";$("reportQuestion").textContent=q;const lesson=library.find(l=>l.id===lessonId),subject=subjects.find(x=>x.id===lesson?.subject_id);if($("reportLessonName"))$("reportLessonName").textContent=[subject?.title,lesson?.title].filter(Boolean).join(" · ");refreshReportProposal();$("reportDialog").showModal();
 }
 function captureReport(event){
  const d=event.data,s=wrongSession;
@@ -522,7 +522,7 @@ function bindReports(){
  const wrap=el("div");wrap.id="reportProposalWrap";wrap.hidden=true;const label=el("label","Đáp án bạn cho là đúng");label.htmlFor="reportProposal";const select=el("select");select.id="reportProposal";wrap.append(label,select);$("reportReason").after(wrap);$("reportReason").addEventListener("change",refreshReportProposal);
  window.addEventListener("message",captureReport);
  $("reportLesson").onclick=()=>{const l=library.find(x=>x.path===openedLesson);if(l)openReport(l.id,"Lỗi chung của bài: "+l.title)};
- $("reportWrong").onclick=()=>{const r=reviewItems[reviewIndex];if(r&&!$("reportWrong").disabled&&!$("wrongNext").hidden)openReport(r.lesson_id,r.question+"\n"+r.choices.map((c,i)=>String.fromCharCode(65+i)+". "+c).join("\n"),r.choices,r.correct_index)};
+ $("reportWrong").onclick=()=>{const r=reviewItems[reviewIndex];if(r&&!$("reportWrong").disabled&&!$("wrongNext").hidden)reportReviewQuestion(r)};
  $("reportCancel").onclick=closeReport;$("reportDialog").addEventListener("close",()=>{if(!$("reportDialog").open)reportContext=null});
  $("reportReload").onclick=()=>loadReports().catch(e=>notify(e.message));$("reportFilter").onchange=renderReports;
  $("reportForm").onsubmit=async e=>{
@@ -532,7 +532,21 @@ function bindReports(){
  };
 }
 
-function renderSavedReview(){const saved=$("savedReview"),ls=library.filter(l=>l.visible||profile?.role==="admin");const drawSaved=()=>{saved.replaceChildren();const rows=Object.entries(combinedStudy().bookmarks).filter(([k,v])=>v.done&&ls.some(l=>l.id===v.lesson_id));saved.append(el("h2","Câu hỏi đã lưu ("+rows.length+")"));if(!rows.length)saved.append(el("p","Chưa lưu câu hỏi nào.","muted"));for(const [k,v] of rows){const item=el("article",undefined,"saved-card"),head=el("div",undefined,"saved-head"),remove=el("button","★","saved-remove");remove.type="button";remove.title="Bỏ lưu";remove.setAttribute("aria-label","Bỏ lưu câu hỏi");remove.onclick=()=>{toggleStudyBookmark(v);drawSaved()};head.append(el("small",ls.find(l=>l.id===v.lesson_id)?.title||""),remove);item.append(head,el("strong",v.question));const choices=el("div",undefined,"saved-choices");v.choices.forEach((c,i)=>{const btn=el("button",String.fromCharCode(65+i)+". "+c,"saved-choice");btn.type="button";btn.onclick=()=>{choices.querySelectorAll("button").forEach((b,j)=>{b.classList.toggle("correct",j===v.correct_index);b.classList.toggle("incorrect",j===i&&i!==v.correct_index)})};choices.append(btn)});item.append(choices);saved.append(item)}};drawSaved()}
+function reportReviewQuestion(q){const lesson=library.find(l=>l.id===q.lesson_id);if(!lesson||(!lesson.visible&&profile?.role!=="admin"))return;openReport(lesson.id,q.question+"\n"+q.choices.map((c,i)=>String.fromCharCode(65+i)+". "+c).join("\n"),q.choices,correctedIndex(q))}
+function renderSavedReview(){
+ const saved=$("savedReview"),ls=library.filter(l=>l.visible||profile?.role==="admin");
+ const drawSaved=()=>{
+  saved.replaceChildren();const rows=Object.values(combinedStudy().bookmarks).filter(v=>v.done&&ls.some(l=>l.id===v.lesson_id));
+  saved.append(el("h2","Câu hỏi đã lưu ("+rows.length+")"));if(!rows.length)saved.append(el("p","Chưa lưu câu hỏi nào.","muted"));
+  for(const v of rows){
+   const lesson=ls.find(l=>l.id===v.lesson_id),item=el("article",undefined,"saved-card"),head=el("div",undefined,"saved-head"),actions=el("div",undefined,"saved-actions"),remove=el("button","★ Đã lưu","saved-remove"),report=el("button","⚑ Báo lỗi","saved-report");
+   remove.type=report.type="button";remove.title="Bỏ lưu";remove.setAttribute("aria-label","Bỏ lưu câu hỏi");remove.onclick=()=>{try{toggleStudyBookmark(v);drawSaved()}catch{notify("Chưa bỏ lưu được câu hỏi.")}};
+   report.disabled=true;report.title="Chọn đáp án trước khi báo lỗi";report.onclick=()=>{if(!report.disabled)reportReviewQuestion(v)};
+   actions.append(remove,report);head.append(el("small",lesson.title),actions);item.append(head,el("strong",v.question,"saved-question"));
+   const choices=el("div",undefined,"saved-choices");v.choices.forEach((c,i)=>{const btn=el("button",undefined,"saved-choice");btn.type="button";btn.append(el("span",String.fromCharCode(65+i)+".","wrong-choice-letter"),el("span",c,"wrong-choice-text"));btn.onclick=()=>{choices.querySelectorAll("button").forEach((b,j)=>{b.classList.toggle("correct",j===v.correct_index);b.classList.toggle("incorrect",j===i&&i!==v.correct_index)});report.disabled=false};choices.append(btn)});item.append(choices);saved.append(item)
+  }
+ };drawSaved()
+}
 let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);host.append(nav,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
 // Keep browser/Android Back in the student portal before leaving the site.
 const studentRoutes=new Set(["home","study","wrong","exam","history","goals","account","reports"]);
