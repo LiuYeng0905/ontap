@@ -68,23 +68,23 @@ main :is(button#wrongExit,button.study-back),main #lessonView button#back {
   padding-block: 2px;
 }
 
-/* Center sign-in between the existing header and safe-area footer. */
+/* Keep login visually grouped with the page header. */
 body > main:has(> #login:not([hidden])) > #login {
   width: min(100%, 470px);
-  margin: auto auto !important;
-  padding: 18px 16px;
+  margin: 16px auto 0 !important;
+  padding: 16px;
 }
 body > main:has(> #login:not([hidden])) > #login > h2 {
-  margin: 0 0 12px;
-  text-align: center;
+  margin: 0 0 10px;
+  text-align: left;
 }
 body > main:has(> #login:not([hidden])) #studentCredentials > .muted {
-  text-align: center;
+  text-align: left;
   margin: 10px 0 0;
 }
 body > main:has(> #login:not([hidden])) > footer {
-  margin-top: 0 !important;
-  padding-top: 12px !important;
+  margin-top: auto !important;
+  padding-top: 16px !important;
 }
 /* A dense goal overview need not reserve an extra blank block before its signature.
    Long content stays scrollable; the footer is never fixed or clipped. */
