@@ -567,8 +567,8 @@ function navigateStudentTab(tab){
  if(!studentReady()||!studentRoutes.has(tab)||tab===studentTab)return;
  const current=window.history.state?.hohoStudentTab;
  if(studentTab==="account"&&tab==="reports"){
-  window.history.replaceState(studentHistoryState("account"),"");
-  window.history.pushState({...studentHistoryState("reports"),hohoFeedbackFromAccount:true},"");
+  window.history.replaceState(studentHistoryState("account"),"",location.pathname+location.search+"#tai-khoan");
+  window.history.pushState({...studentHistoryState("reports"),hohoFeedbackFromAccount:true},"",location.pathname+location.search+"#gop-y");
   renderStudentTab(tab);return;
  }
  if(studentTab==="reports"&&tab==="account"&&current==="reports"&&window.history.state?.hohoFeedbackFromAccount){window.history.back();return;}
@@ -578,13 +578,18 @@ function navigateStudentTab(tab){
  }
  if(studentTab==="home"){
   window.history.replaceState(studentHistoryState("home"),"");
-  window.history.pushState(studentHistoryState(tab),"");
- }else window.history.replaceState(studentHistoryState(tab),"");
+  window.history.pushState(studentHistoryState(tab),"",location.pathname+location.search+(tab==="account"?"#tai-khoan":""));
+ }else window.history.replaceState(studentHistoryState(tab),"",location.pathname+location.search+(tab==="account"?"#tai-khoan":""));
  renderStudentTab(tab);
 }
 window.addEventListener("popstate",event=>{
  if(!studentReady())return;
  const tab=event.state?.hohoStudentTab;
+ // Android may skip an intermediate same-document history entry.
+ if(studentTab==="reports"&&tab!=="account"&&tab!=="reports"){
+  window.history.pushState(studentHistoryState("account"),"",location.pathname+location.search+"#tai-khoan");
+  renderStudentTab("account");return;
+ }
  renderStudentTab(studentRoutes.has(tab)?tab:"home");
 });
 
