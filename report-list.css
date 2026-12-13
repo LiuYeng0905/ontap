@@ -1,0 +1,19 @@
+/* Shared report list: one reading layout, role-specific actions. */
+body #reportsView #reportList .report-item.report-flat{display:grid;gap:10px;padding:16px 0;margin:0;background:transparent;border:0;border-bottom:1px solid #dce6e0;border-radius:0;box-shadow:none}
+body #reportsView #reportList .report-item.report-flat:last-child{border-bottom:0}
+body #reportsView #reportList .report-item.report-flat[hidden]{display:none!important}
+#reportsView .report-flat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#reportsView .report-flat-head>b{min-width:0;line-height:1.4;font-size:16px;color:#203d34}
+#reportsView .report-flat-head .report-badge{flex:none;width:auto;white-space:nowrap;border-radius:99px;font-size:12px;font-weight:600;line-height:1.4;padding:4px 8px}
+#reportsView .report-flat-meta{display:flex;flex-wrap:wrap;gap:3px 10px;color:#64786f;font-size:12px;line-height:1.4}
+body #reportsView .report-flat .report-question-box{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:7px}
+#reportsView .report-flat .report-option>b{font-weight:650}
+#reportsView .report-flat .report-reason{font-size:14px;color:#855a18}
+#reportsView .report-flat .report-proposal{font-size:16px;color:#245b43}
+#reportsView .report-flat-response{display:grid;gap:4px;border-top:1px solid #e4eae6;padding-top:10px;color:#245b43;white-space:pre-wrap}
+#reportsView .report-flat-response small{font-size:12px;color:#64786f;font-weight:600}
+body #reportsView .report-flat .report-edit{border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;margin:0!important}
+#reportsView .report-flat .report-edit>summary{display:flex;justify-content:flex-end;align-items:center;min-height:34px;list-style:none;color:#176b57;font-size:14px;font-weight:650}
+#reportsView .report-flat .report-edit>summary::-webkit-details-marker{display:none}
+#reportsView .report-flat .report-edit>summary::before{content:"";width:15px;height:15px;margin-right:6px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23176b57' stroke-width='1.8'%3E%3Cpath d='m4 20 4-1 12-12-3-3L5 16Z'/%3E%3C/svg%3E")}
+#reportsView .report-flat .report-edit .row{flex-wrap:wrap;gap:8px}
