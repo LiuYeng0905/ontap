@@ -329,7 +329,7 @@ async function loadWrong(){
  }
  if(profile?.id!==id||n!==wrongLoad)return;
  await loadCorrections();if(profile?.id!==id||n!==wrongLoad)return;wrongRows=rows.filter(r=>library.some(l=>l.id===r.lesson_id)).map(r=>({...r,correct_index:correctedIndex(r)}));
- $("wrongHint").textContent=rows.length>=5000?"Hiển thị tối đa 5.000 câu đã lưu gần nhất.":"Các bài trắc nghiệm tương thích được tự động ghi nhận; thẻ ghi nhớ không chấm điểm.";
+ $("wrongHint").hidden=rows.length<5000;$("wrongHint").textContent=rows.length>=5000?"Hiển thị tối đa 5.000 câu đã lưu gần nhất.":"";
  const filter=$("wrongFilter"),selected=filter.value;filter.replaceChildren(new Option("Tất cả môn học",""));for(const s of subjects)filter.append(new Option(s.title,s.id));filter.value=selected;if(filter.selectedIndex<0)filter.value="";
  renderWrongGroups();
 }
@@ -344,7 +344,7 @@ function renderWrongGroups(){
   if(selected&&selected!==s.id)continue;
   for(const l of library.filter(l=>l.subject_id===s.id)){
    const records=remaining.filter(r=>r.lesson_id===l.id);if(!records.length)continue;
-   const row=el("div",undefined,"wrong-group");row.append(el("b",s.title+" • "+l.title),el("p",records.length+" câu cần ôn lại","muted"));const b=el("button","Ôn lại câu sai");b.onclick=()=>startWrong(records);row.append(b);list.append(row);
+   const row=el("div",undefined,"wrong-group review-list-row");const info=el("div",undefined,"review-list-info"),count=el("p",undefined,"review-list-count");count.append(el("b",String(records.length))," câu cần ôn lại");info.append(el("b",s.title+" • "+l.title),count);row.append(info);const b=el("button","Ôn ngay","review-list-action");b.onclick=()=>startWrong(records);row.append(b);list.append(row);
   }
  }
 }
@@ -541,10 +541,19 @@ function bindReports(){
 function reportReviewQuestion(q){const lesson=library.find(l=>l.id===q.lesson_id);if(!lesson||(!lesson.visible&&profile?.role!=="admin"))return;openReport(lesson.id,q.question+"\n"+q.choices.map((c,i)=>String.fromCharCode(65+i)+". "+c).join("\n"),q.choices,correctedIndex(q))}
 function renderSavedReview(){
  const saved=$("savedReview"),ls=library.filter(l=>l.visible||profile?.role==="admin");
+ let selectedLesson=null,selectedSubject="";
  const drawSaved=()=>{
   saved.replaceChildren();const rows=Object.values(combinedStudy().bookmarks).filter(v=>v.done&&ls.some(l=>l.id===v.lesson_id));
-  saved.append(el("h2","Câu hỏi đã lưu ("+rows.length+")"));if(!rows.length)saved.append(el("p","Chưa lưu câu hỏi nào.","muted"));
-  for(const v of rows){
+  if(!rows.length){saved.append(el("p","Chưa lưu câu hỏi nào.","muted"));return}
+  if(!selectedLesson){
+   const stats=el("div",undefined,"review-saved-total");stats.append(el("b",String(rows.length)),el("small","Câu đã lưu"));saved.append(stats);
+   const filter=el("select");filter.id="savedSubjectFilter";filter.append(new Option("Tất cả môn học",""));for(const subject of subjects)filter.append(new Option(subject.title,subject.id));filter.value=selectedSubject;filter.onchange=()=>{selectedSubject=filter.value;drawSaved()};const label=el("label","Môn học");label.htmlFor=filter.id;saved.append(label,filter);
+   const filtered=ls.filter(l=>(!selectedSubject||l.subject_id===selectedSubject)&&rows.some(v=>v.lesson_id===l.id));if(!filtered.length)saved.append(el("p","Chưa có câu đã lưu trong mục này.","muted"));
+   for(const lesson of filtered){const subject=subjects.find(s=>s.id===lesson.subject_id),row=el("div",undefined,"review-list-row"),info=el("div",undefined,"review-list-info"),count=el("p",undefined,"review-list-count saved-list-count");count.append(el("b",String(rows.filter(v=>v.lesson_id===lesson.id).length))," câu đã lưu");info.append(el("b",[subject?.title,lesson.title].filter(Boolean).join(" • ")),count);const open=el("button","Ôn ngay","review-list-action");open.onclick=()=>{selectedLesson=lesson.id;drawSaved()};row.append(info,open);saved.append(row)}return;
+  }
+  const back=el("button","← Danh sách bài","review-list-back");back.onclick=()=>{selectedLesson=null;drawSaved()};saved.append(back);
+  const activeRows=rows.filter(v=>v.lesson_id===selectedLesson);if(!activeRows.length)saved.append(el("p","Không còn câu đã lưu trong bài này.","muted"));
+  for(const v of activeRows){
    const lesson=ls.find(l=>l.id===v.lesson_id),item=el("article",undefined,"saved-card"),head=el("div",undefined,"saved-head"),actions=el("div",undefined,"saved-actions"),remove=el("button","★ Đã lưu","saved-remove"),report=el("button","⚑ Báo lỗi","saved-report");
    remove.type=report.type="button";remove.title="Bỏ lưu";remove.setAttribute("aria-label","Bỏ lưu câu hỏi");remove.onclick=()=>{try{toggleStudyBookmark(v);drawSaved()}catch{notify("Chưa bỏ lưu được câu hỏi.")}};
    report.disabled=true;report.title="Chọn đáp án trước khi báo lỗi";report.onclick=()=>{if(!report.disabled)reportReviewQuestion(v)};
