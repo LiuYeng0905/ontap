@@ -34,7 +34,7 @@ const db={
 const context=vm.createContext({
  validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory,
  crypto:{randomUUID},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
- db,profile:null,adminTab:'study',studentTab:'study',historyRows:[],library:[lesson],lessonOpenNumber:0,openedLesson:null,wrongSession:null,answerFixes:[],
+ rememberOpenLesson(){},db,profile:null,adminTab:'study',studentTab:'study',historyRows:[],library:[lesson],lessonOpenNumber:0,openedLesson:null,wrongSession:null,answerFixes:[],
  $,el,notify(){},show(){},showLibrarySections(){},loadCorrections:async()=>{},
  bridgeLesson:(_content,_nonce,_fixes,config)=>config,
  clearLesson(){context.lessonOpenNumber++;context.wrongSession=null},
@@ -88,9 +88,18 @@ for(const role of ['admin','student']){
  // Simulate a different device: account progress remains retrievable via cloud.
  storage.delete('hoho-exam:'+role);storage.delete('hoho-study-device');
  await run('loadStudyCloud()');assert.equal(run('attemptCounts(combinedAttempts()["'+id+'"]).answered'),2);
+ // The same verified user/device reuses a recent cloud read, but invalidating
+ // the freshness window requests current server data again.
+ const before=queries.filter(q=>q.table==='study_student_progress'&&q.id===role).length;
+ await run('loadStudyCloud()');
+ assert.equal(queries.filter(q=>q.table==='study_student_progress'&&q.id===role).length,before);
+ run('cloudFresh.at-=READ_FRESH_MS');
+ await run('loadStudyCloud()');
+ assert.equal(queries.filter(q=>q.table==='study_student_progress'&&q.id===role).length,before+1);
+
 }
 context.profile={id:'admin',role:'admin',active:true,must_change:true};assert.equal(run('canSaveStudyProgress()'),false);
-assert.match(source,/if\(adminTab==="history"\)loadHistory\(\)/);
+assert.match(source,/if\(tab==="history"\)loadHistory\(\)/);
 assert.match(source,/if\(isStudent\)void recordStudent\(\)/);
 assert.match(fs.readFileSync(new URL('../admin.html',import.meta.url),'utf8'),/id="history-attempt-style"/);
 console.log('PASS: admin and student private progress, history loading, resume, completion, reset, cloud sync, account isolation, blocked accounts and student-only analytics');

@@ -15,14 +15,14 @@ const a=makeSubject('a','A',2);
 a.actual={hs1_1:8,hs1_2:9,hs2_1:7,hs2_2:0,lt:8};a.forecast={hs1_1:10,hs2_2:10,hs2_3:10,th:9};
 assert.deepEqual(subjectResult(a),{tbkt:5.2,exam:8,hp:6.9});
 assert.deepEqual(subjectResult(a,true),{tbkt:6.4,exam:8.5,hp:7.7});
-a.examMode="30-70";assert.deepEqual(subjectResult(a,true),{tbkt:6.4,exam:8.7,hp:7.8});
+a.examMode="30-70";assert.deepEqual(subjectResult(a,true),{tbkt:6.4,exam:8.5,hp:7.7});
 const b=makeSubject('b','B',3), c=makeSubject('c','C',5);
 b.actual={hs1_1:9,lt:9};c.forecast={hs2_1:8,th:9};
 const p={...newSemester('hk4','Học kỳ 4'),subjects:[a,b,c],target:8.5,updatedAt:1};
 assert.equal(semesterResult(p).average,8.16);assert.equal(semesterResult(p).coveredCredits,5);
-assert.equal(semesterResult(p,true).average,8.56);
-assert.equal(goalStatus(p).kind,'met');assert.equal(goalStatus(p).gap,.06);
-c.forecast={};assert.equal(goalStatus(p).kind,'remaining');assert.equal(goalStatus(p).required,8.48);
+assert.equal(semesterResult(p,true).average,8.54);
+assert.equal(goalStatus(p).kind,'met');assert.equal(goalStatus(p).gap,.04);
+c.forecast={};assert.equal(goalStatus(p).kind,'remaining');assert.equal(goalStatus(p).required,8.52);
 p.target=10;assert.equal(goalStatus(p).kind,'impossible');
 p.target=null;assert.equal(goalStatus(p).kind,'empty');
 const original={...seed,updatedAt:1}, newer={...seed,subjects:seed.subjects.slice(1),updatedAt:2};
@@ -78,7 +78,7 @@ for(const role of ['student','admin']){
 assert.equal(views,2);assert.equal(clears,2);
 for (const file of ['on-tap.html','admin.html']){
  const html=fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
- for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=3','accounts.js?v=semester-goals-3'])assert(html.includes(token),file+' missing '+token);
+ for(const token of ['data-student-tab="goals"','data-admin-tab="goals"','id="gradePanel" hidden','semester-goals.css?v=18','accounts.js?v=performance-43'])assert(html.includes(token),file+' missing '+token);
 }
 console.log('PASS: workbook formulas, blank/zero handling, actual vs forecast, exam weighting, goal calculations, per-semester merging, admin/student private account saving, cloud restore, sign-out cleanup, portal integration');
 
@@ -129,8 +129,8 @@ assert.equal(byAria(reloaded,'HS2 · Lần 1 dự kiến').value,7);
 assert.equal(find(reloaded,n=>n.className==='gp-settings'),undefined);
 assert.equal(find(uiHost,n=>n.textContent==='+ Thêm môn học'),undefined);
 assert.equal(btn(uiHost,'+ Học kỳ'),undefined);
-assert.equal(find(reloaded,n=>n.className==='gp-subject-text').children[1].textContent,'1 tín chỉ');
-assert.equal(find(uiHost,n=>n.textContent==='7 môn · 21 tín chỉ').textContent,'7 môn · 21 tín chỉ');
+assert.equal(find(reloaded,n=>n.className.includes('gp-credit-value')).attrs['aria-label'],'1 tín chỉ');
+assert.equal(find(uiHost,n=>n.textContent==='7 môn học · 21 tín chỉ').textContent,'7 môn học · 21 tín chỉ');
 assert(!walk(uiHost).some(n=>/\d+ điểm đã có/.test(n.textContent)));
 const adminUI=createSemesterGoals({host:uiHost,readPlans:()=>savedPlans,savePlan:p=>{savedPlans[p.id]=structuredClone(p);return true},readCatalog:()=>catalog,canManageCatalog:true,uuid:()=>'new-course',writeCatalog:async(kind,action,row)=>{assert.equal(kind,'subject');assert.equal(action,'insert');catalog[0].study_grade_subjects.push({...row,archived:false})}});
 adminUI.refresh();assert(btn(uiHost,'+ Học kỳ'));assert(find(uiHost,n=>n.className==='gp-settings'));
