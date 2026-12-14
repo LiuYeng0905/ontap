@@ -49,6 +49,21 @@ export function goalStatus(plan){
  const gap=round(result.average-target,2);
  return {kind:gap>=0?"met":"below",gap,result};
 }
+// Read-only simulation of missing course totals; never touches actual/forecast.
+export function simulateRemaining(plan,anchorId=null,anchorScore=null){
+ const g=goalStatus(plan),r=g.result,target=numberOrNull(plan.target);
+ const missing=plan.subjects.filter(s=>Number.isFinite(s.credits)&&s.credits>0&&subjectResult(s,true).hp===null);
+ const anchor=validScore(anchorScore)?missing.find(s=>s.id===anchorId):null;
+ const fixed=anchor?round(anchorScore):null;
+ const left=missing.reduce((n,s)=>n+(s===anchor?0:s.credits),0);
+ const budget=target===null?0:target*r.totalCredits-r.weighted-(anchor?fixed*anchor.credits:0);
+ const need=left?Math.max(0,budget/left):0;
+ const suggested=Math.min(10,Math.ceil((need-1e-9)*10)/10);
+ const rows=missing.map(s=>({id:s.id,name:s.name,credits:s.credits,score:s===anchor?fixed:Math.max(0,suggested)}));
+ const weighted=r.weighted+rows.reduce((n,s)=>n+s.credits*s.score,0);
+ const average=r.totalCredits?weighted/r.totalCredits:null;
+ return {rows,average,met:target!==null&&average!==null&&round(average,2)+1e-9>=target,target};
+}
 const validId=id=>typeof id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(id);
 function validPlan(id,p){
  if(!validId(id)||!p||p.id!==id||typeof p.title!=="string"||p.title.length>80||!Number.isFinite(p.updatedAt)||p.updatedAt<0||!Array.isArray(p.subjects)||p.subjects.length>60||!(p.target===null||validScore(p.target)))return false;
@@ -105,6 +120,44 @@ function inputScore(e,onValue,refresh,decimals=null){
  e.onblur=()=>{if(decimals!==null||e.getAttribute("aria-invalid")==="true"){e.value=last;e.removeAttribute("aria-invalid")}};
 }
 function labeledText(label,el){const wrap=node("label","gp-field");wrap.append(node("span","",label),el);return wrap}
+function showRemainingDialog(plan,trigger,host){
+ const dialog=node("dialog","gp-simulation");
+ const title=node("h2","","Điểm cần đạt từng môn"),heading=node("div","gp-simulation-heading");
+ title.id="gp-simulation-title";dialog.setAttribute("aria-labelledby",title.id);
+ const close=button("Đóng","gp-quiet");close.onclick=()=>dialog.close();heading.append(title,close);
+ const list=node("div","gp-simulation-list"),summary=node("div","gp-simulation-total");
+ const avg=node("strong"),status=node("p","gp-simulation-status");status.setAttribute("aria-live","polite");
+ const top=node("div","gp-simulation-result");top.append(node("span","","TB cuối kỳ tính thử"),avg);summary.append(top,status);
+ const reset=button("Đặt lại","gp-quiet gp-simulation-reset");
+ const fields=new Map();
+ function refresh(result,except=null){
+  for(const row of result.rows){const e=fields.get(row.id);if(e&&row.id!==except){e.value=row.score.toFixed(1);e.removeAttribute("aria-invalid")}}
+  avg.textContent=format(result.average,2);
+  status.textContent=result.met?"Đạt mục tiêu học kỳ":"Chưa đạt mục tiêu với mức điểm này.";
+  summary.classList.toggle("gp-simulation-missed",!result.met);
+ }
+ const original=simulateRemaining(plan);
+ for(const row of original.rows){
+  const item=node("div","gp-simulation-row"),label=node("div","gp-simulation-label");
+  label.append(node("strong","",row.name),node("small","gp-muted",row.credits+" tín chỉ"));
+  const e=input(row.score.toFixed(1),"Điểm mục tiêu môn "+row.name);fields.set(row.id,e);
+  let latest=row.score;
+  e.oninput=()=>{
+   const n=parseScore(e.value),valid=n!==undefined&&n!==null&&Math.abs(n*10-Math.round(n*10))<1e-8;
+   e.setAttribute("aria-invalid",String(!valid));if(!valid)return;
+   latest=n;refresh(simulateRemaining(plan,row.id,n),row.id);
+  };
+  e.onfocus=()=>{const n=parseScore(e.value);if(validScore(n))latest=n};
+  e.onblur=()=>{const n=parseScore(e.value);if(e.getAttribute("aria-invalid")==="true"||!validScore(n))e.value=latest.toFixed(1);else e.value=n.toFixed(1);e.removeAttribute("aria-invalid")};
+  item.append(label,e);list.append(item);
+ }
+ reset.onclick=()=>refresh(original);
+ const note=node("small","gp-muted","Chỉ tính thử điểm tổng kết môn, không thay đổi điểm đã nhập.");
+ dialog.append(heading,list,summary,note,reset);host.append(dialog);
+ dialog.addEventListener("close",()=>{dialog.remove();if(trigger.isConnected)trigger.focus()},{once:true});
+ dialog.addEventListener("click",e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+ refresh(original);dialog.showModal();close.focus();
+}
 export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCatalog,canManageCatalog=false,uuid=()=>crypto.randomUUID(),confirmRemove=message=>confirm(message)}){
  let scope="semester",plans={},selected="hk3",plan=null,openSubjects=new Set(),scoreModes=new Map(),editingSubject=null,lastSave="",active=true,busy=false;
  const displayPlans=()=>{const loaded=mergeGradePlans(readPlans());plans=composeCatalogPlans(readCatalog()||[],loaded);if(!plans[selected])selected=Object.keys(plans)[0];plan=plans[selected]?structuredClone(plans[selected]):null};
@@ -183,7 +236,11 @@ export function createSemesterGoals({host,readPlans,savePlan,readCatalog,writeCa
    count.textContent=plan.subjects.length+" môn học · "+p.totalCredits+" tín chỉ";
    insight.className="gp-insight";
    if(g.kind==="empty")insight.textContent=plan.target===null?"Đặt điểm mục tiêu để xem bạn cần cố gắng bao nhiêu.":"Thêm môn học để bắt đầu.";
-   else if(g.kind==="remaining")insight.replaceChildren(node("span","gp-required-label","Các môn còn lại cần đạt trung bình"),node("strong","gp-required-score",format(g.required,2)));
+   else if(g.kind==="remaining"){
+     const trigger=button("","gp-required-trigger");trigger.setAttribute("aria-haspopup","dialog");trigger.setAttribute("aria-label","Xem điểm cần đạt từng môn, trung bình "+format(g.required,2));
+     trigger.append(node("span","gp-required-label","Các môn còn lại cần đạt trung bình"),node("strong","gp-required-score",format(g.required,2)),iconArrow());
+     trigger.onclick=()=>showRemainingDialog(plan,trigger,host);insight.replaceChildren(trigger);
+    }
    else if(g.kind==="impossible"){insight.textContent="Điểm còn thiếu vượt quá 10. Hãy điều chỉnh điểm dự kiến hoặc mục tiêu.";insight.classList.add("gp-warning")}
    else if(g.kind==="met"){insight.textContent=g.gap===0?"Bạn dự kiến vừa đạt mục tiêu.":"Bạn dự kiến vượt mục tiêu "+format(g.gap,2)+" điểm.";insight.classList.add("gp-success")}
    else {insight.textContent="Bạn dự kiến còn thiếu "+format(-g.gap,2)+" điểm để đạt mục tiêu.";insight.classList.add("gp-warning")}

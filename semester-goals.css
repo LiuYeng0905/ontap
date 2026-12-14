@@ -194,3 +194,23 @@ main :is(button#goalBack,button#adminModeSwitch,button#wrongExit,button.study-ba
 #gradePanel .gp-insight .gp-required-score{font-size:28px;line-height:1.15;font-weight:750}
 #gradePanel .gp-credit-value,#gradePanel .gp-credit-heading{font-weight:400;color:#647b70}
 main:has(>#gradePanel:not([hidden]))>footer{margin-top:6px!important}
+
+/* Read-only course target calculator: no new main-screen rows. */
+#gradePanel .gp-overview .gp-insight:has(.gp-required-trigger){padding:0}
+#gradePanel .gp-required-trigger{position:relative;display:grid;justify-items:center;gap:3px;width:100%;min-height:0;margin:0;padding:9px 8px;border:0;border-radius:8px;box-shadow:none;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:center;cursor:pointer}
+#gradePanel .gp-required-trigger .gp-chevron{position:absolute;right:9px;bottom:12px;color:#527262}
+#gradePanel .gp-required-trigger:focus-visible{outline:2px solid #83baa2;outline-offset:2px}
+#gradePanel dialog.gp-simulation{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:85vh;max-height:85dvh;overflow:auto;box-sizing:border-box;padding:18px 16px max(18px,env(safe-area-inset-bottom));border:0;border-radius:20px 20px 0 0;background:#fff;color:#24483c;box-shadow:0 -8px 40px #15382a26;text-align:left}
+#gradePanel dialog.gp-simulation::backdrop{background:#19382a66}
+#gradePanel .gp-simulation-heading,#gradePanel .gp-simulation-row,#gradePanel .gp-simulation-result{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#gradePanel .gp-simulation-heading{margin-bottom:8px}
+#gradePanel .gp-simulation-heading h2{margin:0}
+#gradePanel .gp-simulation-row{padding:12px 0;border-bottom:1px solid #dce8e0}
+#gradePanel .gp-simulation-label{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#gradePanel .gp-simulation-row .gp-input{width:80px;flex:0 0 80px;text-align:center;font-weight:650}
+#gradePanel .gp-simulation-total{background:#edf4ef;border-radius:9px;padding:12px;margin:12px 0 8px;color:#245b43}
+#gradePanel .gp-simulation-total.gp-simulation-missed{background:#fff0dc;color:#915d1d}
+#gradePanel .gp-simulation-result strong{font-size:24px;font-variant-numeric:tabular-nums}
+#gradePanel .gp-simulation-status{font-size:13px;margin:3px 0 0}
+#gradePanel .gp-simulation-reset{display:block;width:100%;margin-top:12px}
+@media(min-width:768px){#gradePanel dialog.gp-simulation{inset:0;margin:auto;border-radius:16px;width:min(90vw,480px)}}
