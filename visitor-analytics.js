@@ -1,34 +1,36 @@
 // A random browser ID, shared across pages on this origin. Never stores IP or fingerprint.
-export const VISIT_KEY='hoho.access.browser.v2';
+import {VISIT_KEY,browserState,writeBrowserState,browserBackup,withBrowserLock,analyticsDisabled} from './analytics-identity.js?v=1';
+export {VISIT_KEY};
 export const SESSION_MS=30*60*1000;
-export function createVisitorRecorder({storage,now=Date.now,uuid,send}){
+export function createVisitorRecorder({storage,backup=browserBackup(),now=Date.now,uuid,send,disabled=analyticsDisabled}){
   let busy=false;
   return async function record(){
-    if(busy)return;
+    if(busy||disabled())return;
     busy=true;
     try{
       const ts=now();
       const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh"}).format(new Date(ts));
-      let state;
-      try{state=JSON.parse(storage.getItem(VISIT_KEY)||'null')}catch{}
-      if(!state||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(state.id))state={id:uuid(),last:0,sent:0};
-      const recent=state.sent&&state.day===day&&ts>=state.last&&ts-state.last<SESSION_MS;
-      // Update local activity only; consecutive page visits do not need a network request.
-      state.last=ts;
-      storage.setItem(VISIT_KEY,JSON.stringify(state));
-      if(recent)return;
-      if(state.attempt&&ts>=state.attempt&&ts-state.attempt<300000)return;
-      state.sent=0;state.attempt=ts;storage.setItem(VISIT_KEY,JSON.stringify(state));
-      if(await send(state.id)){
-        // Re-read to avoid overwriting activity recorded by another tab.
-        const latest=JSON.parse(storage.getItem(VISIT_KEY)||'null');
-        if(latest?.id===state.id){latest.sent=ts;latest.day=day;storage.setItem(VISIT_KEY,JSON.stringify(latest))}
+      const id=await withBrowserLock(()=>{
+        const state=browserState(storage,backup,uuid);
+        const recent=state.sent&&state.day===day&&ts>=state.last&&ts-state.last<SESSION_MS;
+        state.last=ts;
+        if(recent||(state.attempt&&ts>=state.attempt&&ts-state.attempt<300000)){
+          writeBrowserState(storage,backup,state);return null;
+        }
+        state.sent=0;state.attempt=ts;writeBrowserState(storage,backup,state);
+        return state.id;
+      });
+      if(id&&await send(id)){
+        await withBrowserLock(()=>{
+          const latest=browserState(storage,backup,()=>id);
+          if(latest.id===id){latest.sent=ts;latest.day=day;writeBrowserState(storage,backup,latest)}
+        });
       }
     }catch{}finally{busy=false}
   };
 }
 function start(){
-  if(document.body.dataset.portal==='admin')return;
+  if(document.body.dataset.portal==='admin'||analyticsDisabled())return;
   const cfg=window.STUDY_CONFIG;
   if(!cfg?.url||!cfg.key||!crypto.randomUUID)return;
   // Use the current auth session (when present), so the server can exclude admins.
@@ -50,13 +52,13 @@ function start(){
   const features={study:'study',grade:'grade_calc',absence:'attendance',schedule:'timetable','grade-lookup':'grade_lookup'};
   const tabs={study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam',goals:'goals'};
   const track=feature=>{
-    if(!feature||document.body.dataset.portal==='admin')return;
+    if(!feature||document.body.dataset.portal==='admin'||analyticsDisabled())return;
     try{
-      let state=JSON.parse(localStorage.getItem(VISIT_KEY)||'null');
-      if(!state?.id){state={id:crypto.randomUUID(),last:0,sent:0};localStorage.setItem(VISIT_KEY,JSON.stringify(state))}
       const key='hoho.feature.last:'+feature, ts=Date.now();
       if(ts-Number(sessionStorage.getItem(key)||0)<30000)return;
       sessionStorage.setItem(key,String(ts));
+      // Queue keepalive before an anchor navigation unloads this page.
+      const state=browserState(localStorage,browserBackup(),()=>crypto.randomUUID());
       void fetch(cfg.url.replace(/\/$/,'')+'/rest/v1/rpc/hoho_record_feature',{
         method:'POST',headers:headers(),
         body:JSON.stringify({p_browser:state.id,p_feature:feature}),keepalive:true,cache:'no-store'
@@ -80,3 +82,4 @@ function start(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 }
 if(typeof window!=='undefined')try{start()}catch{}
+

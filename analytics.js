@@ -1,13 +1,29 @@
-export function createStudentRecorder({getDb,getProfile,storage=()=>localStorage,now=Date.now}){
+import {browserState,writeBrowserState,browserBackup,withBrowserLock,analyticsDisabled} from './analytics-identity.js?v=1';
+export function createStudentRecorder({getDb,getProfile,storage=()=>localStorage,backup=browserBackup,now=Date.now,disabled=analyticsDisabled}){
   let busy=false,lastAttempt=0;
   return async function record(){
     const p=getProfile();
-    if(!p?.active||p.must_change||p.role!=='student'||busy)return;
+    if(!p?.active||p.must_change||p.role!=='student'||busy||disabled())return;
     const ts=now(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(ts)),key='hoho.access.student.session:v2:'+p.id+':'+day;
     let last=0;try{last=Number(storage().getItem(key)||0)}catch{}
     if(ts>=last&&ts-last<1800000||lastAttempt&&ts-lastAttempt<60000)return;
     lastAttempt=ts;busy=true;
-    try{const st=storage(),browserKey='hoho.access.browser.v2';let browser;try{browser=JSON.parse(st.getItem(browserKey)||'null')}catch{}if(!browser?.id||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(browser.id)){browser={id:crypto.randomUUID(),last:0,sent:0};st.setItem(browserKey,JSON.stringify(browser))}const {error}=await getDb().rpc('hoho_record_student',{p_browser:browser.id});if(!error)try{storage().setItem(key,String(ts))}catch{}}catch{}finally{busy=false}
+    try{
+      const st=storage(),mirror=backup();
+      const browser=await withBrowserLock(()=>browserState(st,mirror,()=>crypto.randomUUID()));
+      const {error}=await getDb().rpc('hoho_record_student',{p_browser:browser.id});
+      if(!error){
+        try{st.setItem(key,String(ts))}catch{}
+        // The student RPC already records the browser. Avoid a redundant visitor RPC.
+        await withBrowserLock(()=>{
+          const latest=browserState(st,mirror,()=>browser.id);
+          if(latest.id===browser.id&&(!latest.sent||latest.sent<ts)){
+            latest.last=Math.max(latest.last||0,ts);latest.sent=ts;latest.day=day;
+            writeBrowserState(st,mirror,latest);
+          }
+        });
+      }
+    }catch{}finally{busy=false}
   };
 }
 export function renderAnalytics(host,data){
@@ -60,3 +76,4 @@ export function renderAnalytics(host,data){
  }
  buttons.forEach((b,i)=>b.onclick=()=>render(i));render(0);
 }
+
