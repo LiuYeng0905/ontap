@@ -8,19 +8,19 @@
   "theme_color": "#d9f3e4",
   "icons": [
     {
-      "src": "./icons/hoho-192.png",
+      "src": "./icons/hoho-192.png?v=plush3d-1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/hoho-512.png",
+      "src": "./icons/hoho-512.png?v=plush3d-1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/hoho-maskable-512.png",
+      "src": "./icons/hoho-maskable-512.png?v=plush3d-1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
