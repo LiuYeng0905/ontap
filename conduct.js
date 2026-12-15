@@ -201,9 +201,17 @@ export const activityTypes={
  ]
 };
 const formatExtra=value=>String(value).padStart(2,'0');
-const roleScore=entries=>{const value=Number(entries.find(e=>e.criterion==='V.2'&&e.entry_key==='score')?.points);return value===10||value===8?value:5};
+export const roleOptions={8:['Tổ trưởng','Tổ phó'],10:['Lớp trưởng','Lớp phó học tập','Phó bí thư','Ủy viên','Thủ quỹ']};
+export const directEntry=(entries,c,key='score')=>entries.find(e=>e.criterion===c&&e.entry_key===key);
+export const roleScore=entries=>{const value=Number((directEntry(entries,'V.2','role')||directEntry(entries,'V.2'))?.points);return value===10||value===8?value:5};
+export const roleName=entries=>{const r=directEntry(entries,'V.2','role');return roleOptions[roleScore(entries)]?.includes(r?.title)?r.title:''};
+export const absenceEntries=entries=>entries.filter(e=>e.criterion==='I.2'&&/^absence-\d{4}-\d{2}-\d{2}$/.test(e.entry_key)).sort((a,b)=>a.entry_key.localeCompare(b.entry_key));
+export const absenceCount=entries=>absenceEntries(entries).reduce((a,e)=>a+Math.max(0,Math.min(2,Number(e.points)||0)),0);
+export const conductBaseline=entries=>Math.max(0,Math.min(15,Number(directEntry(entries,'I.2')?.points??15)));
+export const gradePoints=value=>value>=9?5:value>=8?4:value>=7?3:value>=5?2:0;
+export const gpaEntry=entries=>directEntry(entries,'II.4','gpa');
 export function calculateConduct(entries){
- const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=c[0]==='V.2'?roleScore(entries):entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
+ const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=c[0]==='V.2'?roleScore(entries):c[0]==='I.2'?Math.max(0,conductBaseline(entries)-absenceCount(entries)):c[0]==='II.4'&&gpaEntry(entries)?gradePoints(Number(gpaEntry(entries).title)):entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
  const base=totals.reduce((a,g)=>a+g.base,0),extra=Math.min(10,totals.reduce((a,g)=>a+g.extra,0));
  return {groups:totals,base,extra,total:Math.min(100,base+extra)};
 }
@@ -279,7 +287,38 @@ export function createConduct({host,db,userId,isCurrent}){
  function showEditor(c,existing,formArea,defaultType){
   formArea.replaceChildren(entryForm(c,existing,defaultType));formArea.querySelector('input')?.focus();
  }
+ function absencePanel(c){
+  const wrap=el('div',undefined,'conduct-direct'),data=rows(),base=conductBaseline(data);
+  const f=el('form',undefined,'conduct-editor'),label=el('label','Điểm trước khi trừ vắng không phép'),input=el('input');input.type='number';input.min='0';input.max='15';input.step='1';input.required=true;input.value=base;input.inputMode='numeric';label.append(input);
+  const submit=el('button','Lưu điểm');submit.type='submit';f.append(label,submit);f.onsubmit=e=>{e.preventDefault();const n=Number(input.value);if(input.value!==''&&Number.isInteger(n)&&n>=0&&n<=15&&n!==base)void save(c[0],'score','',n)};
+  wrap.append(f);
+  const af=el('form',undefined,'conduct-editor'),dl=el('label','Ngày vắng không phép'),date=el('input');date.type='date';date.required=true;dl.append(date);
+  const sl=el('label','Số buổi vắng'),count=el('select');for(const n of [1,2]){const o=el('option',n+' buổi');o.value=n;count.append(o)}sl.append(count);
+  const add=el('button','Thêm / cập nhật ngày vắng');add.type='submit';af.append(dl,sl,add);
+  af.onsubmit=e=>{e.preventDefault();if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)||![1,2].includes(Number(count.value)))return;void save(c[0],'absence-'+date.value,date.value,Number(count.value))};
+  wrap.append(af);
+  if(absenceEntries(data).length){const list=el('div',undefined,'conduct-entries');for(const r of absenceEntries(data)){const line=el('div',undefined,'conduct-entry'),info=el('div',undefined,'conduct-entry-name'),day=r.entry_key.slice(8);info.append(el('strong',day.split('-').reverse().join('/')),el('span','Vắng không phép (-'+r.points+' điểm)'));line.append(info,button('Sửa',()=>{date.value=day;count.value=r.points;date.focus()},'conduct-small'),button('Xóa',()=>{if(confirm('Xóa ngày vắng này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}wrap.append(list)}
+  return wrap;
+ }
+ function gradePanel(c){
+  const wrap=el('div',undefined,'conduct-direct'),r=gpaEntry(rows()),legacy=directEntry(rows(),c[0]);
+  const f=el('form',undefined,'conduct-editor'),label=el('label','Điểm trung bình học kỳ (lần 1)'),input=el('input');input.type='number';input.min='0';input.max='10';input.step='0.01';input.required=true;input.placeholder='VD: 9.0';input.inputMode='decimal';input.value=r?.title||'';label.append(input);
+  const submit=el('button','Lưu điểm trung bình');submit.type='submit';f.append(label,submit);
+  if(!r&&legacy)f.append(el('p','Đã tự chấm '+legacy.points+' điểm. Nhập điểm trung bình thực tế để ghi chính xác khi xuất Excel.','conduct-note'));
+  f.onsubmit=e=>{e.preventDefault();const v=Number(input.value);if(input.value===''||!Number.isFinite(v)||v<0||v>10)return;const title=Number.isInteger(v)?v.toFixed(1):String(v);if(r?.title!==title)void save(c[0],'gpa',title,gradePoints(v))};
+  wrap.append(f);return wrap;
+ }
+ function rolePanel(c){
+  const wrap=el('div',undefined,'conduct-direct'),grid=el('div',undefined,'conduct-options'),area=el('div'),value=roleScore(rows()),buttons=[];
+  const show=n=>{for(const [v,b] of buttons)b.setAttribute('aria-pressed',String(v===n));area.replaceChildren();if(n===5){if(value!==5)void save(c[0],'role','Sinh viên',5);return}
+   const f=el('form',undefined,'conduct-editor'),label=el('label','Chức vụ'),select=el('select');select.required=true;const empty=el('option','Chọn chức vụ');empty.value='';select.append(empty);for(const name of roleOptions[n]){const opt=el('option',name);opt.value=name;select.append(opt)}select.value=n===value?roleName(rows()):'';label.append(select);
+   const submit=el('button','Lưu chức vụ');submit.type='submit';f.append(label,submit);f.onsubmit=e=>{e.preventDefault();if(roleOptions[n].includes(select.value))void save(c[0],'role',select.value,n)};area.append(f)};
+  for(const n of [5,8,10]){const b=button(n+'đ',()=>show(n));buttons.push([n,b]);grid.append(b)}wrap.append(grid,area);show(value);return wrap;
+ }
  function directScore(c){
+  if(c[0]==='I.2')return absencePanel(c);
+  if(c[0]==='II.4')return gradePanel(c);
+  if(c[0]==='V.2')return rolePanel(c);
   const r=rows().find(e=>e.criterion===c[0]&&e.entry_key==='score'),value=c[0]==='V.2'?roleScore(rows()):r?.points??0;
   const choices={'I.1':[0,5,10],'II.3':[0,1,2,3,4],'II.4':[0,2,3,4,5],'IV.1':[0,4],'V.1':[0,1,2,3,4,5],'V.2':[5,8,10]}[c[0]];
   const wrap=el('div',undefined,'conduct-direct');
@@ -334,12 +373,12 @@ export function createConduct({host,db,userId,isCurrent}){
   const area=el('div',undefined,'conduct-export-area'),launch=button('Xuất Excel',async()=>{
    if(busy)return;launch.disabled=true;
    try{
-    const mod=await import('./conduct-export.js?v=2');if(!valid()||!area.isConnected)return;
+    const mod=await import('./conduct-export.js?v=3');if(!valid()||!area.isConnected)return;
     const data=rows().slice(),term=semester,stats=calculateConduct(data),questions=mod.reviewItems(data);
     if(!questions.length){mod.downloadConductExcel(data,term,stats,{});launch.disabled=false;return}
     const form=el('form',undefined,'conduct-editor');form.append(el('strong','Xác nhận một số nội dung trước khi xuất'));
     const fields=[];
-    for(const q of questions){const label=el('label',q.label),select=el('select');select.required=true;const empty=el('option','Chọn nội dung');empty.value='';select.append(empty);for(const [value,title] of q.options){const opt=el('option',title);opt.value=value;select.append(opt)}label.append(select);form.append(label);fields.push([q.id,select])}
+    for(const q of questions){const label=el('label',q.label),field=el(q.number?'input':'select');field.required=true;if(q.number){field.type='number';field.min=q.min;field.max=q.max;field.step='0.01';field.inputMode='decimal'}else{const empty=el('option','Chọn nội dung');empty.value='';field.append(empty);for(const [value,title] of q.options){const opt=el('option',title);opt.value=value;field.append(opt)}}label.append(field);form.append(label);fields.push([q.id,field])}
     const actions=el('div',undefined,'conduct-editor-actions'),submit=el('button','Tải Excel');submit.type='submit';actions.append(button('Hủy',()=>area.replaceChildren(launch),'conduct-secondary'),submit);form.append(actions);launch.disabled=false;
     form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||semester!==term)return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])));area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
     area.replaceChildren(form);
