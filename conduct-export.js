@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=21';
+import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=22';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -24,7 +24,7 @@ export function reviewItems(entries,semester){
  return out;
 }
 export const academicYear=semester=>semester<=2?'2025-2026':semester<=4?'2026-2027':'2027-2028';
-export const conductFilename=(studentName,sortOrder)=>{const n=Number(sortOrder);if(!Number.isInteger(n)||n<1)throw Error('Thiếu số thứ tự sinh viên');return String(n).padStart(2,'0')+'.'+String(studentName).normalize('NFC').trim().replace(/[\\/:*?"<>|]/g,'')+'.xlsx'};
+export const conductFilename=(studentName,sortOrder)=>{const n=Number(sortOrder);if(!Number.isInteger(n)||n<1)throw Error('Thiếu số thứ tự sinh viên');return String(n).padStart(2,'0')+'. '+String(studentName).normalize('NFC').trim().replace(/[\\/:*?"<>|]/g,'')+'.xlsx'};
 export const validEvidenceUrl=url=>typeof url==='string'&&/^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/.test(url);
 export function exportCells(entries,semester,stats,answers={},studentName='',evidenceUrl=''){
  const cells={A7:'- Họ tên sinh viên: '+studentName+'\n- Lớp: DS25.02A\n- Khoa: Dược\n- Học kỳ: '+semester+'\n- Năm học: '+academicYear(semester)+'\n- Link minh chứng hồ sơ cá nhân:'+(validEvidenceUrl(evidenceUrl)?'\n'+evidenceUrl:'')};
