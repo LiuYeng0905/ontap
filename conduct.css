@@ -38,3 +38,14 @@
 #conductPanel .conduct-missing{color:#8e621d}
 #conductPanel .conduct-complete{color:#176654}
 #conductPanel .conduct-criterion-inline>.conduct-progress{margin:6px 0 4px}
+
+#conductPanel .conduct-type-list{margin-top:8px}
+#conductPanel .conduct-type-item{padding:9px 0;border-bottom:1px solid #e0e9e4}
+#conductPanel .conduct-type-item:last-child{border-bottom:none}
+#conductPanel .conduct-type-heading{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:8px;align-items:center}
+#conductPanel .conduct-type-label{display:grid;gap:3px;min-width:0}
+#conductPanel .conduct-type-label strong{font-size:14px;font-weight:550;line-height:1.4}
+#conductPanel .conduct-type-label>span{font-size:12px;color:#62766d}
+#conductPanel .conduct-type-heading b{font-size:14px;color:#176654;white-space:nowrap;font-variant-numeric:tabular-nums}
+#conductPanel .conduct-type-add{width:36px;height:36px;padding:0!important;border:1px solid #c9ded3!important;background:#e9f3ee!important;color:#176654!important;font-size:21px!important;border-radius:8px!important;box-shadow:none!important}
+#conductPanel .conduct-editor select{font-size:16px;width:100%;padding:10px}
