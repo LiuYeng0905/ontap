@@ -1,9 +1,189 @@
 export const groups=[
- ['I','Chấp hành nội quy',[['I.1','Chấp hành pháp luật',10,'Chấp hành tốt: 5 + 5 điểm.',true],['I.2','Nội quy nhà trường',15,'Chấp hành tốt: 15 điểm; tự trừ điểm vi phạm theo quy định.',true]]],
- ['II','Học tập',[['II.1','Hoạt động học thuật',6,'Hội thảo, tập huấn: 3đ; khảo sát: 2đ; nghiên cứu: 5đ.'],['II.2','Tham gia cuộc thi',5,'Cuộc thi hoặc đội tuyển: 4đ.'],['II.3','Sinh hoạt công dân',4,'Tham gia đầy đủ và bài thu hoạch đạt: 4đ; trừ điểm vắng.',true],['II.4','Kết quả học tập',5,'Điểm TB kỳ 5–<7: 2đ; 7–<8: 3đ; 8–<9: 4đ; từ 9: 5đ.',true]]],
- ['III','Hoạt động phong trào',[['III.1','Chính trị, văn nghệ, thể thao',10,'Hoạt động do trường tổ chức hoặc huy động: 3đ/lượt.'],['III.2','Tình nguyện, công tác xã hội',10,["Tình nguyện vì cộng đồng, đóng góp hoạt động xã hội, từ thiện do trường phát động: 3 điểm/hoạt động.","Công tác xã hội: thăm, chăm sóc gia đình chính sách, người già neo đơn, trẻ mồ côi; khám chữa bệnh từ thiện và hoạt động công ích khác: 3 điểm/hoạt động.","Lan tỏa thông tin tuyên truyền chủ điểm của trường trên mạng xã hội, có xác nhận: 1–2 điểm/lượt.","Việc tử tế: nhặt được của rơi trả lại 2 điểm/lượt; dũng cảm cứu người 5 điểm/lượt; việc tốt khác theo mức Phòng CTHSSV đề xuất.","Tình nguyện viên hỗ trợ hoạt động cấp trường: 3 điểm/hoạt động.","Hiến máu tình nguyện: 6 điểm/lần."]]]],
- ['IV','Quan hệ cộng đồng',[['IV.1','Tình nguyện hè',4,'Hoạt động hè hoặc sinh viên năm nhất theo quy định: 4đ.',true],['IV.2','CLB, đội, nhóm',3,'Thành viên hoặc cộng tác viên: 2đ.'],['IV.3','Công trình thanh niên',8,["Chi đoàn tổ chức hành trình đến địa chỉ đỏ, bảo tàng, thư viện tỉnh: 3 điểm/lượt tham gia.","Giao lưu, kết nghĩa với chi đoàn khác: 3 điểm/hoạt động.","Đảm nhiệm công trình, phần việc thanh niên do Đoàn trường hoặc Phòng, Khoa phân công: 2–4 điểm theo đề xuất của đơn vị phụ trách."]]]],
- ['V','Trách nhiệm và thành tích',[['V.1','Sinh hoạt lớp, chi đoàn',5,'Tham gia đầy đủ: 5đ; trừ 1đ/lần vắng.',true],['V.2','Vai trò trong lớp và đoàn thể',10,'Ban cán sự/BCH: 10đ; tổ trưởng/phó, nhóm trưởng thực tập: 8đ; thành viên: 5đ.',true],['V.3','Khen thưởng',5,'Chứng chỉ: 3đ; giấy khen: 3đ; bằng khen tỉnh: 4đ; trung ương hoặc tập thể: 5đ.']]]
+ [
+  "I",
+  "Chấp hành nội quy",
+  [
+   [
+    "I.1",
+    "Chấp hành pháp luật",
+    10,
+    [
+     "Sinh viên chấp hành tốt chủ trương của Đảng và chính sách pháp luật của Nhà nước: Sinh viên chấp hành tốt: cộng 5 điểm. Sinh viên vi phạm có văn bản của các cơ quan chức năng gửi về trường báo cáo: 0 điểm",
+     "Sinh viên tham gia tốt các hoạt động phòng, chống tệ nạn xã hội (ma túy, mại dâm); Cam kết không sử dụng, tàng trữ, vận chuyển, mua bán ma túy và các chất kích thích khác: Sinh viên chấp hành tốt: cộng 5 điểm. Sinh viên vi phạm các vấn đề liên quan đến nội dung quy định tại mục này: 0 điểm"
+    ],
+    true
+   ],
+   [
+    "I.2",
+    "Nội quy nhà trường",
+    15,
+    [
+     "Sinh viên chấp hành tốt: cộng 15 điểm.",
+     "Vắng học không phép; đi trễ, bỏ giờ học lâm sàng, giờ trực; mất trật tự trong giờ học; vô lễ với giảng viên; kiểm tra; sử dụng điện thoại trong lớp bị giáo viên nhắc nhở, vi phạm đồng phục ...:  trừ 1 điểm/lần vi phạm.",
+     "Gian lận trong học tập, thi, kiểm tra, đánh giá điểm rèn luyện, nghiên cứu khoa học hoặc sử dụng văn bằng, chứng chỉ không hợp pháp: trừ 2 điểm/lần vi phạm và xử lý theo quy định của nhà trường.",
+     "Phát tán thông tin sai sự thật; sử dụng mạng xã hội để xúc phạm tổ chức, cá nhân; tiết lộ bí mật nhà nước, bí mật công tác, dữ liệu cá nhân hoặc thông tin người bệnh: trừ 3 điểm/lần vi phạm.",
+     "Xúc phạm danh dự, nhân phẩm; bạo lực, quấy rối, phân biệt đối xử hoặc có hành vi xâm hại đối với người học, giảng viên, viên chức, người lao động và người bệnh: trừ 3 điểm/lần vi phạm.",
+     "Hủy hoại tài sản, trang thiết bị, hồ sơ, tài liệu của Nhà trường hoặc của cơ sở thực hành: trừ 3 điểm/lần vi phạm.",
+     "Đóng học phí trễ hạn: trừ 1 điểm/tháng.",
+     "Không tham gia Bảo hiểm y tế: trừ 2 điểm/học kỳ.",
+     "Sinh viên không thực hiện các hoạt động do Nhà trường chỉ đạo và yêu cầu bắt buộc như: cập nhật các dữ liệu trên hệ thống, đánh giá trực tuyến, các cuộc thi bắt buộc...: trừ 2 điểm/lần vi phạm."
+    ],
+    true
+   ]
+  ]
+ ],
+ [
+  "II",
+  "Học tập",
+  [
+   [
+    "II.1",
+    "Hoạt động học thuật",
+    6,
+    [
+     "Sinh viên tham gia tốt các hoạt động liên quan đến học thuật như: diễn đàn, hội thảo, tập huấn, chuyên đề, tọa đàm,..: cộng 3 điểm/hoạt động.",
+     "Sinh viên tham gia các Hội thảo chuyên môn do trường hoặc đơn vị khác tổ chức, có chứng nhận (CME): cộng 3 điểm/lần.",
+     "Sinh viên tham gia khảo sát nghiên cứu khoa học: 2 điểm/đề tài.",
+     "Sinh viên có tham gia hoạt động nghiên cứu khoa học từ cấp Khoa trở lên, có xác nhận của giảng viên: cộng 5 điểm.",
+     "Sinh viên có bài đăng trong Hội thảo Khoa học cấp trường trở lên: cộng 5 điểm",
+     "Sinh viên có bài báo khoa học được công bố trên tạp chí khoa học: cộng 5 điểm."
+    ]
+   ],
+   [
+    "II.2",
+    "Tham gia cuộc thi",
+    5,
+    [
+     "Sinh viên tích cực tham gia các cuộc thi cấp Khoa, cấp trường, cấp tỉnh triển khai: cộng 4 điểm/cuộc thi.",
+     "Sinh viên là thành viên các đội tuyển cấp trường: cộng 4 điểm/đội tuyển."
+    ]
+   ],
+   [
+    "II.3",
+    "Sinh hoạt công dân",
+    4,
+    [
+     "Sinh viên tham gia đầy đủ các buổi học: trừ 1 điểm/buổi vắng. (Phần tham gia tối đa 2 điểm.)",
+     "Có kết quả bài thu hoạch tuần lễ Sinh hoạt công dân ở mức Đạt: cộng 2 điểm."
+    ],
+    true
+   ],
+   [
+    "II.4",
+    "Kết quả học tập",
+    5,
+    [
+     "Điểm trung bình học kỳ từ 5.0 đến dưới 7.0: 2 điểm.",
+     "Điểm trung bình học kỳ từ 7.0 đến dưới 8.0: 3 điểm.",
+     "Điểm trung bình học kỳ từ 8.0 đến dưới 9.0: 4 điểm.",
+     "Điểm trung bình học kỳ từ 9.0 đến dưới 10.0: 5 điểm."
+    ],
+    true
+   ]
+  ]
+ ],
+ [
+  "III",
+  "Hoạt động phong trào",
+  [
+   [
+    "III.1",
+    "Chính trị, văn nghệ, thể thao",
+    10,
+    [
+     "Sinh viên tham gia đầy đủ các hoạt động chính trị - xã hội, văn hóa văn nghệ, thể dục thể thao do nhà trường tổ chức hoặc huy động tham gia hoạt động ngoài trường: cộng 3 điểm/lượt tham gia (có xác nhận của đơn vị tổ chức, huy động)."
+    ]
+   ],
+   [
+    "III.2",
+    "Tình nguyện, công tác xã hội",
+    10,
+    [
+     "Tích cực tham gia các hoạt động tình nguyện vì cộng đồng, đóng góp các hoạt động xã hội từ thiện do Nhà trường phát động (nghĩa tình biên giới hải đảo, công trình thanh niên, quỹ Vì người nghèo, xây dựng Nhà tình bạn, đóng góp cứu trợ đồng bào bị bão lũ…): cộng 3 điểm/hoạt động",
+     "Tham gia các hoạt động công tác xã hội như: thăm, chăm sóc Mẹ Việt Nam anh hùng, gia đình thương binh liệt sỹ; người già neo đơn, trẻ mồ côi; hoạt động khám, chữa bệnh từ thiện, các hoạt động công ích khác…: cộng 3 điểm/hoạt động.",
+     "Sinh viên tích cực hỗ trợ lan tỏa các thông tin tuyên truyền chủ điểm của nhà trường trên các trang mạng xã hội (có xác nhận của phòng, khoa chức năng): 1 - 2 điểm/lượt.",
+     "Sinh viên thực hiện việc tử tế như: nhặt được của rơi gửi trả (cộng 2 điểm/lượt), có hành động dũng cảm cứu người: 5 điểm/lượt hoặc các việc tốt khác (do Phòng CTHSSV đề xuất mức cộng).",
+     "Tình nguyện viên hỗ trợ các hoạt động cấp trường: cộng 3 điểm/hoạt động.",
+     "Tham gia Hiến máu tình nguyện: cộng 6 điểm/lần."
+    ]
+   ]
+  ]
+ ],
+ [
+  "IV",
+  "Quan hệ cộng đồng",
+  [
+   [
+    "IV.1",
+    "Tình nguyện hè",
+    4,
+    [
+     "Tham gia hoạt động hè tại trường hoặc về địa phương: cộng 4 điểm/2 học kỳ năm học tiếp theo (có giấy xác nhận của địa phương/nơi tham gia).",
+     "Sinh viên năm nhất được cộng 4 điểm/2 học kỳ."
+    ],
+    true
+   ],
+   [
+    "IV.2",
+    "CLB, đội, nhóm",
+    3,
+    [
+     "Sinh viên là thành viên của các câu lạc bộ, đội, nhóm trong và ngoài trường, có xác nhận: cộng 02 điểm.",
+     "Sinh viên là cộng tác viên của các tổ chuyên trách do Đoàn Trường thành lập và quản lý: cộng 02 điểm"
+    ]
+   ],
+   [
+    "IV.3",
+    "Công trình thanh niên",
+    8,
+    [
+     "Chi đoàn tổ chức hoạt động Hành trình đến địa chỉ đỏ, đến Bảo tàng, thư viện tỉnh: cộng 3 điểm/lượt tham gia.",
+     "Chi Đoàn tổ chức hoạt động giao lưu, kết nghĩa với Chi đoàn khác: cộng 3 điểm/hoạt động.",
+     "Đảm nhiệm các công trình, phần việc thanh niên do Đoàn Trường hoặc Phòng, Khoa phân công: mức cộng do đơn vị phụ trách đề xuất từ 02 - 04 điểm."
+    ]
+   ]
+  ]
+ ],
+ [
+  "V",
+  "Trách nhiệm và thành tích",
+  [
+   [
+    "V.1",
+    "Sinh hoạt lớp, chi đoàn",
+    5,
+    [
+     "Tham gia đầy đủ các buổi sinh hoạt lớp, các hoạt động do Chi Đoàn tổ chức: trừ 1 điểm/lần vắng."
+    ],
+    true
+   ],
+   [
+    "V.2",
+    "Vai trò trong lớp và đoàn thể",
+    10,
+    [
+     "UVBCH Đoàn Trường, Ban cán sự lớp (Lớp trưởng và các lớp phó, Ủy viên BCH Chi Đoàn), Chủ nhiệm/Phó Chủ nhiệm các CLB cấp trường, Đội trưởng/Đội phó, Nhóm trưởng/Nhóm phó các đội, nhóm, tổ chuyên trách của trường: cộng 10 điểm.",
+     "Các tổ trưởng, tổ phó của lớp: cộng 8 điểm.",
+     "Các nhóm trưởng phụ trách thực tập, thực tế, lâm sàng: cộng 8 điểm.",
+     "Các thành viên còn lại của lớp: cộng 5 điểm."
+    ],
+    true
+   ],
+   [
+    "V.3",
+    "Khen thưởng",
+    5,
+    [
+     "Sinh viên có chứng chỉ Tiếng Anh: cộng 3 điểm.",
+     "Sinh viên có chứng chỉ Tin học: cộng 3 điểm.",
+     "Sinh viên có thành tích xuất sắc trong học tập và phong trào được tặng Giấy khen cấp trường (Hiệu trưởng, BTV Đoàn trường); UBND xã, phường, đặc khu: cộng 3 điểm.",
+     "Sinh viên có thành tích xuất sắc trong học tập và phong trào được tặng Bằng khen cấp tỉnh (UBND tỉnh, Tỉnh Đoàn, các Sở, Ban, Ngành): cộng 4 điểm.",
+     "Sinh viên có thành tích xuất sắc trong học tập và phong trào được tặng Bằng khen cấp khu vực, Trung ương: cộng 5 điểm.",
+     "Tập thể lớp/Chi đoàn được khen thưởng cấp trường trở lên: cộng 5 điểm/thành viên."
+    ]
+   ]
+  ]
+ ]
 ];
 export function calculateConduct(entries){
  const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
