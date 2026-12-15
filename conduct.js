@@ -209,6 +209,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
 export function createConduct({host,db,userId,isCurrent}){
  let semester=3,cache=new Map(),groupIndex=-1,busy=false,request=0,disposed=false,lastLoaded=0;
+ const expandedTypes=new Map();
  try{const v=Number(localStorage.getItem('hoho-conduct-semester:'+userId));if(v>=1&&v<=6)semester=v}catch{}
  const valid=()=>!disposed&&isCurrent();
  const rows=()=>cache.get(semester)||[];
@@ -293,16 +294,27 @@ export function createConduct({host,db,userId,isCurrent}){
   return list;
  }
  function typedActivities(c,items){
-  const wrap=el('div',undefined,'conduct-type-list'),types=activityTypes[c[0]];
-  for(const t of types){
-   const assigned=items.filter(e=>e.activity_type===t.id),sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area'),line=el('div',undefined,'conduct-type-heading');
-   const label=el('div',undefined,'conduct-type-label');label.append(el('strong',t.label),el('span',t.hint));
-   const sum=assigned.reduce((a,e)=>a+Number(e.points||0),0);
-   const add=button('+',()=>showEditor(c,null,area,t.id),'conduct-type-add');add.setAttribute('aria-label','Thêm '+t.label);
-   line.append(label,el('b',sum+'đ'),add);sub.append(line,activityRows(c,assigned,area),area);wrap.append(sub);
-  }
+  const wrap=el('div',undefined,'conduct-type-list'),types=activityTypes[c[0]],panels=[];
   const legacy=items.filter(e=>!types.some(t=>t.id===e.activity_type));
-  if(legacy.length){const sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area');sub.append(el('strong','Hoạt động đã nhập trước đây'),activityRows(c,legacy,area),area);wrap.append(sub)}
+  const sections=types.map(t=>({t,assigned:items.filter(e=>e.activity_type===t.id)}));
+  if(legacy.length)sections.push({t:{id:'legacy',label:'Hoạt động đã nhập trước đây',hint:'Chưa phân loại'},assigned:legacy});
+  function toggle(id){
+   if(busy)return;
+   const next=expandedTypes.get(c[0])===id?null:id;
+   if(next)expandedTypes.set(c[0],next);else expandedTypes.delete(c[0]);
+   for(const p of panels){const open=p.id===next;p.head.setAttribute('aria-expanded',String(open));p.body.hidden=!open}
+  }
+  for(const {t,assigned} of sections){
+   const sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area'),body=el('div',undefined,'conduct-type-body');
+   const label=el('span',undefined,'conduct-type-label');label.append(el('strong',t.label),el('span',t.hint));
+   const sum=assigned.reduce((a,e)=>a+Number(e.points||0),0);
+   const head=button('',()=>toggle(t.id),'conduct-type-toggle');
+   head.append(label,el('b',sum+'đ'),el('span','›','conduct-type-arrow'));
+   const open=expandedTypes.get(c[0])===t.id;head.setAttribute('aria-expanded',String(open));body.hidden=!open;
+   if(assigned.length)body.append(activityRows(c,assigned,area));
+   if(t.id!=='legacy')area.append(button('+ Thêm hoạt động',()=>showEditor(c,null,area,t.id),'conduct-type-new'));
+   body.append(area);sub.append(head,body);wrap.append(sub);panels.push({id:t.id,head,body});
+  }
   return wrap;
  }
  function criterion(c,stat){
@@ -321,7 +333,7 @@ export function createConduct({host,db,userId,isCurrent}){
   const s=calculateConduct(rows());host.replaceChildren();
   const header=el('div',undefined,'conduct-line');header.append(el('h2','Điểm rèn luyện'));
   const select=el('select');select.setAttribute('aria-label','Học kỳ');for(let n=1;n<=6;n++){const o=el('option','HK '+n);o.value=n;select.append(o)}select.value=semester;
-  select.onchange=()=>{semester=Number(select.value);groupIndex=-1;try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};
+  select.onchange=()=>{semester=Number(select.value);groupIndex=-1;expandedTypes.clear();try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};
   header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra));status();
   const labels=['Nội quy','Học tập','Phong trào','Cộng đồng','Trách nhiệm và thành tích'];
   groups.forEach((g,i)=>{
