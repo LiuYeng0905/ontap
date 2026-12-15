@@ -30,7 +30,7 @@ export function createConduct({host,db,userId,isCurrent}){
  async function save(c,key,title,points,isDelete=false){
   if(busy||!valid())return false;
   busy=true;const term=semester;
-  host.querySelectorAll('input,button,select').forEach(n=>n.disabled=true);setStatus('Đang lưu…');
+  host.querySelectorAll('input,button,select').forEach(n=>n.disabled=true);setStatus('');
   try{
    const table=db.from('study_conduct_entries');
    const record={user_id:userId,semester:term,criterion:c,entry_key:key,title,points};
@@ -39,7 +39,7 @@ export function createConduct({host,db,userId,isCurrent}){
    if(!valid())return false;
    const next=(cache.get(term)||[]).filter(e=>e.criterion!==c||e.entry_key!==key);
    if(!isDelete)next.push({criterion:c,entry_key:key,title,points});
-   cache.set(term,next);render();setStatus('Đã lưu');return true;
+   cache.set(term,next);render();return true;
   }catch{if(valid()){setStatus('Chưa lưu được. Vui lòng thử lại.');host.querySelectorAll('input,button,select').forEach(n=>n.disabled=false)}return false}
   finally{busy=false}
  }
