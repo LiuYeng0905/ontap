@@ -1,4 +1,4 @@
-import {createConduct} from "./conduct.js?v=1";
+import {createConduct} from "./conduct.js?v=2";
 import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=18";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
@@ -608,7 +608,7 @@ function renderSavedReview(){
 let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Ôn câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);const h=el("button","Lịch sử ôn tập  ›","conduct-history-link");h.type="button";h.onclick=()=>adminReady()?navigateAdminTab("history"):navigateStudentTab("history");host.append(nav,h,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
 // Keep browser/Android Back in the student portal before leaving the site.
 const studentRoutes=new Set(["home","study","wrong","exam","history","goals","conduct","account","reports"]);
-function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab,hohoFeedbackFromAccount:false}}
+function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab,hohoConductView:null,hohoFeedbackFromAccount:false}}
 function studentReady(){return profile?.role==="student"&&profile.active&&!profile.must_change}
 function renderStudentTab(tab){
  if(!studentReady()||!studentRoutes.has(tab))return;
@@ -656,7 +656,7 @@ const adminFocusRoutes=new Set(["study","wrong","exam","history","goals","conduc
 const adminPrivateRoutes=new Set(["requests","accounts","manage","reports","analytics","choose","learnerHome"]);
 const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history","goals","conduct"]);
 function adminReady(){return profile?.role==="admin"&&profile.active&&!profile.must_change}
-function adminHistoryState(tab){return {...window.history.state,hohoAdminTab:tab}}
+function adminHistoryState(tab){return {...window.history.state,hohoAdminTab:tab,hohoConductView:null}}
 function renderAdminTab(tab){
  if(!adminReady()||!adminFocusRoutes.has(tab)&&!adminPrivateRoutes.has(tab))return;
  if(openedLesson)clearLesson();
@@ -727,6 +727,7 @@ function showLibrarySections(){setupReviewTabs();
  if(!goalBack){
   goalBack=el("button","← Quay lại");goalBack.id="goalBack";goalBack.type="button";goalBack.hidden=true;
   goalBack.onclick=()=>{
+   if(activeStudyTab()==="conduct"&&conductView?.back())return;
    if(profile?.role==="admin")backAdminStudy();
    else if(profile?.role==="student")navigateStudentTab(studentTab==="reports"?"account":"home");
    window.scrollTo(0,0);
