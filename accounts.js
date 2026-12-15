@@ -605,7 +605,7 @@ function renderSavedReview(){
   }
  };drawSaved()
 }
-let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Ôn câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);const h=el("button","Lịch sử ôn tập  ›","conduct-history-link");h.type="button";h.onclick=()=>adminReady()?navigateAdminTab("history"):navigateStudentTab("history");host.append(nav,h,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
+let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Ôn câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);host.append(nav,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
 // Keep browser/Android Back in the student portal before leaving the site.
 const studentRoutes=new Set(["home","study","wrong","exam","history","goals","conduct","account","reports"]);
 function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab,hohoConductView:null,hohoFeedbackFromAccount:false}}
@@ -706,7 +706,7 @@ function showLibrarySections(){setupReviewTabs();
  show("examPanel",ready&&activeStudyTab()==="exam");if((!ready||activeStudyTab()!=="exam")&&examState)stopExam();show("studentNav",isStudent||adminLearner);show("reportsView",ready&&(isAdmin?adminTab==="reports":studentTab==="reports"));$("reportsHeading").textContent=isAdmin?"Báo lỗi câu hỏi":"Góp ý của tôi";show("wrongReview",ready&&activeStudyTab()==="wrong");if(ready&&activeStudyTab()==="wrong"&&reviewMode==="saved")renderSavedReview();if(isStudent||adminLearner)$("studentGreeting").textContent="Xin chào, "+profile.full_name;
  show("account",!!profile?.active&&!openedLesson&&(profile.must_change||(profile.role==="admin"?adminChoosing:studentTab==="account"||studentTab==="reports")));
  if($("accountFeedback"))show("accountFeedback",isStudent&&(studentTab==="account"||studentTab==="reports"));if((isStudent&&studentTab!=="account")||(isAdmin&&!adminChoosing))show("change",false);
- document.querySelectorAll("#studentNav [data-student-tab]").forEach(b=>{b.hidden=adminLearner&&!adminLearnerRoutes.has(b.dataset.studentTab)&&b.dataset.studentTab!=="attendance";b.setAttribute("aria-pressed",String(b.dataset.studentTab===activeStudyTab()||(b.dataset.studentTab==="account"&&studentTab==="reports")))});
+ document.querySelectorAll("#studentNav [data-student-tab]").forEach(b=>{b.hidden=adminLearner&&!adminLearnerRoutes.has(b.dataset.studentTab);b.setAttribute("aria-pressed",String(b.dataset.studentTab===activeStudyTab()||(b.dataset.studentTab==="account"&&studentTab==="reports")))});
  show("adminNav",adminManaging);
  show("accessAnalytics",isAdmin&&adminTab==="analytics");
  if(isStudent)void recordStudent();
@@ -1067,7 +1067,7 @@ async function init(){
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
   $("searchAccounts").oninput=renderAccounts;
   bindLibrary();bindGoogle();bindWrong();bindReports();
- document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(b.dataset.studentTab==="attendance"){location.href="https://diemdanhds2502.vercel.app/";return}if(adminReady()&&adminLearnerRoutes.has(adminTab)&&adminLearnerRoutes.has(b.dataset.studentTab))navigateAdminTab(b.dataset.studentTab);else navigateStudentTab(b.dataset.studentTab==="account"&&["account","reports"].includes(studentTab)?"home":b.dataset.studentTab)});
+ document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(adminReady()&&adminLearnerRoutes.has(adminTab)&&adminLearnerRoutes.has(b.dataset.studentTab))navigateAdminTab(b.dataset.studentTab);else navigateStudentTab(b.dataset.studentTab==="account"&&["account","reports"].includes(studentTab)?"home":b.dataset.studentTab)});
  if($("chooseLearnerMode"))$("chooseLearnerMode").onclick=()=>navigateAdminTab("learnerHome");
  if($("chooseAdminMode"))$("chooseAdminMode").onclick=()=>navigateAdminTab("requests");
  if($("adminModeSwitch"))$("adminModeSwitch").onclick=()=>navigateAdminTab("choose");
