@@ -373,7 +373,7 @@ export function createConduct({host,db,userId,isCurrent}){
   const area=el('div',undefined,'conduct-export-area'),launch=button('Xuất Excel',async()=>{
    if(busy)return;launch.disabled=true;
    try{
-    const mod=await import('./conduct-export.js?v=3');if(!valid()||!area.isConnected)return;
+    const mod=await import('./conduct-export.js?v=4');if(!valid()||!area.isConnected)return;
     const data=rows().slice(),term=semester,stats=calculateConduct(data),questions=mod.reviewItems(data);
     if(!questions.length){mod.downloadConductExcel(data,term,stats,{});launch.disabled=false;return}
     const form=el('form',undefined,'conduct-editor');form.append(el('strong','Xác nhận một số nội dung trước khi xuất'));

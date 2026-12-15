@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceEntries,absenceCount,conductBaseline,gpaEntry,gradePoints} from './conduct.js?v=13';
+import {roleOptions,roleScore,roleName,absenceEntries,absenceCount,conductBaseline,gpaEntry,gradePoints} from './conduct.js?v=14';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -35,11 +35,12 @@ export function exportCells(entries,semester,stats,answers={}){
   }
  }
  let p=point(entries,'I.1'),v=n(p),a=v===10?5:v===5&&answers['I.1']==='11'?5:0,b=v-a;
- set(11,a?'Chấp hành tốt quy định (+5 điểm)':'Không có');set(12,b?'Chấp hành tốt quy định (+5 điểm)':'Không có');cells.D11=a||null;cells.D12=b||null;cells.E11=null;cells.E12=null;
+ set(11,a?'Chấp hành tốt quy định (+5 điểm)':'Không có');set(12,b?'Chấp hành tốt quy định (+5 điểm)':'Không có');cells.D11=a;cells.D12=b;cells.E11=0;cells.E12=0;
  const baseline=conductBaseline(entries),absences=absenceEntries(entries),deduct=absenceCount(entries);
  set(14,deduct?null:baseline===15?'Chấp hành tốt (+15 điểm)':'Tự chấm '+baseline+'/15 điểm');
- set(15,null);for(let r=16;r<=22;r++)set(r,baseline===15?'Không có':null);
- if(deduct){const details=absences.map(e=>e.entry_key.slice(8).split('-').reverse().join('/')+' · '+e.points+' buổi (-'+e.points+' điểm)');set(16,'Vắng không phép (-'+deduct+' điểm)\n'+details.join('\n'))}
+ for(let r=15;r<=22;r++)set(r,null);
+ if(deduct){const details=absences.map(e=>e.entry_key.slice(8).split('-').reverse().join('/')+' · '+e.points+' buổi (-'+e.points+' điểm)');set(16,'Vắng không phép (-'+deduct+' điểm)\n'+details.join('\n'));if(baseline===15)set(17,'Không')}
+ else if(baseline===15)set(15,'Không');
  
  p=point(entries,'II.3');v=n(p);a=v===4?2:v===3?1:v===1?1:v===2?Number(answers['II.3']||0):0;b=v-a;
  set(31,participation(p?a:undefined,2));set(32,b===2?'Bài thu hoạch đạt (+2 điểm)':'Không có');
@@ -48,7 +49,7 @@ export function exportCells(entries,semester,stats,answers={}){
  p=point(entries,'V.1');set(61,participation(p?n(p):undefined,5));
  v=stats.groups[4].items[1].base;const role=roleName(entries)||answers['V.2'];set(63,v===5?'Sinh viên được cộng 5 điểm':roleOptions[v]?.includes(role)?role+' (+'+v+' điểm)':'Chưa chọn chức vụ (+'+v+' điểm)');
  const positions=[[9,[[10,11],[13,14]]],[23,[[24,25],[27,28],[30,31],[33,34]]],[38,[[39,40],[41,42]]],[48,[[49,50],[52,53],[55,56]]],[59,[[60,61],[62,63],[64,65]]]];
- positions.forEach(([g,rs],i)=>{const s=stats.groups[i];cells['D'+g]=s.base;cells['E'+g]=s.extra;rs.forEach(([r,detail],j)=>{const it=s.items[j];cells['D'+r]=it.base;cells['E'+r]=it.extra;if(r!==10){cells['D'+detail]=it.base||null;cells['E'+detail]=it.extra||null}})});
+ positions.forEach(([g,rs],i)=>{const s=stats.groups[i];cells['D'+g]=s.base;cells['E'+g]=s.extra;rs.forEach(([r,detail],j)=>{const it=s.items[j];cells['D'+r]=it.base;cells['E'+r]=it.extra;if(r!==10){cells['D'+detail]=it.base;cells['E'+detail]=it.extra}})});
  cells.D71=stats.base;cells.E71=stats.extra;cells.C72=stats.total;
  return cells;
 }
@@ -58,18 +59,20 @@ function sheetXml(cells){
  let sheet=template['xl/worksheets/sheet1.xml'],styles=template['xl/styles.xml'];
  const xfs=styles.match(/<cellXfs count="(\d+)">([\s\S]*?)<\/cellXfs>/);
  const originals=xfs[2].match(/<xf\b[^>]*\/>|<xf\b[^>]*>[\s\S]*?<\/xf>/g),added=[],styleMap=new Map();
- const regularStyle=id=>{if(styleMap.has(id))return styleMap.get(id);const orig=originals[id];if(!orig)throw Error('Thiếu kiểu ô '+id);
+ const regularStyle=(id,center=false)=>{const key=id+':'+center;if(styleMap.has(key))return styleMap.get(key);const orig=originals[id];if(!orig)throw Error('Thiếu kiểu ô '+id);
   let styled=orig.replace(/fontId="\d+"/,'fontId="1"').replace(/\sapplyFont="[^"]*"/,'').replace(/\sapplyAlignment="[^"]*"/,'').replace(/<alignment\b[^>]*\/>/,'');
   styled=styled.replace(/\/>$|>\s*<\/xf>$/,m=>m==='/>'?' applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>':'><alignment horizontal="left" vertical="center" wrapText="1"/></xf>');
   // For existing non-self-closing xf, apply attributes on the opening tag.
   if(!/applyFont="1"/.test(styled))styled=styled.replace(/<xf\b([^>]*?)>/,'<xf$1 applyFont="1" applyAlignment="1">');
-  const next=originals.length+added.length;added.push(styled);styleMap.set(id,next);return next;
+  if(center)styled=styled.replace('horizontal="left"','horizontal="center"');const next=originals.length+added.length;added.push(styled);styleMap.set(key,next);return next;
  };
  for(const [addr,val] of Object.entries(cells)){
   const re=new RegExp('<c\\b([^>]*\\br="'+addr+'"[^>]*?)(?:\\s*/>|>([\\s\\S]*?)</c>)');
   if(!re.test(sheet))throw Error('Thiếu ô '+addr+' trong mẫu.');
-  sheet=sheet.replace(re,(_,attrs,body)=>{attrs=attrs.replace(/\s+t="[^"]*"/g,'');if(/^B\d+$/.test(addr))attrs=attrs.replace(/\bs="(\d+)"/,(_,id)=>'s="'+regularStyle(Number(id))+'"');if(val===null)return '<c'+attrs+'/>';const formula=(body||'').match(/<f(?:\s[^>]*)?>[\s\S]*?<\/f>/)?.[0];if(typeof val==='number')return '<c'+attrs+'>'+(addr==='C72'?'<f>MIN(100,D71+E71)</f>':formula||'')+'<v>'+val+'</v></c>';return '<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+esc(val)+'</t></is></c>'});
+  sheet=sheet.replace(re,(_,attrs,body)=>{attrs=attrs.replace(/\s+t="[^"]*"/g,'');if(/^B\d+$/.test(addr))attrs=attrs.replace(/\bs="(\d+)"/,(_,id)=>'s="'+regularStyle(Number(id),val==='Không')+'"');if(val===null)return '<c'+attrs+'/>';const formula=(body||'').match(/<f(?:\s[^>]*)?>[\s\S]*?<\/f>/)?.[0];if(typeof val==='number')return '<c'+attrs+'>'+(addr==='C72'?'<f>MIN(100,D71+E71)</f>':formula||'')+'<v>'+val+'</v></c>';return '<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+esc(val)+'</t></is></c>'});
  }
+ const merge=cells.B15==='Không'?'B15:B22':cells.B17==='Không'?'B17:B22':null;
+ if(merge)sheet=sheet.replace(/<mergeCells count="(\d+)">([\s\S]*?)<\/mergeCells>/,(_,count,body)=>'<mergeCells count="'+(Number(count)+1)+'">'+body+'<mergeCell ref="'+merge+'"/></mergeCells>');
  // Keep original template row sizes unless a long activity list needs extra space.
  for(const [addr,val] of Object.entries(cells)){if(!addr.startsWith('B')||typeof val!=='string')continue;const row=addr.slice(1),lines=val.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/48)),0),needed=Math.min(409,lines*16+10);
  sheet=sheet.replace(new RegExp('<row r="'+row+'"[^>]*>'),tag=>{const h=Number(tag.match(/\bht="([^"]+)"/)?.[1]||18);return needed>h?tag.replace(/\sht="[^"]*"/,'').replace(/\scustomHeight="[^"]*"/,'').replace('>',' ht="'+needed+'" customHeight="1">'):tag})}
