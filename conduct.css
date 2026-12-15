@@ -27,3 +27,14 @@
 
 /* Account stays in the welcome header, separate from the six feature tiles. */
 #studentNav .student-welcome{display:flex;align-items:center;justify-content:space-between;gap:10px}#studentNav .student-welcome>h2{flex:1;min-width:0;overflow-wrap:anywhere}#studentNav .student-account-action{flex:0 0 auto;margin:0!important;min-height:40px;white-space:nowrap;justify-content:center;padding:6px 0 6px 6px!important;gap:5px;font-size:14px!important;box-shadow:none!important}#studentNav .student-account-action span{display:flex;align-items:center}#studentNav .student-account-action svg{width:21px;height:21px}#studentNav .student-account-action[aria-pressed=true]{color:#07594b!important;font-weight:650}#studentNav .student-account-action[hidden]{display:none!important}
+
+/* Compact status at group and criterion level. */
+#conductPanel .conduct-progress-row{row-gap:5px!important;padding:10px 3px!important;min-height:0}
+#conductPanel .conduct-progress{display:grid!important;gap:4px;width:100%;min-width:0;grid-column:1/3}
+#conductPanel .conduct-progress-track{display:block!important;width:100%;height:5px;background:#e3e9e5;border-radius:6px;overflow:hidden}
+#conductPanel .conduct-progress-fill{display:block!important;background:#d5a252;height:100%;border-radius:6px}
+#conductPanel .conduct-progress-fill.is-full{background:#176654}
+#conductPanel .conduct-progress-meta{display:flex!important;justify-content:space-between;gap:6px;font-size:12px;font-weight:500;line-height:1.35;text-align:left}
+#conductPanel .conduct-missing{color:#8e621d}
+#conductPanel .conduct-complete{color:#176654}
+#conductPanel .conduct-criterion-inline>.conduct-progress{margin:6px 0 4px}
