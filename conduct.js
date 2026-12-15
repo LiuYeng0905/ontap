@@ -206,12 +206,14 @@ export const directEntry=(entries,c,key='score')=>entries.find(e=>e.criterion===
 export const roleScore=entries=>{const value=Number((directEntry(entries,'V.2','role')||directEntry(entries,'V.2'))?.points);return value===10||value===8?value:5};
 export const roleName=entries=>{const r=directEntry(entries,'V.2','role');return roleOptions[roleScore(entries)]?.includes(r?.title)?r.title:''};
 export const absenceEntries=entries=>entries.filter(e=>e.criterion==='I.2'&&/^absence-\d{4}-\d{2}-\d{2}$/.test(e.entry_key)).sort((a,b)=>a.entry_key.localeCompare(b.entry_key));
-export const absenceCount=entries=>absenceEntries(entries).reduce((a,e)=>a+Math.max(0,Math.min(2,Number(e.points)||0)),0);
-export const conductBaseline=entries=>Math.max(0,Math.min(15,Number(directEntry(entries,'I.2')?.points??15)));
+export const absenceCount=entries=>{
+ const count=directEntry(entries,'I.2','absence-count');
+ return count?Math.max(0,Math.min(100,Number(count.points)||0)):absenceEntries(entries).reduce((a,e)=>a+Math.max(0,Math.min(2,Number(e.points)||0)),0);
+};
 export const gradePoints=value=>value>=9?5:value>=8?4:value>=7?3:value>=5?2:0;
 export const gpaEntry=entries=>directEntry(entries,'II.4','gpa');
 export function calculateConduct(entries){
- const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=c[0]==='V.2'?roleScore(entries):c[0]==='I.2'?Math.max(0,conductBaseline(entries)-absenceCount(entries)):c[0]==='II.4'&&gpaEntry(entries)?gradePoints(Number(gpaEntry(entries).title)):entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
+ const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=c[0]==='V.2'?roleScore(entries):c[0]==='I.2'?Math.max(0,15-absenceCount(entries)):c[0]==='II.4'&&gpaEntry(entries)?gradePoints(Number(gpaEntry(entries).title)):entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
  const base=totals.reduce((a,g)=>a+g.base,0),extra=Math.min(10,totals.reduce((a,g)=>a+g.extra,0));
  return {groups:totals,base,extra,total:Math.min(100,base+extra)};
 }
@@ -288,17 +290,11 @@ export function createConduct({host,db,userId,isCurrent}){
   formArea.replaceChildren(entryForm(c,existing,defaultType));formArea.querySelector('input')?.focus();
  }
  function absencePanel(c){
-  const wrap=el('div',undefined,'conduct-direct'),data=rows(),base=conductBaseline(data);
-  const f=el('form',undefined,'conduct-editor'),label=el('label','Điểm trước khi trừ vắng không phép'),input=el('input');input.type='number';input.min='0';input.max='15';input.step='1';input.required=true;input.value=base;input.inputMode='numeric';label.append(input);
-  const submit=el('button','Lưu điểm');submit.type='submit';f.append(label,submit);f.onsubmit=e=>{e.preventDefault();const n=Number(input.value);if(input.value!==''&&Number.isInteger(n)&&n>=0&&n<=15&&n!==base)void save(c[0],'score','',n)};
-  wrap.append(f);
-  const af=el('form',undefined,'conduct-editor'),dl=el('label','Ngày vắng không phép'),date=el('input');date.type='date';date.required=true;dl.append(date);
-  const sl=el('label','Số buổi vắng'),count=el('select');for(const n of [1,2]){const o=el('option',n+' buổi');o.value=n;count.append(o)}sl.append(count);
-  const add=el('button','Thêm / cập nhật ngày vắng');add.type='submit';af.append(dl,sl,add);
-  af.onsubmit=e=>{e.preventDefault();if(!/^\d{4}-\d{2}-\d{2}$/.test(date.value)||![1,2].includes(Number(count.value)))return;void save(c[0],'absence-'+date.value,date.value,Number(count.value))};
-  wrap.append(af);
-  if(absenceEntries(data).length){const list=el('div',undefined,'conduct-entries');for(const r of absenceEntries(data)){const line=el('div',undefined,'conduct-entry'),info=el('div',undefined,'conduct-entry-name'),day=r.entry_key.slice(8);info.append(el('strong',day.split('-').reverse().join('/')),el('span','Vắng không phép (-'+r.points+' điểm)'));line.append(info,button('Sửa',()=>{date.value=day;count.value=r.points;date.focus()},'conduct-small'),button('Xóa',()=>{if(confirm('Xóa ngày vắng này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}wrap.append(list)}
-  return wrap;
+  const wrap=el('div',undefined,'conduct-direct'),count=absenceCount(rows());
+  const form=el('form',undefined,'conduct-editor'),label=el('label','Số buổi vắng không phép'),input=el('input');input.type='number';input.min='0';input.max='100';input.step='1';input.required=true;input.value=count;input.inputMode='numeric';label.append(input);
+  const submit=el('button','Lưu');submit.type='submit';form.append(label,submit);
+  form.onsubmit=e=>{e.preventDefault();const n=Number(input.value);if(input.value!==''&&Number.isInteger(n)&&n>=0&&n<=100&&n!==count)void save(c[0],'absence-count','Số buổi vắng không phép',n)};
+  wrap.append(form);return wrap;
  }
  function gradePanel(c){
   const wrap=el('div',undefined,'conduct-direct'),r=gpaEntry(rows()),legacy=directEntry(rows(),c[0]);
@@ -374,7 +370,7 @@ export function createConduct({host,db,userId,isCurrent}){
    if(busy)return;launch.disabled=true;
    try{
     const term=semester;
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=5'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('full_name').order('sort_order')]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=6'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('full_name').order('sort_order')]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     exportRoster=result.data;
