@@ -329,7 +329,7 @@ export function createConduct({host,db,userId,isCurrent}){
   wrap.append(guide(c));return wrap;
  }
  function excelAction(){
-  const area=el('div',undefined,'conduct-export-area'),launch=button('↓ Xuất Excel',async()=>{
+  const area=el('div',undefined,'conduct-export-area'),launch=button('Xuất Excel',async()=>{
    if(busy)return;launch.disabled=true;
    try{
     const mod=await import('./conduct-export.js?v=1');if(!valid()||!area.isConnected)return;
