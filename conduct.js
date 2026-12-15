@@ -328,13 +328,29 @@ export function createConduct({host,db,userId,isCurrent}){
   }
   wrap.append(guide(c));return wrap;
  }
+ function excelAction(){
+  const area=el('div',undefined,'conduct-export-area'),launch=button('↓ Xuất Excel',async()=>{
+   if(busy)return;launch.disabled=true;
+   try{
+    const mod=await import('./conduct-export.js?v=1');if(!valid()||!area.isConnected)return;
+    const data=rows().slice(),term=semester,stats=calculateConduct(data),questions=mod.reviewItems(data);
+    if(!questions.length){mod.downloadConductExcel(data,term,stats,{});launch.disabled=false;return}
+    const form=el('form',undefined,'conduct-editor');form.append(el('strong','Xác nhận một số nội dung trước khi xuất'));
+    const fields=[];
+    for(const q of questions){const label=el('label',q.label),select=el('select');select.required=true;const empty=el('option','Chọn nội dung');empty.value='';select.append(empty);for(const [value,title] of q.options){const opt=el('option',title);opt.value=value;select.append(opt)}label.append(select);form.append(label);fields.push([q.id,select])}
+    const actions=el('div',undefined,'conduct-editor-actions'),submit=el('button','Tải Excel');submit.type='submit';actions.append(button('Hủy',()=>area.replaceChildren(launch),'conduct-secondary'),submit);form.append(actions);launch.disabled=false;
+    form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||semester!==term)return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])));area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
+    area.replaceChildren(form);
+   }catch{if(valid()){launch.disabled=false;setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}}
+  },'conduct-export');area.append(launch);return area;
+ }
  function render(){
   if(!valid())return;
   const s=calculateConduct(rows());host.replaceChildren();
   const header=el('div',undefined,'conduct-line');header.append(el('h2','Điểm rèn luyện'));
   const select=el('select');select.setAttribute('aria-label','Học kỳ');for(let n=1;n<=6;n++){const o=el('option','HK '+n);o.value=n;select.append(o)}select.value=semester;
   select.onchange=()=>{semester=Number(select.value);groupIndex=-1;expandedTypes.clear();try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};
-  header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra));status();
+  header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra),excelAction());status();
   const labels=['Nội quy','Học tập','Phong trào','Cộng đồng','Trách nhiệm và thành tích'];
   groups.forEach((g,i)=>{
    host.append(navRow(g[0]+'. '+labels[i],s.groups[i],i));
