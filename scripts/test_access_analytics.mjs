@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {createVisitorRecorder,SESSION_MS,VISIT_KEY} from '../visitor-analytics.js';
-import {createStudentRecorder} from '../analytics.js';
+import {createVisitorRecorder,SESSION_MS,VISIT_KEY,STUDENT_FEATURE_TABS} from '../visitor-analytics.js';
+import {createStudentRecorder,FEATURE_NAMES} from '../analytics.js';
 import {analyticsDisabled,browserState} from '../analytics-identity.js';
 const makeStorage=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),clear:()=>map.clear()}};
 const storage=makeStorage(),backup=makeStorage();
@@ -32,4 +32,6 @@ const disabled=()=>true;
 await createVisitorRecorder({storage,backup,now:()=>ts,uuid,disabled,send:async()=>{throw Error('unexpected visit')}})();
 await createStudentRecorder({getDb:()=>{throw Error('unexpected student request')},getProfile:()=>profile,storage:()=>storage,now:()=>ts,disabled})();
 assert.equal(calls.length,before);assert.equal(studentCalls,2);
+assert.equal(STUDENT_FEATURE_TABS.conduct,'conduct');
+assert.equal(FEATURE_NAMES.conduct,'Điểm rèn luyện');
 console.log('PASS: stable browser ID, session backup, navigation dedup, day boundary, student/browser dedup, admin and QA exclusion.');

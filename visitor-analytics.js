@@ -2,6 +2,7 @@
 import {VISIT_KEY,browserState,writeBrowserState,browserBackup,withBrowserLock,analyticsDisabled} from './analytics-identity.js?v=1';
 export {VISIT_KEY};
 export const SESSION_MS=30*60*1000;
+export const STUDENT_FEATURE_TABS=Object.freeze({study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam',goals:'goals',conduct:'conduct'});
 export function createVisitorRecorder({storage,backup=browserBackup(),now=Date.now,uuid,send,disabled=analyticsDisabled}){
   let busy=false;
   return async function record(){
@@ -50,7 +51,7 @@ function start(){
 
   // Count deliberate opens, not background refreshes. Keep navigation non-blocking.
   const features={study:'study',grade:'grade_calc',absence:'attendance',schedule:'timetable','grade-lookup':'grade_lookup'};
-  const tabs={study:'study',wrong:'wrong',history:'history',reports:'reports',exam:'exam',goals:'goals'};
+  const tabs=STUDENT_FEATURE_TABS;
   const track=feature=>{
     if(!feature||document.body.dataset.portal==='admin'||analyticsDisabled())return;
     try{

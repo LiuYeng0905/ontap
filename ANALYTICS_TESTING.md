@@ -7,3 +7,6 @@ This opts that tab out of browser, feature and student analytics until the tab i
 Automated WebDriver contexts are also opted out. Do not use QA mode to validate counts recorded by normal visitors.
 Run `node scripts/test_access_analytics.mjs` for offline analytics checks.
 Existing rows are retained; anonymous historical IDs cannot safely be attributed to QA without evidence.
+
+## New features checklist
+For each new Hoho feature, remind the owner to add it to Statistics (Chức năng). Check the navigation event mapping in `visitor-analytics.js`, label in `analytics.js`, live `hoho_record_feature` allowlist and `access-analytics.sql`, cache versions, and tests. Preserve admin/QA exclusions and the 30-second deduplication rule.

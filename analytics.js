@@ -26,6 +26,7 @@ export function createStudentRecorder({getDb,getProfile,storage=()=>localStorage
     }catch{}finally{busy=false}
   };
 }
+export const FEATURE_NAMES=Object.freeze({study:'Ôn tập',grade_calc:'Tính điểm môn học',attendance:'Theo dõi số tiết nghỉ',timetable:'Thời khóa biểu',grade_lookup:'Tra cứu điểm',wrong:'Ôn câu sai',history:'Lịch sử ôn tập',reports:'Góp ý của tôi',exam:'Thi thử',exam_schedule:'Lịch ôn thi',goals:'Mục tiêu',conduct:'Điểm rèn luyện',support:'Tiếp năng lượng'});
 export function renderAnalytics(host,data){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  const fmt=n=>Number(n||0).toLocaleString('vi-VN');
@@ -53,7 +54,7 @@ export function renderAnalytics(host,data){
    content.append(el('small','Phiên cách nhau tối thiểu 30 phút. Dữ liệu cũ tối đa 1 lượt/ngày.','muted'));
   }else{
    if(!Array.isArray(data.features)){content.append(el('p','Chưa có dữ liệu chức năng.','muted'));return}
-   const names={study:'Ôn tập',grade_calc:'Tính điểm môn học',attendance:'Theo dõi số tiết nghỉ',timetable:'Thời khóa biểu',grade_lookup:'Tra cứu điểm',wrong:'Ôn câu sai',history:'Lịch sử ôn tập',reports:'Góp ý của tôi',exam:'Thi thử',exam_schedule:'Lịch ôn thi',goals:'Mục tiêu',support:'Tiếp năng lượng'};
+   const names=FEATURE_NAMES;
    const rows=Object.entries(names).map(([id,label])=>({label,...data.features.find(r=>r.feature===id)})).sort((a,b)=>(b.opens||0)-(a.opens||0));
    for(const [i,r] of rows.entries()){const right=detail(fmt(r.opens)+' lượt',fmt(r.browsers)+' trình duyệt');right.style.textAlign='right';right.style.color='#176b50';const row=line(detail(r.label),right,String(i+1)+'.');
     const counts=Array.isArray(r.browser_counts)?r.browser_counts.map(Number):[];
