@@ -370,7 +370,7 @@ export function createConduct({host,db,userId,isCurrent}){
    if(busy)return;launch.disabled=true;
    try{
     const term=semester;
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=6'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('full_name').order('sort_order')]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=7'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('full_name').order('sort_order')]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     exportRoster=result.data;

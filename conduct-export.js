@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=16';
+import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=17';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -41,7 +41,7 @@ export function exportCells(entries,semester,stats,answers={},studentName=''){
  const deduct=absenceCount(entries);
  set(14,deduct?null:'Chấp hành tốt (+15 điểm)');
  for(let r=15;r<=22;r++)set(r,null);
- if(deduct)set(16,'Vắng không phép (-'+deduct+' điểm)');
+ if(deduct)set(16,'Vắng học không phép '+deduct+' buổi ( - '+deduct+' điểm)');
  else set(15,'Không có');
  
  p=point(entries,'II.3');v=n(p);a=v===4?2:v===3?1:v===1?1:v===2?Number(answers['II.3']||0):0;b=v-a;
