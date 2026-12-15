@@ -221,7 +221,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
 export function createConduct({host,db,userId,isCurrent}){
  let semester=3,cache=new Map(),groupIndex=-1,busy=false,request=0,disposed=false,lastLoaded=0;
- const expandedTypes=new Map();let exportRoster=null;
+ const criterionOpen=new Map(),drafts=new Map(),editing=new Map();let exportRoster=null;
  try{const v=Number(localStorage.getItem('hoho-conduct-semester:'+userId));if(v>=1&&v<=6)semester=v}catch{}
  const valid=()=>!disposed&&isCurrent();
  const rows=()=>cache.get(semester)||[];
@@ -235,7 +235,7 @@ export function createConduct({host,db,userId,isCurrent}){
   if(result.error){host.replaceChildren(el('p','Chưa tải được điểm rèn luyện.'),button('Thử lại',()=>load(true)));return}
   cache.set(term,result.data||[]);lastLoaded=Date.now();render();
  }
- async function save(c,key,title,points,isDelete=false,type=null){
+ async function save(c,key,title,points,isDelete=false,type=null,onSaved=null){
   if(busy||!valid())return false;
   busy=true;const term=semester;
   host.querySelectorAll('input,button,select').forEach(n=>n.disabled=true);setStatus('');
@@ -247,13 +247,13 @@ export function createConduct({host,db,userId,isCurrent}){
    if(!valid())return false;
    const next=(cache.get(term)||[]).filter(e=>e.criterion!==c||e.entry_key!==key);
    if(!isDelete)next.push({criterion:c,entry_key:key,title,points,activity_type:type||null});
-   cache.set(term,next);render();return true;
+   cache.set(term,next);onSaved?.();render();return true;
   }catch{if(valid()){setStatus('Chưa lưu được. Vui lòng thử lại.');host.querySelectorAll('input,button,select').forEach(n=>n.disabled=false)}return false}
   finally{busy=false}
  }
  function toggleGroup(i){
   if(busy)return;
-  groupIndex=groupIndex===i?-1:i;
+  groupIndex=groupIndex===i?-1:i;criterionOpen.clear();editing.clear();
   render();
   const row=host.querySelector('[data-conduct-group="'+i+'"]');
   if(groupIndex===i&&row&&row.getBoundingClientRect().top<0)row.scrollIntoView({block:'nearest'});
@@ -273,21 +273,26 @@ export function createConduct({host,db,userId,isCurrent}){
  }
  function navRow(label,stat,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row conduct-progress-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',stat.base+'/'+stat.max),el('span','›','conduct-arrow'),progressBlock(stat.base,stat.max,stat.extra));return b}
  function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
- function entryForm(c,existing,defaultType){
-  const f=el('form',undefined,'conduct-editor');
-  const name=el('input');name.type='text';name.placeholder='VD: Hỗ trợ khám sức khỏe';name.required=true;name.maxLength=160;name.value=existing?.title||'';
-  const nameLabel=el('label','Tên phong trào');nameLabel.append(name);
-  const points=el('input');points.type='number';points.min='1';points.max='100';points.step='1';points.required=true;points.placeholder='0';points.value=existing?.points??'';points.inputMode='numeric';
-  const pointLabel=el('label','Số điểm được cộng');pointLabel.append(points);
-  const types=activityTypes[c[0]];let typeSelect=null;if(types){typeSelect=el('select');typeSelect.required=true;const empty=el('option','Chọn loại hoạt động');empty.value='';typeSelect.append(empty);for(const t of types){const option=el('option',t.label);option.value=t.id;typeSelect.append(option)}typeSelect.value=existing?.activity_type||defaultType||'';const label=el('label','Loại hoạt động');label.append(typeSelect);f.append(label);if(!existing){points.value=types.find(t=>t.id===typeSelect.value)?.points??'';typeSelect.onchange=()=>{points.value=types.find(t=>t.id===typeSelect.value)?.points??''}}}
-  const actions=el('div',undefined,'conduct-editor-actions'),add=el('button','Lưu');add.type='submit';
-  actions.append(button('Hủy',render,'conduct-secondary'),add);f.append(nameLabel,pointLabel,actions);
+ const suggestedPoints={'II.1':3,'II.2':4,'III.1':3,'IV.2':2,'V.3':3};
+ const pointHints={'II.1':'2, 3 hoặc 5 điểm theo hoạt động','V.3':'3, 4 hoặc 5 điểm theo khen thưởng'};
+ const draftKey=c=>semester+':'+c[0];
+ const draftFor=c=>{const key=draftKey(c);if(!drafts.has(key))drafts.set(key,{name:'',points:suggestedPoints[c[0]]??'',type:''});return drafts.get(key)};
+ function activityForm(c,existing=null){
+  const types=activityTypes[c[0]],draft=existing?editing.get(c[0]):draftFor(c),f=el('form',undefined,'conduct-quick-form');
+  const name=el('input');name.type='text';name.placeholder='Tên phong trào';name.required=true;name.maxLength=160;name.value=draft.name;name.setAttribute('aria-label','Tên phong trào '+c[0]);
+  const points=el('input');points.type='number';points.min='1';points.max='100';points.step='1';points.required=true;points.placeholder='Điểm';points.value=draft.points;points.inputMode='numeric';points.setAttribute('aria-label','Điểm cộng '+c[0]);
+  name.oninput=()=>draft.name=name.value;points.oninput=()=>draft.points=points.value;
+  let typeSelect=null;
+  if(types){typeSelect=el('select',undefined,'conduct-quick-type');typeSelect.required=true;typeSelect.setAttribute('aria-label','Loại hoạt động '+c[0]);const empty=el('option','Chọn loại hoạt động');empty.value='';typeSelect.append(empty);for(const t of types){const opt=el('option',t.label+' ('+t.hint+')');opt.value=t.id;typeSelect.append(opt)}typeSelect.value=draft.type;typeSelect.onchange=()=>{draft.type=typeSelect.value;draft.points=types.find(t=>t.id===draft.type)?.points??'';points.value=draft.points};f.append(typeSelect)}
+  const line=el('div',undefined,'conduct-quick-inputs'),submit=el('button',existing?'Lưu':'+','conduct-quick-submit');submit.type='submit';submit.setAttribute('aria-label',existing?'Lưu chỉnh sửa':'Thêm phong trào '+c[0]);line.append(name,points,submit);f.append(line);
+  if(existing)f.append(button('Hủy',()=>{editing.delete(c[0]);render()},'conduct-quick-cancel'));
+  else if(pointHints[c[0]])f.append(el('span',pointHints[c[0]],'conduct-quick-hint'));
   const key=existing?.entry_key||crypto.randomUUID();
-  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value);if(!name.value.trim()||!Number.isInteger(value)||value<1||value>100)return;void save(c[0],key,name.value.trim(),value,false,typeSelect?.value||null)};
+  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value),title=name.value.trim(),type=typeSelect?.value||null;if(!title||!Number.isInteger(value)||value<1||value>100||(types&&!types.some(t=>t.id===type)))return;
+   criterionOpen.set(c[0],true);
+   void save(c[0],key,title,value,false,type,()=>{if(existing)editing.delete(c[0]);else{draft.name='';draft.type=type||'';draft.points=types?.find(t=>t.id===type)?.points??suggestedPoints[c[0]]??''}});
+  };
   return f;
- }
- function showEditor(c,existing,formArea,defaultType){
-  formArea.replaceChildren(entryForm(c,existing,defaultType));formArea.querySelector('input')?.focus();
  }
  function absencePanel(c){
   const wrap=el('div',undefined,'conduct-direct'),count=absenceCount(rows());
@@ -325,52 +330,39 @@ export function createConduct({host,db,userId,isCurrent}){
   }
   return wrap;
  }
- function activityRows(c,items,area){
-  const list=el('div',undefined,'conduct-entries');
-  for(const r of items){const line=el('div',undefined,'conduct-entry');const data=el('div',undefined,'conduct-entry-name');data.append(el('strong',r.title),el('span','+'+r.points+' điểm'));line.append(data,button('Sửa',()=>showEditor(c,r,area),'conduct-small'),button('Xóa',()=>{if(confirm('Xóa phong trào này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}
+ function activityRows(c,items){
+  const list=el('div',undefined,'conduct-quick-list');
+  for(const r of items){
+   if(editing.get(c[0])?.key===r.entry_key){list.append(activityForm(c,r));continue}
+   const line=el('div',undefined,'conduct-quick-row'),title=el('span',r.title,'conduct-quick-name'),pts=el('span','+'+r.points+'đ','conduct-quick-score');
+   const edit=button('Sửa',()=>{if(busy)return;criterionOpen.set(c[0],true);editing.set(c[0],{key:r.entry_key,name:r.title,points:r.points,type:r.activity_type||''});render()},'conduct-quick-edit');
+   edit.setAttribute('aria-label','Sửa '+r.title);
+   const del=button('×',()=>{if(confirm('Xóa phong trào này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-quick-delete');del.setAttribute('aria-label','Xóa '+r.title);
+   line.append(title,pts,edit,del);list.append(line);
+  }
   return list;
  }
- function typedActivities(c,items){
-  const wrap=el('div',undefined,'conduct-type-list'),types=activityTypes[c[0]],panels=[];
-  const legacy=items.filter(e=>!types.some(t=>t.id===e.activity_type));
-  const sections=types.map(t=>({t,assigned:items.filter(e=>e.activity_type===t.id)}));
-  if(legacy.length)sections.push({t:{id:'legacy',label:'Hoạt động đã nhập trước đây',hint:'Chưa phân loại'},assigned:legacy});
-  function toggle(id){
-   if(busy)return;
-   const next=expandedTypes.get(c[0])===id?null:id;
-   if(next)expandedTypes.set(c[0],next);else expandedTypes.delete(c[0]);
-   for(const p of panels){const open=p.id===next;p.head.setAttribute('aria-expanded',String(open));p.body.hidden=!open}
-  }
-  for(const {t,assigned} of sections){
-   const sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area'),body=el('div',undefined,'conduct-type-body');
-   const label=el('span',undefined,'conduct-type-label');label.append(el('strong',t.label),el('span',t.hint));
-   const sum=assigned.reduce((a,e)=>a+Number(e.points||0),0);
-   const head=button('',()=>toggle(t.id),'conduct-type-toggle');
-   head.append(label,el('b',sum+'đ'),el('span','›','conduct-type-arrow'));
-   const open=expandedTypes.get(c[0])===t.id;head.setAttribute('aria-expanded',String(open));body.hidden=!open;
-   if(assigned.length)body.append(activityRows(c,assigned,area));
-   if(t.id!=='legacy')area.append(button('+ Thêm hoạt động',()=>showEditor(c,null,area,t.id),'conduct-type-new'));
-   body.append(area);sub.append(head,body);wrap.append(sub);panels.push({id:t.id,head,body});
+ function criterion(c,stat){
+  const wrap=el('div',undefined,'conduct-criterion-inline'),opened=criterionOpen.has(c[0])?criterionOpen.get(c[0]):stat.base<c[2];
+  const heading=button('',()=>{if(busy)return;criterionOpen.set(c[0],!opened);if(opened)editing.delete(c[0]);render()},'conduct-criterion-heading conduct-criterion-toggle');
+  heading.setAttribute('aria-expanded',String(opened));heading.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]),el('span','›','conduct-criterion-arrow'));wrap.append(heading,progressBlock(stat.base,c[2],stat.extra));
+  if(opened){
+   if(c[4])wrap.append(directScore(c));
+   else{
+    const items=rows().filter(e=>e.criterion===c[0]);
+    if(items.length)wrap.append(activityRows(c,items));
+    if(!editing.has(c[0]))wrap.append(activityForm(c));
+   }
+   wrap.append(guide(c));
   }
   return wrap;
- }
- function criterion(c,stat){
-  const wrap=el('div',undefined,'conduct-criterion-inline');
-  const heading=el('div',undefined,'conduct-criterion-heading');heading.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]));wrap.append(heading,progressBlock(stat.base,c[2],stat.extra));
-  if(c[4])wrap.append(directScore(c));
-  else{
-   const items=rows().filter(e=>e.criterion===c[0]);
-   if(activityTypes[c[0]])wrap.append(typedActivities(c,items));
-   else{const area=el('div',undefined,'conduct-form-area');area.append(button('+ Thêm phong trào',()=>showEditor(c,null,area),'conduct-add'));wrap.append(activityRows(c,items,area),area)}
-  }
-  wrap.append(guide(c));return wrap;
  }
  function excelAction(){
   const area=el('div',undefined,'conduct-export-area'),launch=button('Xuất Excel',async()=>{
    if(busy)return;launch.disabled=true;
    try{
     const term=semester;
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=8'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order')]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=9'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order')]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     exportRoster=result.data;
@@ -393,7 +385,7 @@ export function createConduct({host,db,userId,isCurrent}){
   const s=calculateConduct(rows());host.replaceChildren();
   const header=el('div',undefined,'conduct-line');header.append(el('h2','Điểm rèn luyện'));
   const select=el('select');select.setAttribute('aria-label','Học kỳ');for(let n=1;n<=6;n++){const o=el('option','HK '+n);o.value=n;select.append(o)}select.value=semester;
-  select.onchange=()=>{semester=Number(select.value);groupIndex=-1;expandedTypes.clear();try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};
+  select.onchange=()=>{semester=Number(select.value);groupIndex=-1;criterionOpen.clear();editing.clear();try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};
   header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra),excelAction());status();
   const labels=['Nội quy','Học tập','Phong trào','Cộng đồng','Trách nhiệm và thành tích'];
   groups.forEach((g,i)=>{
@@ -402,5 +394,5 @@ export function createConduct({host,db,userId,isCurrent}){
   });
   host.append(el('p','Điểm tự đánh giá, không phải điểm chính thức.','conduct-note'));
  }
- return {open:()=>load(!cache.has(semester)||Date.now()-lastLoaded>30000),back:()=>busy,clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear();exportRoster=null}};
+ return {open:()=>load(!cache.has(semester)||Date.now()-lastLoaded>30000),back:()=>busy,clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear();drafts.clear();criterionOpen.clear();editing.clear();exportRoster=null}};
 }
