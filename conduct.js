@@ -1,8 +1,8 @@
 export const groups=[
  ['I','Chấp hành nội quy',[['I.1','Chấp hành pháp luật',10,'Chấp hành tốt: 5 + 5 điểm.',true],['I.2','Nội quy nhà trường',15,'Chấp hành tốt: 15 điểm; tự trừ điểm vi phạm theo quy định.',true]]],
  ['II','Học tập',[['II.1','Hoạt động học thuật',6,'Hội thảo, tập huấn: 3đ; khảo sát: 2đ; nghiên cứu: 5đ.'],['II.2','Tham gia cuộc thi',5,'Cuộc thi hoặc đội tuyển: 4đ.'],['II.3','Sinh hoạt công dân',4,'Tham gia đầy đủ và bài thu hoạch đạt: 4đ; trừ điểm vắng.',true],['II.4','Kết quả học tập',5,'Điểm TB kỳ 5–<7: 2đ; 7–<8: 3đ; 8–<9: 4đ; từ 9: 5đ.',true]]],
- ['III','Hoạt động phong trào',[['III.1','Chính trị, văn nghệ, thể thao',10,'Hoạt động do trường tổ chức hoặc huy động: 3đ/lượt.'],['III.2','Tình nguyện, công tác xã hội',10,'Tình nguyện: 3đ; tuyên truyền: 1–2đ; hiến máu: 6đ; việc tốt theo quy định.']]],
- ['IV','Quan hệ cộng đồng',[['IV.1','Tình nguyện hè',4,'Hoạt động hè hoặc sinh viên năm nhất theo quy định: 4đ.',true],['IV.2','CLB, đội, nhóm',3,'Thành viên hoặc cộng tác viên: 2đ.'],['IV.3','Công trình thanh niên',8,'Địa chỉ đỏ, giao lưu: 3đ; công trình: 2–4đ.']]],
+ ['III','Hoạt động phong trào',[['III.1','Chính trị, văn nghệ, thể thao',10,'Hoạt động do trường tổ chức hoặc huy động: 3đ/lượt.'],['III.2','Tình nguyện, công tác xã hội',10,["Tình nguyện vì cộng đồng, đóng góp hoạt động xã hội, từ thiện do trường phát động: 3 điểm/hoạt động.","Công tác xã hội: thăm, chăm sóc gia đình chính sách, người già neo đơn, trẻ mồ côi; khám chữa bệnh từ thiện và hoạt động công ích khác: 3 điểm/hoạt động.","Lan tỏa thông tin tuyên truyền chủ điểm của trường trên mạng xã hội, có xác nhận: 1–2 điểm/lượt.","Việc tử tế: nhặt được của rơi trả lại 2 điểm/lượt; dũng cảm cứu người 5 điểm/lượt; việc tốt khác theo mức Phòng CTHSSV đề xuất.","Tình nguyện viên hỗ trợ hoạt động cấp trường: 3 điểm/hoạt động.","Hiến máu tình nguyện: 6 điểm/lần."]]]],
+ ['IV','Quan hệ cộng đồng',[['IV.1','Tình nguyện hè',4,'Hoạt động hè hoặc sinh viên năm nhất theo quy định: 4đ.',true],['IV.2','CLB, đội, nhóm',3,'Thành viên hoặc cộng tác viên: 2đ.'],['IV.3','Công trình thanh niên',8,["Chi đoàn tổ chức hành trình đến địa chỉ đỏ, bảo tàng, thư viện tỉnh: 3 điểm/lượt tham gia.","Giao lưu, kết nghĩa với chi đoàn khác: 3 điểm/hoạt động.","Đảm nhiệm công trình, phần việc thanh niên do Đoàn trường hoặc Phòng, Khoa phân công: 2–4 điểm theo đề xuất của đơn vị phụ trách."]]]],
  ['V','Trách nhiệm và thành tích',[['V.1','Sinh hoạt lớp, chi đoàn',5,'Tham gia đầy đủ: 5đ; trừ 1đ/lần vắng.',true],['V.2','Vai trò trong lớp và đoàn thể',10,'Ban cán sự/BCH: 10đ; tổ trưởng/phó, nhóm trưởng thực tập: 8đ; thành viên: 5đ.',true],['V.3','Khen thưởng',5,'Chứng chỉ: 3đ; giấy khen: 3đ; bằng khen tỉnh: 4đ; trung ương hoặc tập thể: 5đ.']]]
 ];
 export function calculateConduct(entries){
@@ -59,7 +59,7 @@ export function createConduct({host,db,userId,isCurrent}){
   return root;
  }
  function navRow(label,value,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',value),el('span','›','conduct-arrow'));return b}
- function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'),el('p',c[3]));return d}
+ function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
  function entryForm(c,existing){
   const f=el('form',undefined,'conduct-editor');
   const name=el('input');name.type='text';name.placeholder='VD: Hỗ trợ khám sức khỏe';name.required=true;name.maxLength=160;name.value=existing?.title||'';
