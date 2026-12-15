@@ -13,7 +13,7 @@ export function calculateConduct(entries){
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
 export function createConduct({host,db,userId,isCurrent}){
- let semester=3,cache=new Map(),opened=new Set(),busy=false,request=0,disposed=false;
+ let semester=3,cache=new Map(),groupIndex=-1,criterionIndex=-1,busy=false,request=0,disposed=false,lastLoaded=0;
  try{const v=Number(localStorage.getItem('hoho-conduct-semester:'+userId));if(v>=1&&v<=6)semester=v}catch{}
  const valid=()=>!disposed&&isCurrent();
  const rows=()=>cache.get(semester)||[];
@@ -25,7 +25,7 @@ export function createConduct({host,db,userId,isCurrent}){
   const result=await db.from('study_conduct_entries').select('criterion,entry_key,title,points').eq('user_id',userId).eq('semester',term).order('entry_key');
   if(!valid()||seq!==request)return;
   if(result.error){host.replaceChildren(el('p','Chưa tải được điểm rèn luyện.'),button('Thử lại',()=>load(true)));return}
-  cache.set(term,result.data||[]);render();
+  cache.set(term,result.data||[]);lastLoaded=Date.now();render();
  }
  async function save(c,key,title,points,isDelete=false){
   if(busy||!valid())return false;
@@ -43,36 +43,72 @@ export function createConduct({host,db,userId,isCurrent}){
   }catch{if(valid()){setStatus('Chưa lưu được. Vui lòng thử lại.');host.querySelectorAll('input,button,select').forEach(n=>n.disabled=false)}return false}
   finally{busy=false}
  }
+ function move(g=-1,c=-1){
+  if(busy)return;
+  groupIndex=g;criterionIndex=c;
+  history.pushState({...history.state,hohoConductView:{g,c}},'');
+  render();window.scrollTo(0,0);
+ }
+ function readView(){const v=history.state?.hohoConductView;groupIndex=Number.isInteger(v?.g)&&groups[v.g]?v.g:-1;criterionIndex=groupIndex>=0&&Number.isInteger(v?.c)&&groups[groupIndex][2][v.c]?v.c:-1}
+ function status(){const s=el('p','','conduct-status');s.setAttribute('role','status');host.append(s)}
+ function scoreCard(value,max,label,extra=0){
+  const root=el('div',undefined,'conduct-summary');root.append(el('span',label));
+  const score=el('div',undefined,'conduct-total');score.append(el('strong',String(value)),el('span',' / '+max));root.append(score);
+  const bar=el('div',undefined,'conduct-bar'),fill=el('div');fill.style.width=Math.min(100,100*value/max)+'%';bar.append(fill);root.append(bar);
+  if(extra)root.append(el('span','+'+extra+' điểm vượt khung','conduct-extra'));
+  return root;
+ }
+ function navRow(label,value,fn){const b=button('',fn,'conduct-nav-row');b.append(el('span',label),el('strong',value),el('span','›','conduct-arrow'));return b}
+ function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'),el('p',c[3]));return d}
  function entryForm(c,existing){
-  const f=el('form',undefined,'conduct-form');
-  const name=el('input');name.type='text';name.placeholder='Tên hoạt động';name.required=true;name.maxLength=160;name.value=existing?.title||'';name.setAttribute('aria-label','Tên hoạt động');
-  const points=el('input');points.type='number';points.min='1';points.max='100';points.step='1';points.required=true;points.placeholder='Điểm';points.value=existing?.points??'';points.setAttribute('aria-label','Điểm hoạt động');
-  const add=el('button',existing?'Lưu':'Thêm');add.type='submit';
-  f.append(name,points,add);
-  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value);if(!name.value.trim()||!Number.isInteger(value)||value<1||value>100)return;void save(c[0],existing?.entry_key||crypto.randomUUID(),name.value.trim(),value)};
+  const f=el('form',undefined,'conduct-editor');
+  const name=el('input');name.type='text';name.placeholder='VD: Hỗ trợ khám sức khỏe';name.required=true;name.maxLength=160;name.value=existing?.title||'';
+  const nameLabel=el('label','Tên phong trào');nameLabel.append(name);
+  const points=el('input');points.type='number';points.min='1';points.max='100';points.step='1';points.required=true;points.placeholder='0';points.value=existing?.points??'';points.inputMode='numeric';
+  const pointLabel=el('label','Số điểm được cộng');pointLabel.append(points);
+  const actions=el('div',undefined,'conduct-editor-actions'),add=el('button','Lưu');add.type='submit';
+  actions.append(button('Hủy',render,'conduct-secondary'),add);f.append(nameLabel,pointLabel,actions);
+  const key=existing?.entry_key||crypto.randomUUID();
+  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value);if(!name.value.trim()||!Number.isInteger(value)||value<1||value>100)return;void save(c[0],key,name.value.trim(),value)};
   return f;
  }
- function section(c,stat){
-  const box=el('div',undefined,'conduct-criterion'),header=el('div',undefined,'conduct-line');header.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]+'đ'));box.append(header,el('p',c[3],'conduct-rule'));
-  if(c[4]){
-   const r=rows().find(e=>e.criterion===c[0]&&e.entry_key==='score');const input=el('input');input.type='number';input.min='0';input.max=String(c[2]);input.step='1';input.placeholder='0';input.value=r?.points??'';input.setAttribute('aria-label','Điểm tự chấm '+c[0]);
-   const label=el('label','Điểm tự chấm','conduct-score');label.append(input);box.append(label);
-   input.onchange=()=>{const n=Number(input.value);if(!Number.isInteger(n)||n<0||n>c[2]){input.reportValidity();return}if(n!==(r?.points??0))void save(c[0],'score','',n)};
-  }else{
-   for(const r of rows().filter(e=>e.criterion===c[0])){
-    const line=el('div',undefined,'conduct-entry'),name=el('span',r.title),point=el('b','+'+r.points+'đ');line.append(name,point,button('Sửa',()=>line.replaceWith(entryForm(c,r)),'conduct-small'),button('Xóa',()=>{if(confirm('Xóa hoạt động này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));box.append(line);
-   }
-   box.append(entryForm(c));
+ function showEditor(c,existing){
+  const formArea=host.querySelector('.conduct-form-area');if(!formArea)return;formArea.replaceChildren(entryForm(c,existing));formArea.querySelector('input')?.focus();
+ }
+ function directScore(c){
+  const r=rows().find(e=>e.criterion===c[0]&&e.entry_key==='score'),value=r?.points??0;
+  const choices={'I.1':[0,5,10],'II.3':[0,1,2,3,4],'II.4':[0,2,3,4,5],'IV.1':[0,4],'V.1':[0,1,2,3,4,5],'V.2':[0,5,8,10]}[c[0]];
+  const wrap=el('div',undefined,'conduct-direct');wrap.append(el('h3','Chọn điểm tự chấm'));
+  if(choices){const grid=el('div',undefined,'conduct-options');for(const n of choices){const b=button(n+'đ',()=>{if(n!==value)void save(c[0],'score','',n)});b.setAttribute('aria-pressed',String(n===value));grid.append(b)}wrap.append(grid)}
+  else{
+   const input=el('input');input.type='number';input.min='0';input.max=String(c[2]);input.step='1';input.value=value;input.inputMode='numeric';input.setAttribute('aria-label','Điểm tự chấm '+c[0]);
+   const f=el('form',undefined,'conduct-direct-form'),submit=el('button','Lưu');submit.type='submit';f.append(input,submit);const commit=()=>{const n=Number(input.value);if(input.value!==''&&Number.isInteger(n)&&n>=0&&n<=c[2]&&n!==value)void save(c[0],'score','',n)};f.onsubmit=e=>{e.preventDefault();commit()};input.onchange=commit;wrap.append(f)
   }
-  return box;
+  return wrap;
  }
  function render(){
   if(!valid())return;
   const s=calculateConduct(rows());host.replaceChildren();
-  const header=el('div',undefined,'conduct-line');header.append(el('h2','Điểm rèn luyện'));const select=el('select');select.setAttribute('aria-label','Học kỳ');for(let n=1;n<=6;n++){const o=el('option','Học kỳ '+n);o.value=n;select.append(o)}select.value=semester;select.onchange=()=>{semester=Number(select.value);opened.clear();try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};header.append(select);host.append(header);
-  const summary=el('div',undefined,'conduct-summary');summary.append(el('span','Điểm tự đánh giá'),el('strong',s.total+' / 100'));const bar=el('div',undefined,'conduct-bar'),fill=el('div');fill.style.width=s.total+'%';bar.append(fill);summary.append(bar);const meta=el('div',undefined,'conduct-line');meta.append(el('span','Vượt khung: '+s.extra+'/10'),el('span','Còn thiếu: '+(100-s.total)));summary.append(meta);host.append(summary,el('p','Tự đánh giá, không phải điểm chính thức.','conduct-note'));
-  groups.forEach((g,i)=>{const v=s.groups[i],d=el('details',undefined,'conduct-group');d.open=opened.has(g[0]);d.ontoggle=()=>d.open?opened.add(g[0]):opened.delete(g[0]);const sum=el('summary');sum.append(el('span',g[0]+'. '+g[1]),el('b',v.base+'/'+v.max+'đ'));d.append(sum);g[2].forEach((c,j)=>d.append(section(c,v.items[j])));host.append(d)});
-  const status=el('p','','conduct-status');status.setAttribute('role','status');host.append(status);
+  const header=el('div',undefined,'conduct-line');
+  if(groupIndex<0){
+   header.append(el('h2','Điểm rèn luyện'));const select=el('select');select.setAttribute('aria-label','Học kỳ');for(let n=1;n<=6;n++){const o=el('option','HK '+n);o.value=n;select.append(o)}select.value=semester;select.onchange=()=>{semester=Number(select.value);try{localStorage.setItem('hoho-conduct-semester:'+userId,semester)}catch{}void load()};header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra));
+   const labels=['Nội quy','Học tập','Phong trào','Cộng đồng','Trách nhiệm và thành tích'];groups.forEach((g,i)=>host.append(navRow(g[0]+'. '+labels[i],s.groups[i].base+'/'+s.groups[i].max,()=>move(i))));
+   host.append(el('p','Điểm tự đánh giá, không phải điểm chính thức.','conduct-note'));status();return;
+  }
+  const g=groups[groupIndex],v=s.groups[groupIndex];
+  if(criterionIndex<0){
+   header.append(el('h2',g[0]+'. '+g[1]));host.append(header,scoreCard(v.base,v.max,'Điểm đã có',v.extra));
+   g[2].forEach((c,j)=>host.append(navRow(c[0]+' · '+c[1],v.items[j].base+'/'+c[2],()=>move(groupIndex,j))));status();return;
+  }
+  const c=g[2][criterionIndex],stat=v.items[criterionIndex];header.append(el('h2',c[0]+' · '+c[1]));host.append(header,scoreCard(stat.base,c[2],'Điểm đã có',stat.extra));
+  if(c[4])host.append(directScore(c));
+  else{
+   const items=rows().filter(e=>e.criterion===c[0]),list=el('div',undefined,'conduct-entries');
+   if(!items.length)list.append(el('p','Chưa có phong trào','conduct-empty'));
+   for(const r of items){const line=el('div',undefined,'conduct-entry');const data=el('div',undefined,'conduct-entry-name');data.append(el('strong',r.title),el('span','+'+r.points+' điểm'));line.append(data,button('Sửa',()=>showEditor(c,r),'conduct-small'),button('Xóa',()=>{if(confirm('Xóa phong trào này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}
+   const area=el('div',undefined,'conduct-form-area');area.append(button('+ Thêm phong trào',()=>showEditor(c),'conduct-add'));host.append(list,area);
+  }
+  host.append(guide(c));status();
  }
- return {open:()=>load(true),clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear()}};
+ return {open:()=>{readView();return load(!cache.has(semester)||Date.now()-lastLoaded>30000)},back:()=>{if(busy)return true;if(groupIndex<0)return false;history.back();return true},clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear()}};
 }
