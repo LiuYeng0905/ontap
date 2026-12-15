@@ -238,7 +238,12 @@ export function createConduct({host,db,userId,isCurrent}){
   root.append(el('span','Điểm vượt khung: '+extra+'/10','conduct-extra'));
   return root;
  }
- function navRow(label,value,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',value),el('span','›','conduct-arrow'));return b}
+ function progressBlock(base,max,extra){
+  const full=base>=max,wrap=el('span',undefined,'conduct-progress'),bar=el('span',undefined,'conduct-progress-track'),fill=el('span',undefined,full?'conduct-progress-fill is-full':'conduct-progress-fill');
+  fill.style.width=Math.max(0,Math.min(100,base/max*100))+'%';bar.setAttribute('aria-hidden','true');bar.append(fill);
+  const meta=el('span',undefined,'conduct-progress-meta');meta.append(el('span',full?'Đã đủ điểm':'Thiếu '+(max-base)+' điểm',full?'conduct-complete':'conduct-missing'));if(extra>0)meta.append(el('span','Dư '+extra+' điểm','conduct-complete'));wrap.append(bar,meta);return wrap;
+ }
+ function navRow(label,stat,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row conduct-progress-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',stat.base+'/'+stat.max),el('span','›','conduct-arrow'),progressBlock(stat.base,stat.max,stat.extra));return b}
  function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
  function entryForm(c,existing){
   const f=el('form',undefined,'conduct-editor');
@@ -269,7 +274,7 @@ export function createConduct({host,db,userId,isCurrent}){
  function criterion(c,stat){
   const wrap=el('div',undefined,'conduct-criterion-inline');
   const heading=el('div',undefined,'conduct-criterion-heading');heading.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]));wrap.append(heading);
-  if(stat.extra)wrap.append(el('span','+'+stat.extra+' vượt khung','conduct-criterion-extra'));
+  wrap.append(progressBlock(stat.base,c[2],stat.extra));
   if(c[4])wrap.append(directScore(c));
   else{
    const items=rows().filter(e=>e.criterion===c[0]),list=el('div',undefined,'conduct-entries'),area=el('div',undefined,'conduct-form-area');
@@ -287,7 +292,7 @@ export function createConduct({host,db,userId,isCurrent}){
   header.append(select);host.append(header,scoreCard(s.total,100,'Điểm hiện tại',s.extra));status();
   const labels=['Nội quy','Học tập','Phong trào','Cộng đồng','Trách nhiệm và thành tích'];
   groups.forEach((g,i)=>{
-   host.append(navRow(g[0]+'. '+labels[i],s.groups[i].base+'/'+s.groups[i].max,i));
+   host.append(navRow(g[0]+'. '+labels[i],s.groups[i],i));
    if(groupIndex===i){const details=el('div',undefined,'conduct-inline');g[2].forEach((c,j)=>details.append(criterion(c,s.groups[i].items[j])));host.append(details)}
   });
   host.append(el('p','Điểm tự đánh giá, không phải điểm chính thức.','conduct-note'));
