@@ -370,7 +370,7 @@ export function createConduct({host,db,userId,isCurrent}){
    if(busy)return;launch.disabled=true;
    try{
     const term=semester;
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=7'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('full_name').order('sort_order')]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=8'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order')]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     exportRoster=result.data;
@@ -383,7 +383,7 @@ export function createConduct({host,db,userId,isCurrent}){
     const fields=[];
     for(const q of questions){const label=el('label',q.label),field=el(q.number?'input':'select');field.required=true;if(q.number){field.type='number';field.min=q.min;field.max=q.max;field.step='0.01';field.inputMode='decimal'}else{const empty=el('option','Chọn nội dung');empty.value='';field.append(empty);for(const [value,title] of q.options){const opt=el('option',title);opt.value=value;field.append(opt)}}label.append(field);form.append(label);fields.push([q.id,field])}
     const actions=el('div',undefined,'conduct-editor-actions'),submit=el('button','Tải Excel');submit.type='submit';actions.append(button('Hủy',()=>area.replaceChildren(launch),'conduct-secondary'),submit);form.append(actions);launch.disabled=false;
-    form.onsubmit=e=>{e.preventDefault();if(busy||!valid()||semester!==term||!exportRoster.some(r=>r.full_name===nameSelect.value))return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])),nameSelect.value);area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
+    form.onsubmit=e=>{e.preventDefault();const student=exportRoster?.find(r=>r.full_name===nameSelect.value);if(busy||!valid()||semester!==term||!student)return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])),student.full_name,student.sort_order);area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
     area.replaceChildren(form);
    }catch{if(valid()){launch.disabled=false;setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}}
   },'conduct-export');area.append(launch);return area;

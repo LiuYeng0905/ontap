@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=17';
+import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=18';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -24,7 +24,7 @@ export function reviewItems(entries){
  return out;
 }
 export const academicYear=semester=>semester<=2?'2025-2026':semester<=4?'2026-2027':'2027-2028';
-export const conductFilename=studentName=>String(studentName).normalize('NFC').trim().replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
+export const conductFilename=(studentName,sortOrder)=>{const n=Number(sortOrder);if(!Number.isInteger(n)||n<1)throw Error('Thiếu số thứ tự sinh viên');return String(n).padStart(2,'0')+'.'+String(studentName).normalize('NFC').trim().replace(/[\\/:*?"<>|]/g,'')+'.xlsx'};
 export function exportCells(entries,semester,stats,answers={},studentName=''){
  const cells={A7:'- Họ tên sinh viên: '+studentName+'\n- Lớp: DS25.02A\n- Khoa: Dược\n- Học kỳ: '+semester+'\n- Năm học: '+academicYear(semester)+'\n- Link minh chứng hồ sơ cá nhân:'};
  const set=(row,val)=>{cells['B'+row]=val};
@@ -87,4 +87,4 @@ function crc(bytes){let n=0xffffffff;for(const b of bytes)n=crcTable[(n^b)&255]^
 function zip(files){const parts=[],central=[];let offset=0,total=0;for(const [path,value] of Object.entries(files)){const name=encoder.encode(path),data=encoder.encode(value),sum=crc(data),h=new Uint8Array(30+name.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,2048,true);v.setUint16(12,33,true);v.setUint32(14,sum,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);h.set(name,30);parts.push(h,data);const c=new Uint8Array(46+name.length),d=new DataView(c.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,2048,true);d.setUint16(14,33,true);d.setUint32(16,sum,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,name.length,true);d.setUint32(42,offset,true);c.set(name,46);central.push(c);offset+=h.length+data.length;total+=c.length}
  const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,central.length,true);e.setUint16(10,central.length,true);e.setUint32(12,total,true);e.setUint32(16,offset,true);return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 export function makeConductExcel(entries,semester,stats,answers,studentName){const {sheet,styles}=sheetXml(exportCells(entries,semester,stats,answers,studentName));return zip({...template,'xl/worksheets/sheet1.xml':sheet,'xl/styles.xml':styles})}
-export function downloadConductExcel(entries,semester,stats,answers,studentName){if(!studentName?.trim())throw Error('Chọn họ tên');const blob=makeConductExcel(entries,semester,stats,answers,studentName),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=conductFilename(studentName);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+export function downloadConductExcel(entries,semester,stats,answers,studentName,sortOrder){if(!studentName?.trim())throw Error('Chọn họ tên');const filename=conductFilename(studentName,sortOrder);const blob=makeConductExcel(entries,semester,stats,answers,studentName),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
