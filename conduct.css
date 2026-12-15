@@ -60,3 +60,5 @@
 #conductPanel .conduct-type-body .conduct-small{font-size:13px;padding:7px!important}
 #conductPanel .conduct-type-new{background:transparent!important;color:#176654!important;border:0!important;box-shadow:none!important;font-size:14px!important;font-weight:500;text-align:left;width:100%;padding:8px 0!important;min-height:36px}
 #conductPanel .conduct-editor select{font-size:16px;width:100%;padding:10px}
+
+#conductPanel .conduct-export-area{margin:0 0 8px;text-align:right}#conductPanel .conduct-export{background:transparent!important;color:#176654!important;border:0!important;box-shadow:none!important;padding:7px 2px!important;font-size:14px!important;font-weight:550;min-height:40px}#conductPanel .conduct-export-area form{text-align:left;padding:8px 0 12px}#conductPanel .conduct-export-area form>strong{font-size:14px;color:#203d34}
