@@ -40,7 +40,7 @@ export function exportCells(entries,semester,stats,answers={}){
  p=point(entries,'II.4');v=n(p);for(let r=34;r<=37;r++)set(r,!p?'Chưa tự chấm':v===r-32?'Mức điểm tự chấm: '+v+' điểm':'Không áp dụng');
  p=point(entries,'IV.1');v=n(p);set(50,!p?'Chưa tự chấm':v===0?'Không tham gia':answers['IV.1']==='first'?'Sinh viên năm nhất (+4 điểm)':'Tham gia hoạt động hè (+4 điểm)');
  p=point(entries,'V.1');set(61,participation(p?n(p):undefined,5));
- p=point(entries,'V.2');v=n(p);set(63,!p?'Chưa tự chấm':v===10?'Vai trò cán bộ theo tiêu chí (+10 điểm)':v===8?'Tổ trưởng, tổ phó hoặc nhóm trưởng (+8 điểm)':v===5?'Thành viên lớp (+5 điểm)':'Không có điểm');
+ v=stats.groups[4].items[1].base;set(63,v===10?'Vai trò cán bộ theo tiêu chí (+10 điểm)':v===8?'Tổ trưởng, tổ phó hoặc nhóm trưởng (+8 điểm)':'Thành viên lớp (+5 điểm)');
  const positions=[[9,[[10,11],[13,14]]],[23,[[24,25],[27,28],[30,31],[33,34]]],[38,[[39,40],[41,42]]],[48,[[49,50],[52,53],[55,56]]],[59,[[60,61],[62,63],[64,65]]]];
  positions.forEach(([g,rs],i)=>{const s=stats.groups[i];cells['D'+g]=s.base;cells['E'+g]=s.extra;rs.forEach(([r,detail],j)=>{const it=s.items[j];cells['D'+r]=it.base;cells['E'+r]=it.extra;if(r!==10){cells['D'+detail]=it.base;cells['E'+detail]=it.extra}})});
  cells.D71=stats.base;cells.E71=stats.extra;cells.C72=stats.total;
