@@ -185,6 +185,21 @@ export const groups=[
   ]
  ]
 ];
+export const activityTypes={
+ 'III.2':[
+ {id:'community',label:'Tình nguyện vì cộng đồng, từ thiện',hint:'3đ/hoạt động',points:3},
+ {id:'social',label:'Công tác xã hội, hoạt động công ích',hint:'3đ/hoạt động',points:3},
+ {id:'outreach',label:'Lan tỏa thông tin tuyên truyền',hint:'1–2đ/lượt',points:1},
+ {id:'kindness',label:'Việc tử tế, hành động dũng cảm',hint:'2đ, 5đ hoặc mức được đề xuất',points:2},
+ {id:'school_volunteer',label:'Tình nguyện viên cấp trường',hint:'3đ/hoạt động',points:3},
+ {id:'blood',label:'Hiến máu tình nguyện',hint:'6đ/lần',points:6}
+ ],
+ 'IV.3':[
+ {id:'heritage',label:'Địa chỉ đỏ, bảo tàng, thư viện tỉnh',hint:'3đ/lượt',points:3},
+ {id:'exchange',label:'Giao lưu, kết nghĩa chi đoàn',hint:'3đ/hoạt động',points:3},
+ {id:'project',label:'Công trình, phần việc thanh niên',hint:'2–4đ/hoạt động',points:2}
+ ]
+};
 export function calculateConduct(entries){
  const totals=groups.map(g=>{const items=g[2].map(c=>{const raw=entries.filter(e=>e.criterion===c[0]).reduce((a,e)=>a+Math.max(0,Number(e.points)||0),0);return {raw,base:Math.min(raw,c[2]),extra:c[4]?0:Math.max(0,raw-c[2])}});return {items,base:items.reduce((a,i)=>a+i.base,0),extra:items.reduce((a,i)=>a+i.extra,0),max:g[2].reduce((a,c)=>a+c[2],0)}});
  const base=totals.reduce((a,g)=>a+g.base,0),extra=Math.min(10,totals.reduce((a,g)=>a+g.extra,0));
@@ -202,23 +217,23 @@ export function createConduct({host,db,userId,isCurrent}){
   const term=semester,seq=++request;
   if(!force&&cache.has(term)){render();return}
   host.replaceChildren(el('p','Đang tải điểm rèn luyện…','muted'));
-  const result=await db.from('study_conduct_entries').select('criterion,entry_key,title,points').eq('user_id',userId).eq('semester',term).order('entry_key');
+  const result=await db.from('study_conduct_entries').select('criterion,entry_key,title,points,activity_type').eq('user_id',userId).eq('semester',term).order('entry_key');
   if(!valid()||seq!==request)return;
   if(result.error){host.replaceChildren(el('p','Chưa tải được điểm rèn luyện.'),button('Thử lại',()=>load(true)));return}
   cache.set(term,result.data||[]);lastLoaded=Date.now();render();
  }
- async function save(c,key,title,points,isDelete=false){
+ async function save(c,key,title,points,isDelete=false,type=null){
   if(busy||!valid())return false;
   busy=true;const term=semester;
   host.querySelectorAll('input,button,select').forEach(n=>n.disabled=true);setStatus('');
   try{
    const table=db.from('study_conduct_entries');
-   const record={user_id:userId,semester:term,criterion:c,entry_key:key,title,points};
+   const record={user_id:userId,semester:term,criterion:c,entry_key:key,title,points,activity_type:type||null};
    const result=isDelete?await table.delete().eq('user_id',userId).eq('semester',term).eq('criterion',c).eq('entry_key',key):await table.upsert(record,{onConflict:'user_id,semester,criterion,entry_key'});
    if(result.error)throw result.error;
    if(!valid())return false;
    const next=(cache.get(term)||[]).filter(e=>e.criterion!==c||e.entry_key!==key);
-   if(!isDelete)next.push({criterion:c,entry_key:key,title,points});
+   if(!isDelete)next.push({criterion:c,entry_key:key,title,points,activity_type:type||null});
    cache.set(term,next);render();return true;
   }catch{if(valid()){setStatus('Chưa lưu được. Vui lòng thử lại.');host.querySelectorAll('input,button,select').forEach(n=>n.disabled=false)}return false}
   finally{busy=false}
@@ -245,20 +260,21 @@ export function createConduct({host,db,userId,isCurrent}){
  }
  function navRow(label,stat,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row conduct-progress-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',stat.base+'/'+stat.max),el('span','›','conduct-arrow'),progressBlock(stat.base,stat.max,stat.extra));return b}
  function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
- function entryForm(c,existing){
+ function entryForm(c,existing,defaultType){
   const f=el('form',undefined,'conduct-editor');
   const name=el('input');name.type='text';name.placeholder='VD: Hỗ trợ khám sức khỏe';name.required=true;name.maxLength=160;name.value=existing?.title||'';
   const nameLabel=el('label','Tên phong trào');nameLabel.append(name);
   const points=el('input');points.type='number';points.min='1';points.max='100';points.step='1';points.required=true;points.placeholder='0';points.value=existing?.points??'';points.inputMode='numeric';
   const pointLabel=el('label','Số điểm được cộng');pointLabel.append(points);
+  const types=activityTypes[c[0]];let typeSelect=null;if(types){typeSelect=el('select');typeSelect.required=true;const empty=el('option','Chọn loại hoạt động');empty.value='';typeSelect.append(empty);for(const t of types){const option=el('option',t.label);option.value=t.id;typeSelect.append(option)}typeSelect.value=existing?.activity_type||defaultType||'';const label=el('label','Loại hoạt động');label.append(typeSelect);f.append(label);if(!existing){points.value=types.find(t=>t.id===typeSelect.value)?.points??'';typeSelect.onchange=()=>{points.value=types.find(t=>t.id===typeSelect.value)?.points??''}}}
   const actions=el('div',undefined,'conduct-editor-actions'),add=el('button','Lưu');add.type='submit';
   actions.append(button('Hủy',render,'conduct-secondary'),add);f.append(nameLabel,pointLabel,actions);
   const key=existing?.entry_key||crypto.randomUUID();
-  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value);if(!name.value.trim()||!Number.isInteger(value)||value<1||value>100)return;void save(c[0],key,name.value.trim(),value)};
+  f.onsubmit=e=>{e.preventDefault();const value=Number(points.value);if(!name.value.trim()||!Number.isInteger(value)||value<1||value>100)return;void save(c[0],key,name.value.trim(),value,false,typeSelect?.value||null)};
   return f;
  }
- function showEditor(c,existing,formArea){
-  formArea.replaceChildren(entryForm(c,existing));formArea.querySelector('input')?.focus();
+ function showEditor(c,existing,formArea,defaultType){
+  formArea.replaceChildren(entryForm(c,existing,defaultType));formArea.querySelector('input')?.focus();
  }
  function directScore(c){
   const r=rows().find(e=>e.criterion===c[0]&&e.entry_key==='score'),value=r?.points??0;
@@ -271,15 +287,32 @@ export function createConduct({host,db,userId,isCurrent}){
   }
   return wrap;
  }
+ function activityRows(c,items,area){
+  const list=el('div',undefined,'conduct-entries');
+  for(const r of items){const line=el('div',undefined,'conduct-entry');const data=el('div',undefined,'conduct-entry-name');data.append(el('strong',r.title),el('span','+'+r.points+' điểm'));line.append(data,button('Sửa',()=>showEditor(c,r,area),'conduct-small'),button('Xóa',()=>{if(confirm('Xóa phong trào này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}
+  return list;
+ }
+ function typedActivities(c,items){
+  const wrap=el('div',undefined,'conduct-type-list'),types=activityTypes[c[0]];
+  for(const t of types){
+   const assigned=items.filter(e=>e.activity_type===t.id),sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area'),line=el('div',undefined,'conduct-type-heading');
+   const label=el('div',undefined,'conduct-type-label');label.append(el('strong',t.label),el('span',t.hint));
+   const sum=assigned.reduce((a,e)=>a+Number(e.points||0),0);
+   const add=button('+',()=>showEditor(c,null,area,t.id),'conduct-type-add');add.setAttribute('aria-label','Thêm '+t.label);
+   line.append(label,el('b',sum+'đ'),add);sub.append(line,activityRows(c,assigned,area),area);wrap.append(sub);
+  }
+  const legacy=items.filter(e=>!types.some(t=>t.id===e.activity_type));
+  if(legacy.length){const sub=el('div',undefined,'conduct-type-item'),area=el('div',undefined,'conduct-form-area');sub.append(el('strong','Hoạt động đã nhập trước đây'),activityRows(c,legacy,area),area);wrap.append(sub)}
+  return wrap;
+ }
  function criterion(c,stat){
   const wrap=el('div',undefined,'conduct-criterion-inline');
-  const heading=el('div',undefined,'conduct-criterion-heading');heading.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]));wrap.append(heading);
-  wrap.append(progressBlock(stat.base,c[2],stat.extra));
+  const heading=el('div',undefined,'conduct-criterion-heading');heading.append(el('strong',c[0]+' · '+c[1]),el('b',stat.base+'/'+c[2]));wrap.append(heading,progressBlock(stat.base,c[2],stat.extra));
   if(c[4])wrap.append(directScore(c));
   else{
-   const items=rows().filter(e=>e.criterion===c[0]),list=el('div',undefined,'conduct-entries'),area=el('div',undefined,'conduct-form-area');
-   for(const r of items){const line=el('div',undefined,'conduct-entry');const data=el('div',undefined,'conduct-entry-name');data.append(el('strong',r.title),el('span','+'+r.points+' điểm'));line.append(data,button('Sửa',()=>showEditor(c,r,area),'conduct-small'),button('Xóa',()=>{if(confirm('Xóa phong trào này?'))void save(c[0],r.entry_key,r.title,r.points,true)},'conduct-small'));list.append(line)}
-   area.append(button('+ Thêm phong trào',()=>showEditor(c,null,area),'conduct-add'));wrap.append(list,area);
+   const items=rows().filter(e=>e.criterion===c[0]);
+   if(activityTypes[c[0]])wrap.append(typedActivities(c,items));
+   else{const area=el('div',undefined,'conduct-form-area');area.append(button('+ Thêm phong trào',()=>showEditor(c,null,area),'conduct-add'));wrap.append(activityRows(c,items,area),area)}
   }
   wrap.append(guide(c));return wrap;
  }
