@@ -3,3 +3,24 @@
 #conductPanel .conduct-nav-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto 12px;gap:12px;align-items:center;text-align:left;width:100%;min-height:56px;padding:13px 3px!important;border:0!important;border-bottom:1px solid #dce6e0!important;background:transparent!important;color:#203d34!important;border-radius:0!important;font-size:16px!important;font-weight:500;box-shadow:none!important}.conduct-nav-row strong{white-space:nowrap;font-size:15px;color:#176654}.conduct-arrow{font-size:24px;color:#74857e;text-align:right}.conduct-note,.conduct-status,.conduct-empty{font-size:13px;color:#52685e;text-align:center;margin:12px 0;line-height:1.4}.conduct-status:empty{display:none}
 #conductPanel .conduct-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:13px 2px;border-bottom:1px solid #e0e9e4}.conduct-entry-name{display:grid;gap:5px;overflow-wrap:anywhere}.conduct-entry-name strong{font-size:16px;font-weight:550}.conduct-entry-name span{color:#176654;font-size:14px}.conduct-small,.conduct-secondary{background:transparent!important;color:#176654!important;padding:8px!important;font-size:14px;border:0!important}.conduct-add{width:100%;margin:15px 0 6px;min-height:46px}.conduct-editor{display:grid;gap:13px;padding:14px 0;margin:0!important}.conduct-editor label{display:grid!important;gap:6px;font-size:14px;margin:0!important}.conduct-editor input,.conduct-direct-form input{font-size:16px!important;width:100%;padding:12px!important}.conduct-editor-actions,.conduct-direct-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.conduct-editor-actions button,.conduct-direct-form button{min-height:44px}.conduct-direct{padding:13px 0}.conduct-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.conduct-options button{min-height:47px;color:#176654;background:#fff;border:1px solid #dce6e0}.conduct-options button[aria-pressed=true]{background:#176654;color:#fff;border-color:#176654}.conduct-guide{margin:17px 0 0!important;background:transparent!important;border:0!important;border-top:1px solid #dce6e0!important;border-radius:0!important;padding:12px 2px!important;box-shadow:none!important;color:#52685e;font-size:14px}.conduct-guide p{line-height:1.55;margin:8px 0 0}.conduct-guide summary{cursor:pointer;font-size:14px}
 .student-account-action{display:flex;align-items:center;gap:6px;margin:8px 0 0 auto;background:transparent!important;color:#176654!important;border:0!important;padding:5px!important;font-size:14px!important}.student-account-action[hidden]{display:none!important}.conduct-history-link{width:100%;background:transparent!important;color:#176654!important;text-align:right;margin:4px 0 10px;padding:9px!important}
+
+/* Compact accordion: one group open; no nested navigation or extra scorecards. */
+#conductPanel .conduct-nav-row[aria-expanded=true]{color:#176654!important;border-bottom-color:transparent!important}
+.conduct-nav-row[aria-expanded=true] .conduct-arrow{transform:rotate(90deg)}
+.conduct-inline{margin:0 0 4px;padding:0 8px 8px 12px;border-left:2px solid #d2e5db;border-bottom:1px solid #dce6e0}
+.conduct-criterion-inline{padding:12px 0;border-bottom:1px solid #e0e9e4}
+.conduct-criterion-inline:last-child{border-bottom:0}
+.conduct-criterion-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.conduct-criterion-heading strong{font-size:15px;font-weight:600;line-height:1.4}
+.conduct-criterion-heading b{font-size:14px;color:#176654;white-space:nowrap;font-variant-numeric:tabular-nums}
+.conduct-criterion-extra{font-size:12px;color:#176654;display:block;text-align:right;margin-top:3px}
+.conduct-inline .conduct-direct{padding:8px 0 2px}
+.conduct-inline .conduct-options{display:flex;flex-wrap:wrap;gap:6px}
+.conduct-inline .conduct-options button{flex:1 0 40px;min-height:39px;padding:7px 4px;font-size:14px}
+.conduct-inline .conduct-guide{margin:8px 0 0!important;padding:3px 0!important;border:0!important}
+.conduct-inline .conduct-guide summary{font-size:13px;color:#62766d}
+.conduct-inline .conduct-add{background:transparent!important;color:#176654!important;border:1px dashed #b9d2c5!important;margin:8px 0 0;min-height:40px;font-size:14px}
+.conduct-inline .conduct-entry{padding:9px 0!important}
+.conduct-inline .conduct-editor{padding:10px 0 0}
+.conduct-summary .conduct-extra{margin-top:2px;font-variant-numeric:tabular-nums}
+#conductPanel .conduct-nav-row strong{font-variant-numeric:tabular-nums}
