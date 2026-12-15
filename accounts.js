@@ -1,3 +1,4 @@
+import {createConduct} from "./conduct.js?v=1";
 import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=18";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
@@ -56,7 +57,7 @@ function checkpointOpenLesson(){
  const s=wrongSession;rememberOpenLesson(s.userId,{lessonId:s.lessonId,path:s.path,attemptId:s.attempt?.id,tab:activeStudyTab()});
 }
 const clearLesson=(forget=true)=>{if(forget&&profile?.id)rememberOpenLesson(profile.id,null);lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{cloudFresh=null;libraryFresh=null;resetGoals();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","libraryAdmin","history"].forEach(id=>show(id,false));["passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{cloudFresh=null;libraryFresh=null;resetGoals();resetConduct();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","libraryAdmin","history"].forEach(id=>show(id,false));["passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -604,9 +605,9 @@ function renderSavedReview(){
   }
  };drawSaved()
 }
-let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);host.append(nav,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
+let reviewMode="wrong";function setupReviewTabs(){if($("reviewSwitch"))return;const host=$("wrongReview"),nav=el("div",undefined,"review-switch");nav.id="reviewSwitch";const a=el("button","Ôn câu sai"),b=el("button","Câu đã lưu");const saved=el("section");saved.id="savedReview";const original=el("div");original.id="wrongOriginal";while(host.firstChild)original.append(host.firstChild);const h=el("button","Lịch sử ôn tập  ›","conduct-history-link");h.type="button";h.onclick=()=>adminReady()?navigateAdminTab("history"):navigateStudentTab("history");host.append(nav,h,original,saved);nav.append(a,b);const update=()=>{original.hidden=reviewMode!=="wrong";saved.hidden=reviewMode!=="saved";a.setAttribute("aria-pressed",String(reviewMode==="wrong"));b.setAttribute("aria-pressed",String(reviewMode==="saved"));if(reviewMode==="saved")renderSavedReview()};a.onclick=()=>{reviewMode="wrong";update()};b.onclick=()=>{reviewMode="saved";update()};update()}
 // Keep browser/Android Back in the student portal before leaving the site.
-const studentRoutes=new Set(["home","study","wrong","exam","history","goals","account","reports"]);
+const studentRoutes=new Set(["home","study","wrong","exam","history","goals","conduct","account","reports"]);
 function studentHistoryState(tab){return {...window.history.state,hohoStudentTab:tab,hohoFeedbackFromAccount:false}}
 function studentReady(){return profile?.role==="student"&&profile.active&&!profile.must_change}
 function renderStudentTab(tab){
@@ -616,6 +617,7 @@ function renderStudentTab(tab){
  studentTab=tab;showLibrarySections();window.scrollTo(0,0);
  if(tab==="exam")Promise.all([loadWrong(),loadStudyCloud()]).then(examHome).catch(examHome);
  if(tab==="goals")void openGradeGoals().catch(e=>notify(e.message));
+ if(tab==="conduct")void openConduct().catch(e=>notify(e.message));
  if(tab==="history")loadHistory().catch(e=>notify(e.message));
  if(tab==="wrong")loadWrong().catch(e=>notify(e.message));
  if(tab==="reports")loadReports().catch(e=>notify(e.message));
@@ -650,9 +652,9 @@ window.addEventListener("popstate",event=>{
  renderStudentTab(studentRoutes.has(tab)?tab:"home");
 });
 
-const adminFocusRoutes=new Set(["study","wrong","exam","history","goals"]);
+const adminFocusRoutes=new Set(["study","wrong","exam","history","goals","conduct"]);
 const adminPrivateRoutes=new Set(["requests","accounts","manage","reports","analytics","choose","learnerHome"]);
-const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history","goals"]);
+const adminLearnerRoutes=new Set(["learnerHome","study","wrong","exam","history","goals","conduct"]);
 function adminReady(){return profile?.role==="admin"&&profile.active&&!profile.must_change}
 function adminHistoryState(tab){return {...window.history.state,hohoAdminTab:tab}}
 function renderAdminTab(tab){
@@ -663,6 +665,7 @@ function renderAdminTab(tab){
  adminTab=tab;showLibrarySections();window.scrollTo(0,0);
  if(tab==="analytics")void loadAccessAnalytics();
  if(tab==="goals")void openGradeGoals().catch(e=>notify(e.message));
+ if(tab==="conduct")void openConduct().catch(e=>notify(e.message));
  if(tab==="history")loadHistory().catch(e=>notify(e.message));
  if(tab==="study")loadStudyCloud().catch(()=>{});
  if(tab==="wrong")Promise.all([loadWrong(),loadStudyCloud()]).then(()=>{if(activeStudyTab()==="wrong"&&reviewMode==="saved")renderSavedReview()}).catch(e=>notify(e.message));
@@ -691,7 +694,7 @@ window.addEventListener("popstate",event=>{
 });
 
 function showLibrarySections(){setupReviewTabs();
- if(!$("examPanel")){const p=el("div");p.id="examPanel";p.hidden=true;$("history").after(p);const b=el("button","Thi thử & thống kê");b.type="button";b.dataset.studentTab="exam";b.innerHTML='<span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 15h8M8 18h5"/></svg></span> Thi thử';b.onclick=()=>adminReady()&&adminLearnerRoutes.has(adminTab)?navigateAdminTab("exam"):navigateStudentTab("exam");$("studentNav").querySelector(".student-tabs").insertBefore(b,$("studentNav").querySelector('[data-student-tab="history"]'))}
+ if(!$("examPanel")){const p=el("div");p.id="examPanel";p.hidden=true;$("history").after(p)}
  const ready=!!profile?.active&&!profile.must_change&&!openedLesson;
  const isAdmin=ready&&profile.role==="admin";
  const isStudent=ready&&profile.role==="student";
@@ -703,12 +706,12 @@ function showLibrarySections(){setupReviewTabs();
  show("examPanel",ready&&activeStudyTab()==="exam");if((!ready||activeStudyTab()!=="exam")&&examState)stopExam();show("studentNav",isStudent||adminLearner);show("reportsView",ready&&(isAdmin?adminTab==="reports":studentTab==="reports"));$("reportsHeading").textContent=isAdmin?"Báo lỗi câu hỏi":"Góp ý của tôi";show("wrongReview",ready&&activeStudyTab()==="wrong");if(ready&&activeStudyTab()==="wrong"&&reviewMode==="saved")renderSavedReview();if(isStudent||adminLearner)$("studentGreeting").textContent="Xin chào, "+profile.full_name;
  show("account",!!profile?.active&&!openedLesson&&(profile.must_change||(profile.role==="admin"?adminChoosing:studentTab==="account"||studentTab==="reports")));
  if($("accountFeedback"))show("accountFeedback",isStudent&&(studentTab==="account"||studentTab==="reports"));if((isStudent&&studentTab!=="account")||(isAdmin&&!adminChoosing))show("change",false);
- document.querySelectorAll("#studentNav [data-student-tab]").forEach(b=>{b.hidden=adminLearner&&!adminLearnerRoutes.has(b.dataset.studentTab);b.setAttribute("aria-pressed",String(b.dataset.studentTab===activeStudyTab()||(b.dataset.studentTab==="account"&&studentTab==="reports")))});
+ document.querySelectorAll("#studentNav [data-student-tab]").forEach(b=>{b.hidden=adminLearner&&!adminLearnerRoutes.has(b.dataset.studentTab)&&b.dataset.studentTab!=="attendance";b.setAttribute("aria-pressed",String(b.dataset.studentTab===activeStudyTab()||(b.dataset.studentTab==="account"&&studentTab==="reports")))});
  show("adminNav",adminManaging);
  show("accessAnalytics",isAdmin&&adminTab==="analytics");
  if(isStudent)void recordStudent();
  const studentHome=isStudent&&studentTab==="home";
- const studentFocus=isStudent&&["study","wrong","exam","history","goals","reports"].includes(studentTab);
+ const studentFocus=isStudent&&["study","wrong","exam","history","goals","conduct","reports"].includes(studentTab);
  const adminFocus=isAdmin&&adminFocusRoutes.has(adminTab);
  show("lessons",ready&&(isAdmin?adminTab==="study"||adminTab==="learnerHome":studentTab==="study"||studentHome));
  $("lessons").classList.toggle("admin-learner-home",adminLearner&&adminTab==="learnerHome");
@@ -718,6 +721,7 @@ function showLibrarySections(){setupReviewTabs();
  const goalsVisible=ready&&(isAdmin||isStudent)&&activeStudyTab()==="goals";
  if(!goalsVisible&&!$("gradePanel").hidden)void flushStudySync();
  show("gradePanel",goalsVisible);
+ show("conductPanel",ready&&(isAdmin||isStudent)&&activeStudyTab()==="conduct");
  // Focus mode: temporarily replace the menu with one back action.
  let goalBack=$("goalBack");
  if(!goalBack){
@@ -789,6 +793,9 @@ async function loadStudyCloud(){
  cloudLoad={id,task};try{await task}finally{if(cloudLoad?.task===task)cloudLoad=null}
 }
 
+let conductView=null,conductOwner=null;
+function resetConduct(){conductView?.clear();conductView=null;conductOwner=null;if($("conductPanel"))show("conductPanel",false)}
+async function openConduct(){if(!canSaveStudyProgress()||activeStudyTab()!=="conduct")return;const id=profile.id;if(!conductView||conductOwner!==id){resetConduct();show("conductPanel",true);conductView=createConduct({host:$("conductPanel"),db,userId:id,isCurrent:()=>canSaveStudyProgress()&&profile.id===id});conductOwner=id}await conductView.open()}
 let gradeView=null,gradeOwner=null,goalsRequest=0,gradeCatalog=null;
 function readGradePlans(){
  if(!canSaveStudyProgress())return {};
@@ -1059,7 +1066,7 @@ async function init(){
   $("reloadAccounts").onclick=()=>Promise.all([loadAccounts(),loadGoogleRequests()]).catch(err=>notify(err.message));
   $("searchAccounts").oninput=renderAccounts;
   bindLibrary();bindGoogle();bindWrong();bindReports();
- document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(adminReady()&&adminLearnerRoutes.has(adminTab)&&adminLearnerRoutes.has(b.dataset.studentTab))navigateAdminTab(b.dataset.studentTab);else navigateStudentTab(b.dataset.studentTab==="account"&&["account","reports"].includes(studentTab)?"home":b.dataset.studentTab)});
+ document.querySelectorAll("[data-student-tab]").forEach(b=>b.onclick=()=>{if(b.dataset.studentTab==="attendance"){location.href="https://diemdanhds2502.vercel.app/";return}if(adminReady()&&adminLearnerRoutes.has(adminTab)&&adminLearnerRoutes.has(b.dataset.studentTab))navigateAdminTab(b.dataset.studentTab);else navigateStudentTab(b.dataset.studentTab==="account"&&["account","reports"].includes(studentTab)?"home":b.dataset.studentTab)});
  if($("chooseLearnerMode"))$("chooseLearnerMode").onclick=()=>navigateAdminTab("learnerHome");
  if($("chooseAdminMode"))$("chooseAdminMode").onclick=()=>navigateAdminTab("requests");
  if($("adminModeSwitch"))$("adminModeSwitch").onclick=()=>navigateAdminTab("choose");
