@@ -24,3 +24,6 @@
 .conduct-inline .conduct-editor{padding:10px 0 0}
 .conduct-summary .conduct-extra{margin-top:2px;font-variant-numeric:tabular-nums}
 #conductPanel .conduct-nav-row strong{font-variant-numeric:tabular-nums}
+
+/* Account stays in the welcome header, separate from the six feature tiles. */
+#studentNav .student-welcome{display:flex;align-items:center;justify-content:space-between;gap:10px}#studentNav .student-welcome>h2{flex:1;min-width:0;overflow-wrap:anywhere}#studentNav .student-account-action{flex:0 0 auto;margin:0!important;min-height:40px;white-space:nowrap;justify-content:center;padding:6px 0 6px 6px!important;gap:5px;font-size:14px!important;box-shadow:none!important}#studentNav .student-account-action span{display:flex;align-items:center}#studentNav .student-account-action svg{width:21px;height:21px}#studentNav .student-account-action[aria-pressed=true]{color:#07594b!important;font-weight:650}#studentNav .student-account-action[hidden]{display:none!important}
