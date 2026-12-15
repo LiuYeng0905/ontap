@@ -272,7 +272,7 @@ export function createConduct({host,db,userId,isCurrent}){
   const meta=el('span',undefined,'conduct-progress-meta');meta.append(el('span',full?'Đã đủ điểm':'Thiếu '+(max-base)+' điểm',full?'conduct-complete':'conduct-missing'));if(extra>0)meta.append(el('span','Điểm vượt khung: '+formatExtra(extra),'conduct-complete'));wrap.append(bar,meta);return wrap;
  }
  function navRow(label,stat,i){const b=button('',()=>toggleGroup(i),'conduct-nav-row conduct-progress-row');b.dataset.conductGroup=i;b.setAttribute('aria-expanded',String(groupIndex===i));b.append(el('span',label),el('strong',stat.base+'/'+stat.max),el('span','›','conduct-arrow'),progressBlock(stat.base,stat.max,stat.extra));return b}
- function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
+ function guide(c){const d=el('details',undefined,'conduct-guide');d.append(el('summary','Cách tính điểm'));if(Array.isArray(c[3])){const list=el('ul');for(const rule of c[3])if(!(c[0]==='IV.1'&&semester>=3&&rule.startsWith('Sinh viên năm nhất')))list.append(el('li',rule));d.append(list)}else d.append(el('p',c[3]));return d}
  const suggestedPoints={'II.1':3,'II.2':4,'III.1':3,'IV.2':2,'V.3':3};
  const pointHints={'II.1':'2, 3 hoặc 5 điểm theo hoạt động','V.3':'3, 4 hoặc 5 điểm theo khen thưởng'};
  const draftKey=c=>semester+':'+c[0];
@@ -364,11 +364,11 @@ export function createConduct({host,db,userId,isCurrent}){
     const term=semester;
     const hasEvidence=term===3,rosterKey=hasEvidence?term:0;
     const rosterCache=exportRosters.get(rosterKey),rosterQuery=rosterCache?Promise.resolve({data:rosterCache}):hasEvidence?db.from('study_conduct_evidence').select('sort_order,full_name').eq('semester',term).order('sort_order'):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order');
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=10'),rosterQuery]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=11'),rosterQuery]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     const exportRoster=result.data;exportRosters.set(rosterKey,exportRoster);
-    const data=rows().slice(),stats=calculateConduct(data),questions=mod.reviewItems(data);
+    const data=rows().slice(),stats=calculateConduct(data),questions=mod.reviewItems(data,term);
     const form=el('form',undefined,'conduct-editor'),nameLabel=el('label','Họ tên sinh viên'),nameSelect=el('select');nameSelect.required=true;
     const first=el('option','Chọn họ tên của bạn');first.value='';nameSelect.append(first);
     for(const r of exportRoster){const opt=el('option',r.full_name);opt.value=r.full_name;nameSelect.append(opt)}

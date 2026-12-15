@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=20';
+import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=21';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -13,12 +13,12 @@ const point=(entries,c)=>entries.find(e=>e.criterion===c&&e.entry_key==='score')
 const n=e=>Math.max(0,Number(e?.points)||0);
 const entryId=e=>e.criterion+':'+e.entry_key;
 const participation=(v,max)=>v===undefined?'Không có':v===0?'Không có':v===max?'Tham gia đầy đủ (+'+v+' điểm)':'Tự chấm '+v+' điểm';
-export function reviewItems(entries){
+export function reviewItems(entries,semester){
  const out=[];
  for(const e of entries){const options=activityRows[e.criterion];if(options?.length>1&&!options.some(o=>o[2]&&o[2]===e.activity_type))out.push({id:entryId(e),label:e.criterion+' · '+e.title+' (+'+n(e)+'đ)',options:options.map(([r,l])=>[String(r),l])})}
  if(n(point(entries,'I.1'))===5)out.push({id:'I.1',label:'I.1 · Nội dung được 5 điểm',options:[['11','Chấp hành pháp luật'],['12','Phòng chống tệ nạn xã hội']]});
  const citizen=n(point(entries,'II.3'));if(citizen>0&&citizen<4){const options=[];for(let a=0;a<=2;a++){let b=citizen-a;if(b===0||b===2)options.push([String(a),'Tham gia: '+a+'đ · Bài thu hoạch: '+b+'đ'])}if(options.length>1)out.push({id:'II.3',label:'II.3 · Sinh hoạt công dân ('+citizen+'đ)',options})}
- if(n(point(entries,'IV.1'))===4)out.push({id:'IV.1',label:'IV.1 · Tình nguyện hè',options:[['summer','Tham gia hoạt động hè'],['first','Sinh viên năm nhất']]});
+ if(semester<=2&&n(point(entries,'IV.1'))===4)out.push({id:'IV.1',label:'IV.1 · Tình nguyện hè',options:[['summer','Tham gia hoạt động hè'],['first','Sinh viên năm nhất']]});
  const role=roleScore(entries);if(role>5&&!roleName(entries))out.push({id:'V.2',label:'V.2 · Chức vụ ('+role+' điểm)',options:roleOptions[role].map(name=>[name,name])});
  const oldGrade=point(entries,'II.4');if(!gpaEntry(entries)&&oldGrade&&[2,3,4,5].includes(n(oldGrade))){const range={2:[5,6.99],3:[7,7.99],4:[8,8.99],5:[9,10]}[n(oldGrade)];out.push({id:'II.4',label:'II.4 · Điểm trung bình học kỳ thực tế',number:true,min:range[0],max:range[1]})}
  return out;
@@ -48,7 +48,7 @@ export function exportCells(entries,semester,stats,answers={},studentName='',evi
  p=point(entries,'II.3');v=n(p);a=v===4?2:v===3?1:v===1?1:v===2?Number(answers['II.3']||0):0;b=v-a;
  set(31,participation(p?a:undefined,2));set(32,b===2?'Bài thu hoạch đạt (+2 điểm)':'Không có');
  p=point(entries,'II.4');v=stats.groups[1].items[3].base;const actual=gpaEntry(entries)?.title??answers['II.4'];for(let r=34;r<=37;r++)set(r,null);if(v>=2&&v<=5){if(actual!==undefined&&actual!==''&&gradePoints(Number(actual))===v){const g=Number(actual);set(v+32,Number.isInteger(g)?g.toFixed(1):String(g))}else set(v+32,'Chưa nhập điểm trung bình')}
- p=point(entries,'IV.1');v=n(p);set(50,!p?'Không có':v===0?'Không có':answers['IV.1']==='first'?'Sinh viên năm nhất (+4 điểm)':'Tham gia hoạt động hè (+4 điểm)');
+ p=point(entries,'IV.1');v=n(p);set(50,!p?'Không có':v===0?'Không có':semester<=2&&answers['IV.1']==='first'?'Sinh viên năm nhất (+4 điểm)':'Tham gia hoạt động hè (+4 điểm)');
  p=point(entries,'V.1');set(61,participation(p?n(p):undefined,5));
  v=stats.groups[4].items[1].base;const role=roleName(entries)||answers['V.2'];set(63,v===5?'Sinh viên được cộng 5 điểm':roleOptions[v]?.includes(role)?role+' (+'+v+' điểm)':'Chưa chọn chức vụ (+'+v+' điểm)');
  const positions=[[9,[[10,11],[13,14]]],[23,[[24,25],[27,28],[30,31],[33,34]]],[38,[[39,40],[41,42]]],[48,[[49,50],[52,53],[55,56]]],[59,[[60,61],[62,63],[64,65]]]];
