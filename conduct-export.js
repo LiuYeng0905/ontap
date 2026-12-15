@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=2';
-import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=24';
+import {roleOptions,roleScore,roleName,absenceCount,gpaEntry,gradePoints} from './conduct.js?v=25';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -79,7 +79,7 @@ function sheetXml(cells,evidenceUrl=''){
  // Keep original template row sizes unless a long activity list needs extra space.
  for(const [addr,val] of Object.entries(cells)){if(!addr.startsWith('B')||typeof val!=='string')continue;const row=addr.slice(1),lines=val.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/48)),0),needed=Math.min(409,lines*16+10);
  sheet=sheet.replace(new RegExp('<row r="'+row+'"[^>]*>'),tag=>{const h=Number(tag.match(/\bht="([^"]+)"/)?.[1]||18);return needed>h?tag.replace(/\sht="[^"]*"/,'').replace(/\scustomHeight="[^"]*"/,'').replace('>',' ht="'+needed+'" customHeight="1">'):tag})}
- sheet=sheet.replace(/topLeftCell="A67"/,'topLeftCell="A9"').replace(/activeCell="G69" sqref="G69"/,'activeCell="A9" sqref="A9"');
+ sheet=sheet.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/,'<sheetViews><sheetView tabSelected="1" zoomScale="70" zoomScaleNormal="70" topLeftCell="A1" workbookViewId="0"><selection activeCell="A1" sqref="A1"/></sheetView></sheetViews>');
  // Preserve colored section totals; all numeric white-background cells use normal font.
  sheet=sheet.replace(/<c\b([^>]*\br="[CDE]\d+"[^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,(all,attrs,body)=>{
   if(!body||!/<v>[-+]?\d+(?:\.\d+)?<\/v>/.test(body))return all;

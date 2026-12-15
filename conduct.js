@@ -364,7 +364,7 @@ export function createConduct({host,db,userId,isCurrent}){
     const term=semester;
     const hasEvidence=term===3,rosterKey=hasEvidence?term:0;
     const rosterCache=exportRosters.get(rosterKey),rosterQuery=rosterCache?Promise.resolve({data:rosterCache}):hasEvidence?db.from('study_conduct_evidence').select('sort_order,full_name').eq('semester',term).order('sort_order'):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order');
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=14'),rosterQuery]);
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=15'),rosterQuery]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
     const exportRoster=result.data;exportRosters.set(rosterKey,exportRoster);
