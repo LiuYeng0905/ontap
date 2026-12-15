@@ -1,4 +1,4 @@
-import {createConduct} from "./conduct.js?v=22";
+import {createConduct} from "./conduct.js?v=23";
 import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=18";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=3";
