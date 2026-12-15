@@ -221,7 +221,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
 export function createConduct({host,db,userId,isCurrent}){
  let semester=3,cache=new Map(),groupIndex=-1,busy=false,request=0,disposed=false,lastLoaded=0;
- const criterionOpen=new Map(),drafts=new Map(),editing=new Map();let exportRoster=null;
+ const criterionOpen=new Map(),drafts=new Map(),editing=new Map();const exportRosters=new Map();
  try{const v=Number(localStorage.getItem('hoho-conduct-semester:'+userId));if(v>=1&&v<=6)semester=v}catch{}
  const valid=()=>!disposed&&isCurrent();
  const rows=()=>cache.get(semester)||[];
@@ -362,10 +362,12 @@ export function createConduct({host,db,userId,isCurrent}){
    if(busy)return;launch.disabled=true;
    try{
     const term=semester;
-    const [mod,result]=await Promise.all([import('./conduct-export.js?v=9'),exportRoster?Promise.resolve({data:exportRoster}):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order')]);
+    const hasEvidence=term===3,rosterKey=hasEvidence?term:0;
+    const rosterCache=exportRosters.get(rosterKey),rosterQuery=rosterCache?Promise.resolve({data:rosterCache}):hasEvidence?db.from('study_conduct_evidence').select('sort_order,full_name').eq('semester',term).order('sort_order'):db.from('study_conduct_roster').select('sort_order,full_name').order('sort_order');
+    const [mod,result]=await Promise.all([import('./conduct-export.js?v=10'),rosterQuery]);
     if(!valid()||!area.isConnected||semester!==term)return;
     if(result.error||!Array.isArray(result.data)||!result.data.length){launch.disabled=false;setStatus('Chưa tải được danh sách lớp. Vui lòng thử lại.');return}
-    exportRoster=result.data;
+    const exportRoster=result.data;exportRosters.set(rosterKey,exportRoster);
     const data=rows().slice(),stats=calculateConduct(data),questions=mod.reviewItems(data);
     const form=el('form',undefined,'conduct-editor'),nameLabel=el('label','Họ tên sinh viên'),nameSelect=el('select');nameSelect.required=true;
     const first=el('option','Chọn họ tên của bạn');first.value='';nameSelect.append(first);
@@ -375,7 +377,23 @@ export function createConduct({host,db,userId,isCurrent}){
     const fields=[];
     for(const q of questions){const label=el('label',q.label),field=el(q.number?'input':'select');field.required=true;if(q.number){field.type='number';field.min=q.min;field.max=q.max;field.step='0.01';field.inputMode='decimal'}else{const empty=el('option','Chọn nội dung');empty.value='';field.append(empty);for(const [value,title] of q.options){const opt=el('option',title);opt.value=value;field.append(opt)}}label.append(field);form.append(label);fields.push([q.id,field])}
     const actions=el('div',undefined,'conduct-editor-actions'),submit=el('button','Tải Excel');submit.type='submit';actions.append(button('Hủy',()=>area.replaceChildren(launch),'conduct-secondary'),submit);form.append(actions);launch.disabled=false;
-    form.onsubmit=e=>{e.preventDefault();const student=exportRoster?.find(r=>r.full_name===nameSelect.value);if(busy||!valid()||semester!==term||!student)return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])),student.full_name,student.sort_order);area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
+    let evidenceUrl='',evidenceName='',linkRequest=0;
+    if(hasEvidence){
+     const linkStatus=el('p','','conduct-note'),retry=button('Thử lại',()=>void getLink(),'conduct-secondary');retry.hidden=true;form.insertBefore(linkStatus,actions);form.insertBefore(retry,actions);submit.disabled=true;
+     async function getLink(){
+      const selected=nameSelect.value,seq=++linkRequest;evidenceUrl='';evidenceName='';submit.disabled=true;retry.hidden=true;
+      if(!selected){linkStatus.textContent='';return}
+      linkStatus.textContent='Đang tải link minh chứng…';
+      try{
+       const result=await db.from('study_conduct_evidence').select('folder_url').eq('semester',term).eq('full_name',selected).maybeSingle();
+       if(seq!==linkRequest||!valid()||semester!==term||!form.isConnected)return;
+       if(result.error||!mod.validEvidenceUrl(result.data?.folder_url))throw Error('Không có link');
+       evidenceUrl=result.data.folder_url;evidenceName=selected;linkStatus.textContent='';submit.disabled=false;
+      }catch{if(seq===linkRequest&&valid()&&form.isConnected){linkStatus.textContent='Chưa tải được link minh chứng. Vui lòng thử lại.';retry.hidden=false}}
+     }
+     nameSelect.onchange=()=>void getLink();
+    }
+    form.onsubmit=e=>{e.preventDefault();const student=exportRoster.find(r=>r.full_name===nameSelect.value);if(busy||!valid()||semester!==term||!student||(hasEvidence&&evidenceName!==student.full_name))return;try{mod.downloadConductExcel(data,term,stats,Object.fromEntries(fields.map(([id,f])=>[id,f.value])),student.full_name,student.sort_order,evidenceUrl);area.replaceChildren(launch)}catch{setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}};
     area.replaceChildren(form);
    }catch{if(valid()){launch.disabled=false;setStatus('Chưa xuất được Excel. Vui lòng thử lại.')}}
   },'conduct-export');area.append(launch);return area;
@@ -394,5 +412,5 @@ export function createConduct({host,db,userId,isCurrent}){
   });
   host.append(el('p','Điểm tự đánh giá, không phải điểm chính thức.','conduct-note'));
  }
- return {open:()=>load(!cache.has(semester)||Date.now()-lastLoaded>30000),back:()=>busy,clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear();drafts.clear();criterionOpen.clear();editing.clear();exportRoster=null}};
+ return {open:()=>load(!cache.has(semester)||Date.now()-lastLoaded>30000),back:()=>busy,clear:()=>{disposed=true;request++;host.replaceChildren();cache.clear();drafts.clear();criterionOpen.clear();editing.clear();exportRosters.clear()}};
 }
