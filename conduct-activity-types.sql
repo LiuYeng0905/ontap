@@ -1,0 +1,2 @@
+alter table public.study_conduct_entries add column if not exists activity_type text;
+alter table public.study_conduct_entries add constraint conduct_activity_type_check check (activity_type is null or (criterion='III.2' and activity_type in ('community','social','outreach','kindness','school_volunteer','blood')) or (criterion='IV.3' and activity_type in ('heritage','exchange','project')));
