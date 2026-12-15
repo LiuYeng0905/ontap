@@ -1,5 +1,5 @@
 import template from './conduct-template.js?v=1';
-import {roleOptions,roleScore,roleName,absenceEntries,absenceCount,conductBaseline,gpaEntry,gradePoints} from './conduct.js?v=14';
+import {roleOptions,roleScore,roleName,absenceEntries,absenceCount,conductBaseline,gpaEntry,gradePoints} from './conduct.js?v=15';
 const activityRows={
  'II.1':[[25,'Hoạt động học thuật, hội thảo, khảo sát'],[26,'Nghiên cứu khoa học, bài báo']],
  'II.2':[[28,'Tham gia cuộc thi'],[29,'Thành viên đội tuyển']],
@@ -23,8 +23,10 @@ export function reviewItems(entries){
  const oldGrade=point(entries,'II.4');if(!gpaEntry(entries)&&oldGrade&&[2,3,4,5].includes(n(oldGrade))){const range={2:[5,6.99],3:[7,7.99],4:[8,8.99],5:[9,10]}[n(oldGrade)];out.push({id:'II.4',label:'II.4 · Điểm trung bình học kỳ thực tế',number:true,min:range[0],max:range[1]})}
  return out;
 }
-export function exportCells(entries,semester,stats,answers={}){
- const cells={A7:'- Họ tên sinh viên: __________________    - Lớp: __________    - Khoa: __________\n- Học kỳ: '+semester+'    - Năm học: __________    - Link minh chứng: __________________'};
+export const academicYear=semester=>semester<=2?'2025-2026':semester<=4?'2026-2027':'2027-2028';
+export const conductFilename=studentName=>String(studentName).normalize('NFC').trim().replace(/[\\/:*?"<>|]/g,'')+'.xlsx';
+export function exportCells(entries,semester,stats,answers={},studentName=''){
+ const cells={A7:'- Họ tên sinh viên: '+studentName+'\n- Lớp: DS25.02A\n- Khoa: Dược\n- Học kỳ: '+semester+'\n- Năm học: '+academicYear(semester)+'\n- Link minh chứng hồ sơ cá nhân:'};
  const set=(row,val)=>{cells['B'+row]=val};
  for(const [c,opts] of Object.entries(activityRows)){
   const matches=entries.filter(e=>e.criterion===c);
@@ -39,8 +41,8 @@ export function exportCells(entries,semester,stats,answers={}){
  const baseline=conductBaseline(entries),absences=absenceEntries(entries),deduct=absenceCount(entries);
  set(14,deduct?null:baseline===15?'Chấp hành tốt (+15 điểm)':'Tự chấm '+baseline+'/15 điểm');
  for(let r=15;r<=22;r++)set(r,null);
- if(deduct){const details=absences.map(e=>e.entry_key.slice(8).split('-').reverse().join('/')+' · '+e.points+' buổi (-'+e.points+' điểm)');set(16,'Vắng không phép (-'+deduct+' điểm)\n'+details.join('\n'));if(baseline===15)set(17,'Không')}
- else if(baseline===15)set(15,'Không');
+ if(deduct){const details=absences.map(e=>e.entry_key.slice(8).split('-').reverse().join('/')+' · '+e.points+' buổi (-'+e.points+' điểm)');set(16,'Vắng không phép (-'+deduct+' điểm)\n'+details.join('\n'));if(baseline===15)set(17,'Không có')}
+ else if(baseline===15)set(15,'Không có');
  
  p=point(entries,'II.3');v=n(p);a=v===4?2:v===3?1:v===1?1:v===2?Number(answers['II.3']||0):0;b=v-a;
  set(31,participation(p?a:undefined,2));set(32,b===2?'Bài thu hoạch đạt (+2 điểm)':'Không có');
@@ -69,9 +71,9 @@ function sheetXml(cells){
  for(const [addr,val] of Object.entries(cells)){
   const re=new RegExp('<c\\b([^>]*\\br="'+addr+'"[^>]*?)(?:\\s*/>|>([\\s\\S]*?)</c>)');
   if(!re.test(sheet))throw Error('Thiếu ô '+addr+' trong mẫu.');
-  sheet=sheet.replace(re,(_,attrs,body)=>{attrs=attrs.replace(/\s+t="[^"]*"/g,'');if(/^B\d+$/.test(addr))attrs=attrs.replace(/\bs="(\d+)"/,(_,id)=>'s="'+regularStyle(Number(id),val==='Không')+'"');if(val===null)return '<c'+attrs+'/>';const formula=(body||'').match(/<f(?:\s[^>]*)?>[\s\S]*?<\/f>/)?.[0];if(typeof val==='number')return '<c'+attrs+'>'+(addr==='C72'?'<f>MIN(100,D71+E71)</f>':formula||'')+'<v>'+val+'</v></c>';return '<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+esc(val)+'</t></is></c>'});
+  sheet=sheet.replace(re,(_,attrs,body)=>{attrs=attrs.replace(/\s+t="[^"]*"/g,'');if(/^B\d+$/.test(addr))attrs=attrs.replace(/\bs="(\d+)"/,(_,id)=>'s="'+regularStyle(Number(id),/^B3[4-7]$/.test(addr))+'"');if(val===null)return '<c'+attrs+'/>';if(addr==='A7'){const split=val.lastIndexOf('\n');const before=val.slice(0,split+1),link=val.slice(split+1);const run=(str,color)=>'<r><rPr><rFont val="Times New Roman"/><b/><sz val="16"/><color rgb="'+color+'"/></rPr><t xml:space="preserve">'+esc(str)+'</t></r>';return '<c'+attrs+' t="inlineStr"><is>'+run(before,'FF000000')+run(link,'FFFF0000')+'</is></c>'}const formula=(body||'').match(/<f(?:\s[^>]*)?>[\s\S]*?<\/f>/)?.[0];if(typeof val==='number')return '<c'+attrs+'>'+(addr==='C72'?'<f>MIN(100,D71+E71)</f>':formula||'')+'<v>'+val+'</v></c>';return '<c'+attrs+' t="inlineStr"><is><t xml:space="preserve">'+esc(val)+'</t></is></c>'});
  }
- const merge=cells.B15==='Không'?'B15:B22':cells.B17==='Không'?'B17:B22':null;
+ const merge=cells.B15==='Không có'?'B15:B22':cells.B17==='Không có'?'B17:B22':null;
  if(merge)sheet=sheet.replace(/<mergeCells count="(\d+)">([\s\S]*?)<\/mergeCells>/,(_,count,body)=>'<mergeCells count="'+(Number(count)+1)+'">'+body+'<mergeCell ref="'+merge+'"/></mergeCells>');
  // Keep original template row sizes unless a long activity list needs extra space.
  for(const [addr,val] of Object.entries(cells)){if(!addr.startsWith('B')||typeof val!=='string')continue;const row=addr.slice(1),lines=val.split('\n').reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/48)),0),needed=Math.min(409,lines*16+10);
@@ -84,5 +86,5 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0
 function crc(bytes){let n=0xffffffff;for(const b of bytes)n=crcTable[(n^b)&255]^(n>>>8);return (n^0xffffffff)>>>0}
 function zip(files){const parts=[],central=[];let offset=0,total=0;for(const [path,value] of Object.entries(files)){const name=encoder.encode(path),data=encoder.encode(value),sum=crc(data),h=new Uint8Array(30+name.length),v=new DataView(h.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,2048,true);v.setUint16(12,33,true);v.setUint32(14,sum,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);h.set(name,30);parts.push(h,data);const c=new Uint8Array(46+name.length),d=new DataView(c.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,2048,true);d.setUint16(14,33,true);d.setUint32(16,sum,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,name.length,true);d.setUint32(42,offset,true);c.set(name,46);central.push(c);offset+=h.length+data.length;total+=c.length}
  const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,central.length,true);e.setUint16(10,central.length,true);e.setUint32(12,total,true);e.setUint32(16,offset,true);return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
-export function makeConductExcel(entries,semester,stats,answers){const {sheet,styles}=sheetXml(exportCells(entries,semester,stats,answers));return zip({...template,'xl/worksheets/sheet1.xml':sheet,'xl/styles.xml':styles})}
-export function downloadConductExcel(entries,semester,stats,answers){const blob=makeConductExcel(entries,semester,stats,answers),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Diem-ren-luyen-HK'+semester+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+export function makeConductExcel(entries,semester,stats,answers,studentName){const {sheet,styles}=sheetXml(exportCells(entries,semester,stats,answers,studentName));return zip({...template,'xl/worksheets/sheet1.xml':sheet,'xl/styles.xml':styles})}
+export function downloadConductExcel(entries,semester,stats,answers,studentName){if(!studentName?.trim())throw Error('Chọn họ tên');const blob=makeConductExcel(entries,semester,stats,answers,studentName),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=conductFilename(studentName);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
