@@ -68,7 +68,7 @@ header svg{width:19px;height:19px;pointer-events:none}
 #grid button[aria-pressed=true]{background:#e2f1e9;box-shadow:inset 0 0 0 1px #a9cfbc}
 #grid button span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}#grid .now span{color:white;background:#146a52}
 .dots,#legend:not([hidden]),#legend span{display:flex;align-items:center;justify-content:center;gap:2px}
-.dots{height:9px}#calendar i{width:6px;height:6px;border-radius:50%}#legend:not([hidden]){gap:5px 12px;flex-wrap:wrap;margin:9px 0 3px;color:#48645b;font-size:12px}#legend span{gap:4px}
+.dots{height:9px;gap:3px;max-width:100%}#calendar i{width:6px;height:6px;border-radius:50%}#legend:not([hidden]){gap:5px 12px;flex-wrap:wrap;margin:9px 0 3px;color:#48645b;font-size:12px}#legend span{gap:4px}
 .days,.past-days .past-grid{grid-template-columns:minmax(0,1fr)}.dayhead{background:transparent;font-size:14px}
 .day .lesson{display:grid;grid-template-columns:3rem minmax(0,1fr) 3.5rem;align-items:center;gap:7px;margin:0;padding:11px 9px;border-top:1px solid #eff3f0;color:#193c32}
 .slot,.kind{font-size:12px;text-align:center;color:#496960}.kind{border-radius:9px;background:#edf5f0;padding:5px 0;white-space:nowrap}
@@ -99,8 +99,8 @@ const add=(s,n)=>new Date(Date.parse(s)+86400000*n).toISOString().slice(0,10)
 const dow=s=>(new Date(s).getUTCDay()+6)%7
 const monthOf=s=>s.slice(0,7)
 const monthStep=(m,n)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5)-1+n,1)).toISOString().slice(0,7)
-const colors=['#23916b','#437dd9','#e59922','#d94b55','#8751b5'],types=['Lý thuyết','Thực hành','Kiểm tra','Thi','Nghỉ lễ']
-const dot=i=>{const n=el('i');n.style.background=colors[i];return n}
+const colors=['#008641','#1936B8','#e59922','#d94b55','#8751b5'],types=['Lý thuyết','Thực hành','Kiểm tra','Thi','Nghỉ lễ']
+const dot=i=>{const n=el('i');n.style.background=colors[i];if(i===1)n.style.borderRadius='1px';if(i===0||i===1)n.style.width=n.style.height='8px';return n}
 let monthly=false,month='',picked='',extra=[]
 names.push('Chủ nhật')
 window.addEventListener('hoho-extra',e=>{extra=e.detail;render()})
