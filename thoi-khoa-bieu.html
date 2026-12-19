@@ -44,23 +44,180 @@
 #changeAlerts details.unread summary{background:#b53925;color:#fff}
 #changeAlerts .added{color:#17634c}
 @media(max-width:359px){#changeAlerts summary{gap:5px;font-size:14px;padding-inline:9px}}
-</style></head><body><main><a href="index.html">‹ Hoho Study Hub</a><header><h1 class="page-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2m4 0h2"/></svg>Thời khóa biểu</h1><button id="refresh" title="Kiểm tra lịch mới" aria-label="Làm mới">↻</button></header><div class="tabs"><button id="compact">Rút gọn</button><button id="full">Đầy đủ</button></div><section id="short"><div class="controls"><strong class="class-fixed">DS25.02A</strong><button type="button" id="subjectToggle" class="subject-toggle" aria-label="Tìm môn học" aria-expanded="false" aria-controls="subjectSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><select id="cls" hidden aria-label="Lớp DS25.02A"><option value="02">DS25.02A</option></select><select id="week" aria-label="Chọn tuần" hidden></select></div><div id="subjectSearch" class="subject-search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="subjectQuery" type="search" placeholder="Nhập tên môn học..." aria-label="Tên môn học" autocomplete="off"><button type="button" id="closeSubject" aria-label="Đóng tìm kiếm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><section id="tkbUpcoming"><details id="tkbUpcomingDetails"><summary><svg class="reminder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><circle cx="14.5" cy="15.5" r="3.5"/><path d="M14.5 13.5v2l1.2.8"/></svg><span class="reminder-title">Thi &amp; kiểm tra</span><span id="tkbUpcomingCount" class="reminder-count">…</span><svg class="reminder-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="reminder-content"><div id="tkbUpcomingCards" class="today-card"></div><p id="tkbUpcomingStatus" role="status"></p></div></details></section><div class="weeknav"><button id="prev" aria-label="Tuần trước">‹</button><div><span class="week-title"><svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><strong id="weeklabel"></strong></span><div id="weekdates" class="muted"></div><button id="current" class="current">Về tuần hiện tại</button></div><button id="next" aria-label="Tuần sau">›</button></div><div id="status" class="muted" role="status"></div><div id="changeAlerts" aria-live="polite"></div><div id="notice" class="notice"></div><div id="days" class="days"></div></section><section id="original" class="original" hidden><h2>Thời khóa biểu gốc của trường</h2><p class="muted">Xem toàn bộ lớp, tuần và thông tin chi tiết.</p><a href="https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/edit?usp=drivesdk" target="_blank" rel="noopener"><span>Mở Google Sheets</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a></section><footer><img src="hoho-signature.svg" alt="Hoho"></footer></main><script type="module">
+</style><style>
+main{max-width:680px;padding:16px 12px}header{gap:5px;margin-bottom:14px}header div{margin-right:auto}header a{font-size:12px}header h1{font-size:clamp(19px,5.7vw,25px);margin:3px 0}
+header>a,header button,#refresh{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:white;color:#176b50;flex:none}
+header svg{width:19px;height:19px}#calendar{padding:10px;background:white;border-radius:18px;border:1px solid #e7efea}
+.toolbar,.toolbar div{display:flex;gap:8px}.toolbar div{flex:1;background:#eef5f1;padding:3px;border-radius:12px}
+.toolbar button{flex:1;font-weight:600;border:0;padding:8px;background:transparent;color:#176b50}
+.toolbar button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #14493018}
+#current{flex:none;background:#e2f1e9;padding:8px 13px}
+#calendar .weeknav{background:white;margin:6px 0;padding:0;gap:0}
+#calendar .weeknav button{border:none;padding:8px;width:36px;color:#176b50}
+#calendar #weekdates{font-size:clamp(15px,4.4vw,18px);color:#173f36}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:2px;touch-action:pan-y}
+#grid small{color:#61736c;padding:4px 0}#grid button{padding:4px 0;border:0;font-weight:600;min-height:44px;font-size:16px}
+#grid button[aria-pressed=true]{background:#e2f1e9;box-shadow:inset 0 0 0 1px #a9cfbc}
+#grid button span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%}#grid .now span{color:white;background:#146a52}
+.dots,#legend:not([hidden]),#legend span{display:flex;align-items:center;justify-content:center;gap:2px}
+.dots{height:9px}#calendar i{width:6px;height:6px;border-radius:50%}#legend:not([hidden]){gap:5px 12px;flex-wrap:wrap;margin:9px 0 3px;color:#48645b;font-size:12px}#legend span{gap:4px}
+.days,.past-days .past-grid{grid-template-columns:minmax(0,1fr)}.dayhead{background:transparent;font-size:14px}
+.day .lesson{display:grid;grid-template-columns:3rem minmax(0,1fr) 3.5rem;align-items:center;gap:7px;margin:0;padding:11px 9px;border-top:1px solid #eff3f0;color:#193c32}
+.slot,.kind{font-size:12px;text-align:center;color:#496960}.kind{border-radius:9px;background:#edf5f0;padding:5px 0;white-space:nowrap}
+.free{text-align:center;font-weight:600}.jump{display:block;margin:0 auto 12px;border:0;background:#e2f1e9;color:#176b50;font-size:14px}
+@media(max-width:360px){header{gap:2px}header>a,header button,#refresh{width:33px}#calendar{padding:7px}#legend:not([hidden]){gap:5px;font-size:11px}.day .lesson{gap:4px;padding:10px 5px}}
+</style></head><body><main><header><div><a href="index.html">‹ Hoho Study Hub · DS25.02A</a><h1>Thời khóa biểu</h1></div><button type="button" id="subjectToggle" class="subject-toggle" aria-label="Tìm môn học" aria-expanded="false" aria-controls="subjectSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><a title="Đầy đủ · Mở lịch gốc của trường" aria-label="Đầy đủ · Mở lịch gốc của trường" href="https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/edit?usp=drivesdk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a><button id="refresh" title="Kiểm tra lịch mới" aria-label="Làm mới">↻</button></header><section id="short"><div hidden><select id="cls" hidden aria-label="Lớp DS25.02A"><option value="02">DS25.02A</option></select><select id="week" aria-label="Chọn tuần" hidden></select></div><div id="subjectSearch" class="subject-search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="subjectQuery" type="search" placeholder="Nhập tên môn học..." aria-label="Tên môn học" autocomplete="off"><button type="button" id="closeSubject" aria-label="Đóng tìm kiếm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><section id="tkbUpcoming"><details id="tkbUpcomingDetails"><summary><svg class="reminder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><circle cx="14.5" cy="15.5" r="3.5"/><path d="M14.5 13.5v2l1.2.8"/></svg><span class="reminder-title">Thi &amp; kiểm tra</span><span id="tkbUpcomingCount" class="reminder-count">…</span><svg class="reminder-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="reminder-content"><div id="tkbUpcomingCards" class="today-card"></div><p id="tkbUpcomingStatus" role="status"></p></div></details></section><section id="calendar">
+<div class="toolbar"><div><button id="weekly" aria-pressed="true">Tuần</button><button id="monthly" aria-pressed="false">Tháng</button></div><button id="current">Hôm nay</button></div>
+<nav class="weeknav"><button id="prev" aria-label="Trước">‹</button><strong id="weekdates" aria-live="polite"></strong><button id="next" aria-label="Sau">›</button></nav>
+<div id="grid"></div><div id="legend" hidden></div></section><div id="status" class="muted" role="status"></div><div id="changeAlerts" aria-live="polite"></div><div id="notice" class="notice"></div><div id="days" class="days"></div></section><footer><img src="hoho-signature.svg" alt="Hoho"></footer></main><script type="module">
 import {loadSchoolSnapshot,SCHEDULE_REFRESH_MS,isExam,CLASS_CODE} from "./upcoming-events.js?v=4";
 const $=id=>document.getElementById(id), store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},get=k=>{try{return localStorage.getItem(k)}catch{return null}}, today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),fmt=s=>s.slice(8,10)+'/'+s.slice(5,7),names=['Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];let data=null,busy=false;
 function el(tag,txt,cl){let n=document.createElement(tag);if(txt)n.textContent=txt;if(cl)n.className=cl;return n}
-function color(s){s=s.toLowerCase();if(s.includes('bào chế'))return '#8055ac';if(s.includes('hóa dược'))return '#3267ad';if(s.includes('dược liệu'))return '#278357';if(s.includes('khoa học'))return '#a57828';if(s.includes('tin học'))return '#27848e';let h=0;for(let c of s)h=(h*31+c.charCodeAt(0))>>>0;return 'hsl('+h%360+' 45% 36%)'}
-function mode(m){$('short').hidden=m==='full';$('original').hidden=m!=='full';$('compact').classList.toggle('active',m==='compact');$('full').classList.toggle('active',m==='full');store('hoho-tkb-mode',m)}
-$('compact').onclick=()=>mode('compact');$('full').onclick=()=>mode('full');mode(get('hoho-tkb-mode')==='full'?'full':'compact');
 function activeWeekStart(day=today()){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(d.getUTCDay()===0?1:1-d.getUTCDay()));return d.toISOString().slice(0,10)}
 function displayWeeks(weeks){const start=activeWeekStart();if(weeks.some(w=>w.start===start))return [...weeks].sort((a,b)=>a.start.localeCompare(b.start));const end=new Date(start+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+5);return [...weeks,{start,end:end.toISOString().slice(0,10),title:'Lịch tuần',entries:[],unpublished:true}].sort((a,b)=>a.start.localeCompare(b.start))}
 let lastDefaultWeek='';
-function options(){let old=$('week').value;$('cls').value=CLASS_CODE;$('week').replaceChildren();for(let w of [...data.weeks].reverse())$('week').add(new Option(fmt(w.start)+' – '+fmt(w.end)+'/'+w.end.slice(0,4),w.start));let target=activeWeekStart();$('week').value=old&&old!==lastDefaultWeek&&data.weeks.some(w=>w.start===old)?old:target;lastDefaultWeek=target;render()}
+function options(){let old=$('week').value;$('cls').value=CLASS_CODE;$('week').replaceChildren();for(let w of [...data.weeks].reverse())$('week').add(new Option(fmt(w.start)+' – '+fmt(w.end)+'/'+w.end.slice(0,4),w.start));let target=activeWeekStart();$('week').value=old&&old!==lastDefaultWeek&&data.weeks.some(w=>w.start===old)?old:target;lastDefaultWeek=target;
+ if(!monthly&&picked&&add(picked,-dow(picked))!==$('week').value)picked=''
+ store('hoho-tkb-class',CLASS_CODE);render()}
 const normalizeSubject=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
 function toggleSubject(open){$('subjectSearch').hidden=!open;$('subjectToggle').setAttribute('aria-expanded',String(open));if(open)$('subjectQuery').focus();else{$('subjectQuery').value='';render();$('subjectToggle').focus()}}
 $('subjectToggle').onclick=()=>toggleSubject($('subjectSearch').hidden);$('closeSubject').onclick=()=>toggleSubject(false);$('subjectQuery').oninput=()=>render();$('subjectQuery').onkeydown=e=>{if(e.key==='Escape')toggleSubject(false)};
-function render(){let w=data?.weeks.find(w=>w.start===$('week').value);if(!w)return;let idx=data.weeks.indexOf(w);let now=today(),current=w.start===activeWeekStart(now),sunday=new Date(now+'T12:00:00Z').getUTCDay()===0;$('current').textContent=current?(sunday?'Tuần tới':'Tuần hiện tại'):(sunday?'Về tuần tới':'Về tuần hiện tại');$('current').disabled=current;$('prev').disabled=idx===0;$('next').disabled=idx===data.weeks.length-1;let match=w.title.match(/tuần\s*\d+/i);$('weeklabel').textContent=match?match[0].replace(/^./,c=>c.toUpperCase()):'Lịch tuần';$('weekdates').textContent=(w.start.slice(0,7)===w.end.slice(0,7)?w.start.slice(8,10):fmt(w.start)+(w.start.slice(0,4)!==w.end.slice(0,4)?'/'+w.start.slice(0,4):''))+' – '+fmt(w.end)+'/'+w.end.slice(0,4);let c=$('cls').value;store('hoho-tkb-class',c);const host=$('days'),wasPastOpen=host.querySelector('.past-days')?.open;host.replaceChildren();const future=[],past=[];let focused=null;const query=normalizeSubject($('subjectQuery').value),searching=!!query;trackChanges(w,searching);document.querySelector('.weeknav').hidden=searching;$('notice').textContent=searching?'Kết quả tìm kiếm trong toàn bộ lịch học':'';for(const week of searching?[...data.weeks].sort((a,b)=>a.start.localeCompare(b.start)):[w]){for(let i=0;i<6;i++){let d=new Date(week.start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);let date=d.toISOString().slice(0,10),day=el('article','','day'+(date===today()?' today':'')),head=el('div','','dayhead');head.innerHTML='<svg class="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';head.append(el('span',names[i]+' · '+fmt(date)+(searching?'/'+date.slice(0,4):'')));if(date===now)head.append(el('span','Hôm nay','today-badge'));day.append(head);let entries=week.entries.filter(e=>e.day===i&&e.classes.includes(c)&&(!searching||normalizeSubject(e.subject).includes(query)));if(!entries.length)continue;if(entries.some(isExam)){day.classList.add('exam-day');head.append(el('span','CÓ THI','exam-badge'))}for(let s of ['Sáng','Chiều','Tối']){let list=entries.filter(e=>e.session===s);if((searching||s==='Tối')&&!list.length)continue;let row=el('div','','session'+(!list.length?' empty-session':'')),label=el('div','','label'+(s==='Chiều'?' afternoon':s==='Tối'?' evening':''));label.append(el('span',s==='Sáng'?'🌅':s==='Chiều'?'☀️':'☾'),el('div',s));let items=el('div','','items');if(!list.length)items.append(el('span','Không có lịch','muted'));for(let e of list){let lesson=el('div','','lesson');lesson.style.setProperty('--c',isExam(e)?'#a94d28':color(e.subject));if(isExam(e))lesson.classList.add('exam-lesson');let subject=e.subject.toLocaleLowerCase('vi');lesson.append(document.createTextNode(isExam(e)?e.subject.toLocaleUpperCase('vi'):subject.charAt(0).toUpperCase()+subject.slice(1)));if(e.th)lesson.append(el('span','TH','th'));if(e.final)lesson.append(el('span',' (*)'));let meta=el('div','','room lesson-meta');meta.append(el('span',e.room==='ONL'?'Online':e.room));if(e.periods&&/^\d+\/\d+$/.test(e.periods))meta.append(el('span',e.periods+' tiết','period-count'));lesson.append(meta);items.append(lesson)}row.append(label,items);day.append(row)}if(searching)future.push(day);else if(current&&date===now)focused=day;else if(current&&date<now)past.push(day);else future.push(day)}}if(focused)host.append(focused);host.append(...future);if(past.length){const group=el('details','','past-days'),grid=el('div','','past-grid');group.open=!!wasPastOpen;group.append(el('summary','Ngày đã qua · '+past.length+' ngày'));grid.append(...past);group.append(grid);host.append(group)}if(!host.children.length)host.append(el('p',searching?'Không tìm thấy môn học phù hợp.':w.unpublished?'Nhà trường chưa cập nhật lịch tuần này.':'Tuần này không có lịch học.','muted'))}
-function move(n){let i=data?.weeks.findIndex(w=>w.start===$('week').value);if(i>=0&&data.weeks[i+n]){$('week').value=data.weeks[i+n].start;render()}}$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('current').onclick=()=>{if(!data)return;$('week').value=activeWeekStart();render()};$('cls').onchange=render;$('week').onchange=render;
-
+const add=(s,n)=>new Date(Date.parse(s)+86400000*n).toISOString().slice(0,10)
+const dow=s=>(new Date(s).getUTCDay()+6)%7
+const monthOf=s=>s.slice(0,7)
+const monthStep=(m,n)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5)-1+n,1)).toISOString().slice(0,7)
+const colors=['#23916b','#437dd9','#e59922','#d94b55'],types=['Lý thuyết','Thực hành','Kiểm tra','Thi']
+const dot=i=>{const n=el('i');n.style.background=colors[i];return n}
+let monthly=false,month='',picked='',extra=[]
+names.push('Chủ nhật')
+window.addEventListener('hoho-extra',e=>{extra=e.detail;render()})
+function choose(d){
+ picked=d;month=monthOf(d)
+ const w=data.weeks.find(w=>w.start===add(d,-dow(d)))
+ if(w)$('week').value=w.start
+ render()
+}
+function switchView(toMonth){
+ if(!data||monthly===toMonth)return
+ monthly=toMonth
+ if(monthly){month=monthOf(picked||($('week').value===activeWeekStart()?today():$('week').value));picked=''}
+ else{
+  const w=data.weeks.find(w=>w.start===add(picked||month+'-01',-dow(picked||month+'-01')))
+  if(!picked&&month===monthOf(today()))$('week').value=activeWeekStart()
+  else if(w&&picked)$('week').value=w.start
+  else if(monthOf($('week').value)!==month){
+   const near=data.weeks.find(w=>monthOf(w.start)===month)
+   if(near)$('week').value=near.start
+  }
+  if(picked&&(!w||w.start!==$('week').value))picked=''
+ }
+ render()
+}
+$('weekly').onclick=()=>switchView(false)
+$('monthly').onclick=()=>switchView(true)
+$('current').onclick=()=>{if(!data)return;$('week').value=activeWeekStart();picked='';month=monthOf(today());if(monthly)picked=today();render()}
+function move(n){
+ if(!data||$(n>0?'next':'prev').disabled)return
+ picked=''
+ if(monthly)month=monthStep(month,n)
+ else $('week').value=data.weeks[data.weeks.findIndex(w=>w.start===$('week').value)+n].start
+ render()
+}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
+$('cls').onchange=render;$('week').onchange=render
+let swipe
+$('grid').ontouchstart=e=>{swipe=e.touches[0]}
+$('grid').ontouchend=e=>{if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe.clientX;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(t.clientY-swipe.clientY)*1.5)move(dx<0?1:-1);swipe=null}
+function calendar(w,byDay){
+ const now=today(),week=data.weeks.indexOf(w),first=monthly?month+'-01':w.start
+ const start=add(first,-dow(first)),last=monthly?add(monthStep(month,1)+'-01',-1):add(start,6)
+ const limits=[now,data.weeks[0].start,data.weeks.at(-1).end,...byDay.keys()].sort()
+ $('prev').disabled=monthly?month<=monthOf(limits[0]):week===0
+ $('next').disabled=monthly?month>=monthOf(limits.at(-1)):week===data.weeks.length-1
+ $('weekdates').textContent=monthly?'Tháng '+Number(month.slice(5))+', '+month.slice(0,4):fmt(start)+' – '+fmt(last)+'/'+last.slice(0,4)
+ for(const id of ['weekly','monthly'])$(id).setAttribute('aria-pressed',String((id==='monthly')===monthly))
+ const grid=$('grid'),legend=$('legend')
+ grid.replaceChildren();legend.replaceChildren();legend.hidden=!monthly
+ for(const day of ['T2','T3','T4','T5','T6','T7','CN'])grid.append(el('small',day))
+ for(let d=start;d<=add(last,6-dow(last));d=add(d,1)){
+  if(monthly&&monthOf(d)!==month){grid.append(el('span'));continue}
+  const selected=d===(picked||(!monthly?now:'')),kinds=[...new Set((byDay.get(d)||[]).map(x=>x.type))].sort()
+  const b=el('button','',d===now?'now':''),dots=el('div','','dots')
+  b.setAttribute('aria-label',[fmt(d),...kinds.map(i=>types[i])].join(' · '))
+  b.setAttribute('aria-pressed',String(selected))
+  b.dataset.date=d;b.onclick=()=>choose(d)
+  dots.append(...kinds.map(dot));b.append(el('span',String(+d.slice(8))),dots);grid.append(b)
+ }
+ if(monthly)types.forEach((t,i)=>{const s=el('span');s.append(dot(i),document.createTextNode(t));legend.append(s)})
+}
+function lesson(e){
+ const item=el('div','','lesson'),label=el('div','','lesson-body')
+ item.style.setProperty('--c',colors[e.type])
+ const raw=(e.type===3?e.subject.replace(/^THI\s+(?:(?:TH|LT)\s*\/\s*)?/iu,''):e.subject).trim()||e.subject,name=raw===raw.toUpperCase()?raw.charAt(0)+raw.slice(1).toLocaleLowerCase('vi'):raw
+ label.append(el('strong',name+(e.final?' (*)':'')))
+ const meta=el('div','','room lesson-meta')
+ if(e.room)meta.append(el('span',e.room==='ONL'?'Online':e.room))
+ if(e.periods)meta.append(el('span',e.periods+' tiết','period-count'))
+ if(meta.children.length)label.append(meta)
+ const tag=e.type===2?'KT':e.type===3?'Thi':e.th?'TH':'LT'
+ item.append(el('span',e.session||'Chưa rõ','slot'),label,el('span',tag+(e.format==='practice'?' TH':e.format==='theory'?' LT':''),'kind'))
+ return item
+}
+function render(){
+ const w=data?.weeks.find(w=>w.start===$('week').value)
+ if(!w)return
+ const now=today(),host=$('days'),pastOpen=host.querySelector('.past-days')?.open
+ const query=normalizeSubject($('subjectQuery').value),byDay=new Map()
+ function insert(date,e){
+  if(query&&!normalizeSubject(e.subject).includes(query))return
+  if(!byDay.has(date))byDay.set(date,[])
+  byDay.get(date).push(e)
+ }
+ for(const week of data.weeks)for(const e of week.entries)if(e.classes.includes(CLASS_CODE))
+  insert(add(week.start,e.day),{...e,format:isExam(e)?(/^THI\s+TH\s*\//iu.test(e.subject)||e.th?'practice':'theory'):undefined,type:isExam(e)?3:e.th?1:0})
+ for(const e of extra)insert(e.date,{...e,subject:e.title,type:e.kind==='test'?2:3})
+ $('calendar').hidden=!!query
+ $('notice').textContent=query?'Kết quả tìm kiếm trong toàn bộ lịch học':''
+ host.replaceChildren()
+ if(!query)calendar(w,byDay)
+ const selectedWeek=monthly&&picked?data.weeks.find(x=>x.start===add(picked,-dow(picked))):w
+ if(selectedWeek&&(!monthly||picked))trackChanges(selectedWeek,!!query)
+ else $('changeAlerts').replaceChildren()
+ if(monthly&&!picked&&!query)return
+ const dates=[...byDay.keys()].sort(),past=[],future=[]
+ const days=query?dates:monthly?[picked]:Array.from({length:7},(_,i)=>add(w.start,i))
+ for(const d of days){
+  const entries=byDay.get(d)||[],focus=!query&&(picked?picked===d:d===now)
+  if(!entries.length&&!focus)continue
+  const day=el('article','','day'+(d===now?' today':'')+(focus?' focused':''))
+  const head=el('div','','dayhead')
+  head.append(el('span',names[dow(d)]+' · '+fmt(d)+(query?'/'+d.slice(0,4):'')))
+  if(d===now)head.append(el('span','Hôm nay','today-badge'))
+  if(entries.some(e=>e.type===3)){day.classList.add('exam-day');head.append(el('span','CÓ THI','exam-badge'))}
+  day.append(head)
+  if(!entries.length){
+   const known=data.weeks.some(v=>!v.unpublished&&v.start===add(d,-dow(d)))
+   day.append(el('p',known?(d===now?'Hôm nay không có lịch học':'Không có lịch học.'):'Nhà trường chưa cập nhật lịch tuần này.','free'))
+   const next=dates.find(x=>x>d)
+   if(next&&d===now){
+    const btn=el('button','Xem lịch '+names[dow(next)].toLowerCase()+', '+fmt(next)+' ›','jump')
+    btn.onclick=()=>{if(!data.weeks.some(v=>v.start===add(next,-dow(next))))monthly=true;choose(next)}
+    day.append(btn)
+   }
+  }
+  const order=['Sáng','Chiều','Tối']
+  for(const e of entries.sort((a,b)=>order.indexOf(a.session)-order.indexOf(b.session)))day.append(lesson(e))
+  if(focus)host.append(day)
+  else if(!query&&w.start===activeWeekStart()&&d<now)past.push(day)
+  else future.push(day)
+ }
+ host.append(...future)
+ if(past.length){
+  const group=el('details','','past-days'),grid=el('div','','past-grid')
+  group.open=!!pastOpen;group.append(el('summary','Ngày đã qua · '+past.length+' ngày'));grid.append(...past);group.append(grid);host.append(group)
+ }
+ if(!host.children.length)host.append(el('p',query?'Không tìm thấy môn học phù hợp.':w.unpublished?'Nhà trường chưa cập nhật lịch tuần này.':'Tuần này không có lịch học.','muted'))
+}
 function trackChanges(w,searching){
  const host=$('changeAlerts'),open=host.querySelector('details')?.open&&host.dataset.week===w.start
  host.replaceChildren();host.dataset.week=w.start
@@ -76,7 +233,7 @@ function trackChanges(w,searching){
  }
  for(const [k,items] of current){
   if(new Set(items.map(x=>x.split(' · ')[0])).size>1)
-   host.append(el('div',fmt(k)+' · '+k.split('|')[1]+' có nhiều môn. Kiểm tra lại ở mục Đầy đủ.','overlap'))
+   host.append(el('div',fmt(k)+' · '+k.split('|')[1]+' có nhiều môn. Kiểm tra lại trên lịch gốc ↗.','overlap'))
  }
  const key='hoho-tkb-seen-'+w.start
  const seen=get(key)||''
@@ -117,13 +274,13 @@ function trackChanges(w,searching){
  const mark=()=>{if(d.open&&d.isConnected){store(key,latest);heading()}}
  d.ontoggle=mark;host.append(d);if(open){d.open=true;mark()}
 }
-async function load(force=false){if(busy)return;busy=true;$('refresh').disabled=true;try{const state=await loadSchoolSnapshot({force});const v=state.data;if(!v?.weeks?.length)throw Error("No timetable");data={...v,weeks:displayWeeks(v.weeks)};options();window.dispatchEvent(new CustomEvent("hoho-timetable",{detail:(window.hohoTimetableSnapshot=state)}));$('status').textContent=state.stale||state.offline?'Đang xem lịch lưu lúc '+new Date(v.updated).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})+'. Xem mục Đầy đủ để đối chiếu.':'';}catch{$('status').textContent='Chưa tải được lịch. Vui lòng xem bản đầy đủ.'}finally{busy=false;$('refresh').disabled=false}}
+async function load(force=false){if(busy)return;busy=true;$('refresh').disabled=true;try{const state=await loadSchoolSnapshot({force});const v=state.data;if(!v?.weeks?.length)throw Error("No timetable");data={...v,weeks:displayWeeks(v.weeks)};options();window.dispatchEvent(new CustomEvent("hoho-timetable",{detail:(window.hohoTimetableSnapshot=state)}));$('status').textContent=state.stale||state.offline?'Đang xem lịch lưu lúc '+new Date(v.updated).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})+'. Mở lịch gốc ↗ để đối chiếu.':'';}catch{$('status').textContent='Chưa tải được lịch. Vui lòng mở lịch gốc ↗.'}finally{busy=false;$('refresh').disabled=false}}
 $('refresh').onclick=()=>load(true);load(true);window.addEventListener('online',()=>load(true));window.addEventListener('pageshow',e=>{if(e.persisted)void load(true)});setInterval(()=>{if(!document.hidden)void load()},SCHEDULE_REFRESH_MS);document.addEventListener("visibilitychange",()=>{if(!document.hidden)void load()});
 </script><script src="account-config.js"></script><script type="module">
 import {extractTimetableExams,combineUpcoming,appendUpcoming,fetchScheduleRows,manualEvents,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=4";
 const host=document.getElementById("tkbUpcomingCards"),status=document.getElementById("tkbUpcomingStatus");
 let snapshot=null,stale=true,manual=[],subjects=[],manualState="loading",db=null,busy=false,lastRead=0;
-function draw(){host.replaceChildren();let official=[];try{official=extractTimetableExams(snapshot,subjects)}catch{}const upcoming=combineUpcoming(official,manual);const section=document.getElementById("tkbUpcoming");const empty=!!snapshot&&!stale&&["ready","guest"].includes(manualState)&&upcoming.length===0;section.hidden=false;if(empty)document.getElementById("tkbUpcomingDetails").open=false;const count=document.getElementById("tkbUpcomingCount");count.textContent=snapshot||manual.length?String(upcoming.length):"…";count.setAttribute("aria-label",upcoming.length+" lịch sắp tới");count.classList.toggle("urgent",upcoming.some(x=>x.days<=3));appendUpcoming(host,upcoming,{subjects,stale});if(!upcoming.length){const p=document.createElement("p");p.className="muted";p.textContent=snapshot?"Chưa có lịch thi hoặc kiểm tra sắp tới.":"Đang tải lịch…";host.append(p)}status.replaceChildren();if(manualState==="error")status.textContent="Chưa tải được lịch từ Ôn tập.";else if(manualState==="loading")status.textContent="Đang đồng bộ lịch từ Ôn tập…";}
+function draw(){host.replaceChildren();let official=[];try{official=extractTimetableExams(snapshot,subjects)}catch{}const upcoming=combineUpcoming(official,manual);window.dispatchEvent(new CustomEvent("hoho-extra",{detail:upcoming.filter(e=>e.kind!=="official")}));const section=document.getElementById("tkbUpcoming");const empty=!!snapshot&&!stale&&["ready","guest"].includes(manualState)&&upcoming.length===0;section.hidden=false;if(empty)document.getElementById("tkbUpcomingDetails").open=false;const count=document.getElementById("tkbUpcomingCount");count.textContent=snapshot||manual.length?String(upcoming.length):"…";count.setAttribute("aria-label",upcoming.length+" lịch sắp tới");count.classList.toggle("urgent",upcoming.some(x=>x.days<=3));appendUpcoming(host,upcoming,{subjects,stale});if(!upcoming.length){const p=document.createElement("p");p.className="muted";p.textContent=snapshot?"Chưa có lịch thi hoặc kiểm tra sắp tới.":"Đang tải lịch…";host.append(p)}status.replaceChildren();if(manualState==="error")status.textContent="Chưa tải được lịch từ Ôn tập.";else if(manualState==="loading")status.textContent="Đang đồng bộ lịch từ Ôn tập…";}
 window.addEventListener("hoho-timetable",e=>{snapshot=e.detail.data;stale=e.detail.stale;draw();if(Date.now()-lastRead>=SCHEDULE_REFRESH_MS&&!document.hidden)void readManual()});
 try{snapshot=window.hohoTimetableSnapshot?.data||JSON.parse(localStorage.getItem("hoho-tkb-cache")||"null");stale=window.hohoTimetableSnapshot?.stale??true}catch{}
 draw();
