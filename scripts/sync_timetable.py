@@ -12,8 +12,9 @@ def parse(w):
         if len(dates)!=2: continue
         start,end=[dt.datetime.strptime(x,'%d/%m/%Y').date().isoformat() for x in dates]
         if start < '2026-08-01': continue
-        group=[]; session=None; overrides={}; entries=[]; last={}
-        for row in s.iter_rows(min_row=9,max_col=13,values_only=True):
+        group=[]; session=None; overrides={}; entries=[]; last={}; holidays=[]
+        widths={(m.min_row,m.min_col):m.max_col for m in s.merged_cells.ranges}
+        for n,row in enumerate(s.iter_rows(min_row=9,max_col=13,values_only=True),9):
             a=str(row[0] or '')
             g=classes(a)
             if g: group=g; session=None; overrides={}; last={}
@@ -23,6 +24,14 @@ def parse(w):
                 v=str(row[1+2*i] or '').strip(); room=str(row[2+2*i] or '').strip()
                 c=classes(v)
                 if c: overrides[i]=c; last.pop(i,None); continue
+                label=' '.join(v.split())
+                if group and session and re.match(r'^NGHỈ (?:LỄ|TẾT|BÙ|GIỖ|QUỐC KHÁNH|NGÀY LỄ)(?: |$|:)',label,re.I):
+                    col=2+2*i
+                    for d in range(i,min(6,widths.get((n,col),col)//2)):
+                        holidays.append(dict(day=d,session=session,subject=label,classes=overrides.get(d,overrides.get(i,group))))
+                        last.pop(d,None)
+                    overrides.pop(i,None)
+                    continue
                 marker=lambda x: bool(re.fullmatch(r'\s*\(?\s*\*\s*\)?\s*',x))
                 if i in last and (marker(v) or marker(room) or (v.upper().startswith('SG:') and re.search(r'\*',v))):
                     last[i]['final']=True
@@ -34,7 +43,7 @@ def parse(w):
                 th=bool(re.match(r'TH\s*/',v,re.I))
                 entries.append(dict(day=i,session=session,subject=re.sub(r'^TH\s*/\s*','',v,flags=re.I),room=room,th=th,classes=overrides.pop(i,group)))
                 last[i]=entries[-1]
-        if entries: weeks[start]=dict(start=start,end=end,title=title,entries=entries)
+        if entries or holidays: weeks[start]=dict(start=start,end=end,title=title,entries=entries,holidays=holidays)
     return sorted(weeks.values(),key=lambda x:x['start'])
 def snapshot(weeks, cutoff):
     result={}
@@ -70,3 +79,4 @@ if __name__=='__main__':
         elif prior and prior.get('changed_at'): w['changed_at']=prior['changed_at']
     p.write_text(json.dumps(dict(updated=now,weeks=weeks,changes=change_history(old,weeks,now)),ensure_ascii=False,separators=(',',':')))
     print('Parsed weeks:',len(weeks))
+
