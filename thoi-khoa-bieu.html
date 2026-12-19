@@ -74,6 +74,11 @@ header svg{width:19px;height:19px;pointer-events:none}
 .slot,.kind{font-size:12px;text-align:center;color:#496960}.kind{border-radius:9px;background:#edf5f0;padding:5px 0;white-space:nowrap}
 .free{text-align:center;font-weight:600}.jump{display:block;margin:0 auto 12px;border:0;background:#e2f1e9;color:#176b50;font-size:14px}
 @media(max-width:360px){header{gap:2px}header>a,header button,#refresh{width:40px}#calendar{padding:7px}#legend:not([hidden]){gap:5px;font-size:11px}.day .lesson{gap:4px;padding:10px 5px}}
+</style><style>
+#grid .holiday-date:not(.now) span{color:#723b97;background:#f4eafa}
+#grid .holiday-date[aria-pressed=true]{box-shadow:inset 0 0 0 1px #8653aa}
+.day .holiday-note{display:flex;align-items:center;gap:9px;background:#f6effc;color:#683b88;padding:12px;font-size:14px;font-weight:600;line-height:1.45}
+.holiday-note i{width:8px;height:8px;border-radius:50%;flex:none}
 </style></head><body><main><header><div><a href="index.html">‹ Hoho Study Hub · DS25.02A</a><h1>Thời khóa biểu</h1></div><button type="button" id="subjectToggle" class="subject-toggle" aria-label="Tìm môn học" aria-expanded="false" aria-controls="subjectSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button><a title="Đầy đủ · Mở lịch gốc của trường" aria-label="Đầy đủ · Mở lịch gốc của trường" href="https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/edit?usp=drivesdk" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a><button id="refresh" title="Kiểm tra lịch mới" aria-label="Làm mới">↻</button></header><section id="short"><div hidden><select id="cls" hidden aria-label="Lớp DS25.02A"><option value="02">DS25.02A</option></select><select id="week" aria-label="Chọn tuần" hidden></select></div><div id="subjectSearch" class="subject-search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="subjectQuery" type="search" placeholder="Nhập tên môn học..." aria-label="Tên môn học" autocomplete="off"><button type="button" id="closeSubject" aria-label="Đóng tìm kiếm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><section id="tkbUpcoming"><details id="tkbUpcomingDetails"><summary><svg class="reminder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><circle cx="14.5" cy="15.5" r="3.5"/><path d="M14.5 13.5v2l1.2.8"/></svg><span class="reminder-title">Thi &amp; kiểm tra</span><span id="tkbUpcomingCount" class="reminder-count">…</span><svg class="reminder-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="reminder-content"><div id="tkbUpcomingCards" class="today-card"></div><p id="tkbUpcomingStatus" role="status"></p></div></details></section><section id="calendar">
 <nav class="weeknav"><button id="prev" aria-label="Trước">‹</button><strong id="weekdates" aria-live="polite"></strong><button id="next" aria-label="Sau">›</button><button id="current">Hôm nay</button></nav>
 <div id="grid"></div><div id="legend" hidden></div>
@@ -94,7 +99,7 @@ const add=(s,n)=>new Date(Date.parse(s)+86400000*n).toISOString().slice(0,10)
 const dow=s=>(new Date(s).getUTCDay()+6)%7
 const monthOf=s=>s.slice(0,7)
 const monthStep=(m,n)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5)-1+n,1)).toISOString().slice(0,7)
-const colors=['#23916b','#437dd9','#e59922','#d94b55'],types=['Lý thuyết','Thực hành','Kiểm tra','Thi']
+const colors=['#23916b','#437dd9','#e59922','#d94b55','#8751b5'],types=['Lý thuyết','Thực hành','Kiểm tra','Thi','Nghỉ lễ']
 const dot=i=>{const n=el('i');n.style.background=colors[i];return n}
 let monthly=false,month='',picked='',extra=[]
 names.push('Chủ nhật')
@@ -188,14 +193,26 @@ function calendar(w,byDay){
   if(monthly&&monthOf(d)!==month){grid.append(el('span'));continue}
   const selected=d===(picked||(!monthly?now:'')),kinds=[...new Set((byDay.get(d)||[]).map(x=>x.type))].sort()
   const b=el('button','',d===now?'now':''),dots=el('div','','dots')
+  if(kinds.includes(4))b.classList.add('holiday-date')
   b.setAttribute('aria-label',[fmt(d),...kinds.map(i=>types[i])].join(' · '))
   b.setAttribute('aria-pressed',String(selected))
   b.dataset.date=d;b.onclick=()=>choose(d)
   dots.append(...kinds.map(dot));b.append(el('span',String(+d.slice(8))),dots);grid.append(b)
  }
- if(monthly)types.forEach((t,i)=>{const s=el('span');s.append(dot(i),document.createTextNode(t));legend.append(s)})
+ const hasHoliday=[...byDay].some(([d,list])=>d>=first&&d<=last&&list.some(e=>e.type===4))
+ if(monthly)types.forEach((t,i)=>{if(i===4&&!hasHoliday)return;const s=el('span');s.append(dot(i),document.createTextNode(t));legend.append(s)})
+}
+function holidayTitle(raw){
+ const label=raw.toLocaleLowerCase('vi').replace(/^nghỉ /,'Nghỉ ')
+ return label.replace('tết dương lịch','Tết Dương lịch').replace('tết nguyên đán','Tết Nguyên đán').replace('quốc khánh','Quốc khánh').replace('giỗ tổ hùng vương','Giỗ Tổ Hùng Vương')
 }
 function lesson(e){
+ if(e.type===4){
+  const note=el('div','','holiday-note')
+  const part=e.sessions.has('Sáng')&&e.sessions.has('Chiều')?'':' · '+[...e.sessions].join(', ')
+  note.append(dot(4),el('span',e.subject+part))
+  return note
+ }
  const item=el('div','','lesson'),label=el('div','','lesson-body')
  item.style.setProperty('--c',colors[e.type])
  const raw=(e.type===3?e.subject.replace(/^THI\s+(?:(?:TH|LT)\s*\/\s*)?/iu,''):e.subject).trim()||e.subject,name=raw===raw.toUpperCase()?raw.charAt(0)+raw.slice(1).toLocaleLowerCase('vi'):raw
@@ -220,6 +237,16 @@ function render(){
  }
  for(const week of data.weeks)for(const e of week.entries)if(e.classes.includes(CLASS_CODE))
   insert(add(week.start,e.day),{...e,format:isExam(e)?(/^THI\s+TH\s*\//iu.test(e.subject)||e.th?'practice':'theory'):undefined,type:isExam(e)?3:e.th?1:0})
+ for(const week of data.weeks){
+  const holidays=new Map()
+  for(const h of week.holidays||[]){
+   if(!h.classes.includes(CLASS_CODE))continue
+   const key=h.day+'|'+h.subject
+   if(!holidays.has(key))holidays.set(key,{day:h.day,subject:holidayTitle(h.subject),type:4,sessions:new Set()})
+   holidays.get(key).sessions.add(h.session)
+  }
+  for(const h of holidays.values())insert(add(week.start,h.day),h)
+ }
  for(const e of extra)insert(e.date,{...e,subject:e.title,type:e.kind==='test'?2:3})
  $('calendar').hidden=!!query
  $('notice').textContent=query?'Kết quả tìm kiếm trong toàn bộ lịch học':''
@@ -243,7 +270,7 @@ function render(){
   if(!entries.length){
    const known=data.weeks.some(v=>!v.unpublished&&v.start===add(d,-dow(d)))
    day.append(el('p',known?(d===now?'Hôm nay không có lịch học':'Không có lịch học.'):'Nhà trường chưa cập nhật lịch tuần này.','free'))
-   const next=dates.find(x=>x>d)
+   const next=dates.find(x=>x>d&&byDay.get(x).some(e=>e.type!==4))
    if(next&&d===now){
     const btn=el('button','Xem lịch '+names[dow(next)].toLowerCase()+', '+fmt(next)+' ›','jump')
     btn.onclick=()=>{if(!data.weeks.some(v=>v.start===add(next,-dow(next))))monthly=true;choose(next)}
