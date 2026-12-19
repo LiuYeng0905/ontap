@@ -28,18 +28,36 @@ export function manualEvents(result,subjects=[]){
 const SNAPSHOT_KEY="hoho-tkb-cache",FETCH_KEY="hoho-tkb-fetch-v2",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
 let snapshotPending=null;
 function readSnapshot(){try{const data=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null");return data?.weeks?.length?data:null}catch{return null}}
-function staleSnapshot(data){return !data||!Number.isFinite(Date.parse(data.updated))||Date.now()-Date.parse(data.updated)>3600000}
+function staleSnapshot(data){
+ const at=Date.parse(data?.updated)
+ return !Number.isFinite(at)||Date.now()-at>25*60000
+}
+async function getSchedule(url,options={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000)
+ try{
+  const response=await fetch(url,{...options,cache:'no-store',signal:controller.signal})
+  if(!response.ok)throw Error('Schedule unavailable')
+  const d=await response.json()
+  if(!Number.isFinite(Date.parse(d?.updated))||!Array.isArray(d.weeks)||!d.weeks.length||!d.weeks.every(w=>Array.isArray(w.entries)&&w.start&&w.end))throw Error('Invalid data')
+  return d
+ }finally{clearTimeout(timer)}
+}
 export async function loadSchoolSnapshot({force=false}={}){
- if(snapshotPending)return snapshotPending;
- const cached=readSnapshot();let fetchedAt=0;try{fetchedAt=Number(localStorage.getItem(FETCH_KEY)||0)}catch{}
- if(!force&&cached&&Date.now()-fetchedAt>=0&&Date.now()-fetchedAt<SCHEDULE_REFRESH_MS)return {data:cached,stale:staleSnapshot(cached),offline:false};
- snapshotPending=(async()=>{try{
- const response=await fetch(URL+"?v="+Math.floor(Date.now()/SCHEDULE_REFRESH_MS),{cache:"no-cache"});
- if(!response.ok)throw Error("Timetable unavailable");const incoming=await response.json();if(!incoming?.weeks?.length)throw Error("Invalid timetable");
- const existing=readSnapshot();const data=existing&&Date.parse(existing.updated)>Date.parse(incoming.updated)?existing:incoming;
- try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(data));localStorage.setItem(FETCH_KEY,String(Date.now()))}catch{}
- return {data,stale:staleSnapshot(data),offline:false};
- }catch{return {data:readSnapshot()||cached,stale:true,offline:true}}})();
+ if(snapshotPending)return snapshotPending
+ const cached=readSnapshot()
+ let age=Infinity
+ try{age=Date.now()-Number(localStorage.getItem(FETCH_KEY))}catch{}
+ if(!force&&cached&&!staleSnapshot(cached)&&age>=0&&age<SCHEDULE_REFRESH_MS)return {data:cached,stale:false,offline:false}
+ snapshotPending=(async()=>{
+  const cfg=window.STUDY_CONFIG
+  let live=null,backup=null
+  if(cfg?.url&&cfg.key)live=await getSchedule(cfg.url+'/rest/v1/rpc/hoho_school_schedule',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:'{}'}).catch(()=>null)
+  if(force||staleSnapshot(live))backup=await getSchedule(URL+'?v='+Date.now()).catch(()=>null)
+  const data=[live,backup,readSnapshot(),cached].filter(d=>d&&Number.isFinite(Date.parse(d.updated))).sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))[0]
+  const offline=!live&&!backup
+  if(data&&!offline)try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(data));localStorage.setItem(FETCH_KEY,String(Date.now()))}catch{}
+  return {data,stale:staleSnapshot(data),offline}
+ })()
  try{return await snapshotPending}finally{snapshotPending=null}
 }
 export function appendUpcoming(card,upcoming,{subjects=[],stale=false}={}){for(const nextExam of upcoming){const test=nextExam.kind==="test";const row=el("div",undefined,"upcoming-event "+(test?"is-test":"is-exam"));const info=el("div",undefined,"upcoming-info");const title=el("div",undefined,"upcoming-title");const name=el("strong",scheduleSubjectName(nextExam.title,subjects));const type=el("span",(test?"Kiểm tra":"Thi")+(nextExam.format==="theory"?" LT":nextExam.format==="practice"?" TH":""),"upcoming-badge");title.append(name,type);const meta=el("small",nextExam.date.split("-").reverse().join("/")+(nextExam.session?" · "+nextExam.session:"")+(nextExam.room?" · "+nextExam.room:""),"upcoming-meta");info.append(title,meta);const count=el("div",undefined,"upcoming-count");const number=el("b",nextExam.days===0?"Hôm nay":String(nextExam.days));if(nextExam.days===0)number.classList.add("is-today");count.append(number);if(nextExam.days>0)count.append(el("small","ngày nữa"));row.append(info,count);card.append(row)}}
