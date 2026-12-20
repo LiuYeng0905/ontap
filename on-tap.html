@@ -277,12 +277,15 @@ body:not([data-portal="admin"]) #reportsView .report-item:last-child{border-bott
  #lessons .today-dashboard .upcoming-title strong{font-size:15px}
  #lessons .today-dashboard .upcoming-badge{font-size:.7rem}
 }</style><style>
-#lessonNotices{margin:6px 0 10px;background:#eaf7f0;border-radius:12px}
-#lessonNotices button{display:flex;gap:5px;align-items:center;width:100%;min-height:44px;text-align:left;background:transparent;color:#145942;box-shadow:none;border:0;padding:8px 12px;font-size:14px;font-weight:500;white-space:nowrap}
-#lessonNotices button+button{border-top:1px solid #cde5da}
-#lessonNotices strong{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#lessonNotices{margin:6px 0 10px;background:#ffedb5;border:1px solid #efb43f;border-radius:12px}
+#lessonNotices button{display:flex;gap:5px;align-items:center;justify-content:flex-start;width:100%;min-height:46px;text-align:left;background:transparent;color:#653400;box-shadow:none;border:0;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+#lessonNotices button::before{content:"🔔";flex:none;font-size:19px;line-height:1.25;margin-right:2px}
+#lessonNotices button+button{border-top:1px solid #edc566}
+#lessonNotices strong{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#903400;font-weight:750}
 #lessonNotices span{flex:none}
-#lessonNotices button:after{content:"›";margin-left:auto;font-size:20px;line-height:1}
+#lessonNotices button::after{content:"›";margin-left:auto;font-size:21px;line-height:1;color:#884300}
+#lessonNotices button:active{background:#ffdf83}
+@media(max-width:360px){#lessonNotices button{padding-inline:8px;font-size:13px;gap:4px}}
 </style><style>
 #examPanel .exam-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
 #examPanel .exam-actions button{width:auto;min-height:40px;padding:7px 11px;border:0;box-shadow:none;border-radius:11px;font-size:14px;font-weight:600;background:#eef5f1;color:#21634b}
