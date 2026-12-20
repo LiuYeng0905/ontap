@@ -2,7 +2,7 @@ import {createConduct} from "./conduct.js?v=25";
 import {mergeGradePlans,retainPrivateSubjects,createSemesterGoals} from "./semester-goals.js?v=18";
 import {validQuizState,attemptCounts,mergeAttempts,latestIncomplete,mergeHistory} from "./lesson-attempts.js?v=1";
 import {extractTimetableExams,combineUpcoming,appendUpcoming,loadSchoolSnapshot,fetchScheduleRows,manualEvents,scheduleTable,SCHEDULE_REFRESH_MS} from "./upcoming-events.js?v=5";
-import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=13";
+import {createStudentRecorder,renderAnalytics} from "./analytics.js?v=14";
 const $ = id => document.getElementById(id);
 const show = (id,visible) => $(id).hidden = !visible;
 let noticeTimer;
@@ -57,7 +57,7 @@ function checkpointOpenLesson(){
  const s=wrongSession;rememberOpenLesson(s.userId,{lessonId:s.lessonId,path:s.path,attemptId:s.attempt?.id,tab:activeStudyTab()});
 }
 const clearLesson=(forget=true)=>{if(forget&&profile?.id)rememberOpenLesson(profile.id,null);lessonOpenNumber++;flushStudySync();$("lessonSearch").value="";$("lessonSearchCount").textContent="";closeReport();wrongSession=null;show("wrongSaveStatus",false);openedLesson=null;$("lessonFrame").removeAttribute("srcdoc");show("lessonView",false)};
-const clearPrivate=()=>{cloudFresh=null;libraryFresh=null;resetGoals();resetConduct();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","libraryAdmin","history"].forEach(id=>show(id,false));["passwordForm"].forEach(id=>$(id).reset())};
+const clearPrivate=()=>{resetLessonNotices();cloudFresh=null;libraryFresh=null;resetGoals();resetConduct();if($("adminModeChooser"))show("adminModeChooser",false);if($("adminModeSwitch"))show("adminModeSwitch",false);if($("adminStudentSchedule"))$("adminStudentSchedule").textContent="Đang tải lịch thi và kiểm tra…";analyticsRequest++;show("accessAnalytics",false);$("accessResults").replaceChildren();$("examSchedule")?.remove();stopExam();profile=null;resetReports();resetWrong();answerFixes=[];setStudentReportBadge(0);pendingGoogle=false;adminTab="choose";studentTab="home";expandedSubjects.clear();show("studentNav",false);$("studentGreeting").textContent="";show("adminNav",false);accounts=[];$("googleRequests").replaceChildren();$("googleRequestForm").reset();$("googleEmail").textContent="";show("googlePending",false);subjects=[];library=[];historyRows=[];++libraryLoad;["libraryList","manageLessons","historyList","uploadSubject"].forEach(id=>$(id).replaceChildren());["subjectForm","uploadForm"].forEach(id=>$(id).reset());$("searchLessons").value="";clearLesson(false);$("accountList").replaceChildren();$("memberName").textContent="";$("role").textContent="";$("accountCount").textContent="";["account","change","admin","lessons","libraryAdmin","history"].forEach(id=>show(id,false));["passwordForm"].forEach(id=>$(id).reset())};
 async function api(payload){
   const {data:{session},error}=await db.auth.getSession();
   if(error||!session)throw Error("Phiên đăng nhập đã hết hạn.");
@@ -196,13 +196,14 @@ async function openLesson(lesson,{attempt=null,fresh=false,restoring=false}={}){
     const resume=!fresh?(chosen?.path===lesson.path&&chosen.state?chosen:latestIncomplete(attempts,lesson)):null;
     $("lessonSearch").value="";$("lessonSearchCount").textContent="";
     openedLesson=lesson.path;$("lessonTitle").textContent=lesson.title;
-    $("back").textContent=activeStudyTab()==="history"?"← Lịch sử":["home","learnerHome"].includes(activeStudyTab())?"← Lịch thi & kiểm tra":"← Danh sách";
+    $("back").textContent=activeStudyTab()==="history"?"← Lịch sử":["home","learnerHome"].includes(activeStudyTab())?(studentReady()?"← Trang chính":"← Lịch thi & kiểm tra"):"← Danh sách";
     const session={nonce:crypto.randomUUID(),userId:id,lessonId:lesson.id,path:lesson.path,answered:new Map(),attempt:resume};
     wrongSession=session;
     if(!resume)startLessonAttempt(session);
     rememberOpenLesson(id,{lessonId:lesson.id,path:lesson.path,attemptId:session.attempt.id,tab:activeStudyTab()});
     $("lessonFrame").srcdoc=bridgeLesson(content,session.nonce,answerFixes.filter(f=>f.lesson_id===lesson.id&&f.lesson_path===lesson.path),{state:resume?.state||null});
     showLibrarySections();show("lessonView",true);notify("");
+    if(studentReady())markLessonOpened(lesson.id);
   }catch(err){if(request===lessonOpenNumber)notify(err.message)}
 }
 
@@ -614,7 +615,7 @@ function renderStudentTab(tab){
  if(!studentReady()||!studentRoutes.has(tab))return;
  if(openedLesson)clearLesson();
  if(studentTab==="wrong"&&tab!=="wrong"&&!$("wrongPractice").hidden)$("wrongExit").click();
- studentTab=tab;showLibrarySections();window.scrollTo(0,0);
+ studentTab=tab;showLibrarySections();void refreshLessonNotices();window.scrollTo(0,0);
  if(tab==="exam")Promise.all([loadWrong(),loadStudyCloud()]).then(examHome).catch(examHome);
  if(tab==="goals")void openGradeGoals().catch(e=>notify(e.message));
  if(tab==="conduct")void openConduct().catch(e=>notify(e.message));
@@ -876,7 +877,7 @@ const scheduleKey=(r,l)=>(r.kind==="test"?"test:":"")+r.subject_id+":"+r.exam_da
 // Both portals read the same public snapshot and share a five-minute cache.
 let timetableCountdownTimer=null;
 async function loadTimetableExams(){const state=await loadSchoolSnapshot();return {exams:state.data?extractTimetableExams(state.data,subjects):[],stale:state.stale}}
-async function renderExamSchedule(prefetched){const id=profile?.id;if(!id)return;const admin=profile.role==="admin",host=$(admin?"libraryAdmin":"lessons");if(!host)return;let panel=$("examSchedule");if(panel)panel.remove();panel=el("section",undefined,"schedule-panel");panel.id="examSchedule";host.prepend(panel);const scheduleTitle=el("h2","Lịch ôn thi & kiểm tra");panel.append(scheduleTitle);const result=await (prefetched||fetchSchedules());if(profile?.id!==id||!panel.isConnected)return;if(admin&&result.exam.error&&result.test.error){panel.append(el("p","Lịch ôn tập chưa được kích hoạt.","muted"));}if(admin&&result.test.error)panel.append(el("p","Lịch ôn kiểm tra chưa được kích hoạt. Chạy test-schedule.sql trong Supabase.","muted"));const scheduleVisible=result.settings?.data?.visible===true;if(!admin)scheduleTitle.hidden=!scheduleVisible;const rows=["exam","test"].flatMap(kind=>(result[kind].data||[]).map(r=>({...r,kind}))).sort((a,b)=>a.exam_date.localeCompare(b.exam_date)),today=vnDay();const dashboard=el("div",undefined,"today-dashboard");let upcoming=[],timetableStatus=null,manualStatus=(result.exam.error||result.test.error)?"error":"ready";const card=el("div",undefined,"today-card");
+async function renderExamSchedule(prefetched){const id=profile?.id;if(!id)return;const admin=profile.role==="admin",host=$(admin?"libraryAdmin":"lessons");if(!host)return;let panel=$("examSchedule");if(panel)panel.remove();panel=el("section",undefined,"schedule-panel");panel.id="examSchedule";host.prepend(panel);if($("lessonNotices"))host.prepend($("lessonNotices"));const scheduleTitle=el("h2","Lịch ôn thi & kiểm tra");panel.append(scheduleTitle);const result=await (prefetched||fetchSchedules());if(profile?.id!==id||!panel.isConnected)return;if(admin&&result.exam.error&&result.test.error){panel.append(el("p","Lịch ôn tập chưa được kích hoạt.","muted"));}if(admin&&result.test.error)panel.append(el("p","Lịch ôn kiểm tra chưa được kích hoạt. Chạy test-schedule.sql trong Supabase.","muted"));const scheduleVisible=result.settings?.data?.visible===true;if(!admin)scheduleTitle.hidden=!scheduleVisible;const rows=["exam","test"].flatMap(kind=>(result[kind].data||[]).map(r=>({...r,kind}))).sort((a,b)=>a.exam_date.localeCompare(b.exam_date)),today=vnDay();const dashboard=el("div",undefined,"today-dashboard");let upcoming=[],timetableStatus=null,manualStatus=(result.exam.error||result.test.error)?"error":"ready";const card=el("div",undefined,"today-card");
 const heading=el("div",undefined,"today-heading");
 heading.append(el("h2","Thi & kiểm tra sắp tới"),el("span","…","reminder-count"));
 dashboard.append(heading,card);
@@ -894,6 +895,48 @@ for(const r of (admin||scheduleVisible?rows:[])){const sub=subjects.find(x=>x.id
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function checkResult(result){if(result.error)throw Error("Không thực hiện được thao tác. Kiểm tra kết nối hoặc quyền truy cập.");return result.data}
 function adminGuard(){if(profile?.role!=="admin"||!profile.active||profile.must_change)throw Error("Bạn không có quyền quản trị.")}
+let noticeRequest=0, noticeChecked=0, noticeIds=[];
+const openedThisSession=new Set();
+function resetLessonNotices(){
+ ++noticeRequest;noticeChecked=0;noticeIds=[];openedThisSession.clear();
+ $("lessonNotices")?.remove();
+}
+function markLessonOpened(id){
+ openedThisSession.add(id);
+ if(noticeIds.includes(id))drawLessonNotices(noticeIds.filter(x=>x!==id));
+}
+function drawLessonNotices(ids){
+ const previous=$("lessonNotices");
+ if(previous&&JSON.stringify(ids)===JSON.stringify(noticeIds))return;
+ noticeIds=ids;
+ const box=el("aside");box.id="lessonNotices";box.setAttribute("aria-label","Bài học mới");
+ const more=el("details");more.open=!!previous?.querySelector("details[open]");
+ previous?.remove();
+ if(!ids.length)return;
+ box.append(el("strong","🔔 "+ids.length+" bài học mới"));
+ more.append(el("summary","Xem thêm "+(ids.length-1)+" bài"));
+ ids.forEach((id,i)=>{
+  const lesson=library.find(l=>l.id===id);
+  const button=el("button");button.type="button";
+  button.append(el("small",subjects.find(s=>s.id===lesson.subject_id)?.title||"Ôn tập"),el("span",lesson.title));
+  button.onclick=()=>openLesson(lesson);
+  (i?more:box).append(button);
+ });
+ if(ids.length>1)box.append(more);
+ $("lessons").prepend(box);
+}
+async function refreshLessonNotices(force=false){
+ if(!studentReady()||document.hidden||openedLesson||!["home","study"].includes(studentTab))return;
+ if(!force&&Date.now()-noticeChecked<30000)return;
+ const user=profile.id,request=++noticeRequest;noticeChecked=Date.now();
+ try{
+  const rows=checkResult(await db.from("hoho_new_lessons").select("id,path,first_published_at").order("first_published_at",{ascending:false}).order("id"))||[];
+  if(request!==noticeRequest||profile?.id!==user||!studentReady())return;
+  const current=r=>library.some(l=>l.visible&&l.id===r.id&&l.path===r.path);
+  if(!force&&rows.some(r=>!current(r))){await loadLibrary();return}
+  drawLessonNotices(rows.filter(r=>current(r)&&!openedThisSession.has(r.id)).map(r=>r.id));
+ }catch{ /* Retry on the next visible refresh without blocking study. */ }
+}
 let libraryFresh=null;
 async function loadLibrary({reuse=false}={}){
  if(!profile?.active||profile.must_change)return;
@@ -902,7 +945,7 @@ async function loadLibrary({reuse=false}={}){
  const schedule=fetchSchedules();const cloud=profile.role==="student"||activeStudyTab()==="study"?loadStudyCloud():Promise.resolve();
  const [s,l]=await Promise.all([db.from("study_subjects").select("*").order("position").order("title"),db.from("study_library").select("*").order("position").order("title"),loadCorrections()]);
  if(profile?.id!==id||n!==libraryLoad)return;
- subjects=checkResult(s)||[];library=checkResult(l)||[];libraryFresh={id,at:Date.now()};renderLibrary();
+ subjects=checkResult(s)||[];library=checkResult(l)||[];libraryFresh={id,at:Date.now()};renderLibrary();void refreshLessonNotices(true);
  if(profile.role==="admin")renderManagement();await cloud;if(profile?.id!==id||n!==libraryLoad)return;await renderExamSchedule(schedule);
 }
 function renderLibrary(){
@@ -1091,6 +1134,7 @@ async function init(){
   const resumeConnection=()=>{
     if(document.hidden)return;
     void flushStudySync();
+    void refreshLessonNotices();
     if(Date.now()-lastAuthCheck>=60000&&(profile||pendingGoogle||$("login").hidden))void refresh({quiet:true}).catch(()=>notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại."));
   };
   const suspend=()=>{checkpointOpenLesson();void flushStudySync()};
@@ -1098,6 +1142,6 @@ async function init(){
   window.addEventListener("pagehide",suspend);
   window.addEventListener("pageshow",e=>{if(e.persisted)resumeConnection()});
   window.addEventListener("online",resumeConnection);
-  setInterval(()=>{if(document.hidden)return;if(profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});if(profile?.role==="student")void refreshReportBadge().catch(()=>{});if(profile||pendingGoogle||$("login").hidden)refresh({quiet:true}).catch(()=>notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại."))},60000);
+  setInterval(()=>{if(document.hidden)return;if(profile?.role==="admin")void refreshAdminReportBadge().catch(()=>{});void refreshLessonNotices();if(profile?.role==="student")void refreshReportBadge().catch(()=>{});if(profile||pendingGoogle||$("login").hidden)refresh({quiet:true}).catch(()=>notify("Kết nối tạm gián đoạn. Hoho sẽ tự thử lại."))},60000);
 }
 init().catch(()=>notify("Không tải được hệ thống. Vui lòng thử lại."));

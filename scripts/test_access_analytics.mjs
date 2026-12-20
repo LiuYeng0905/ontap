@@ -33,5 +33,6 @@ await createVisitorRecorder({storage,backup,now:()=>ts,uuid,disabled,send:async(
 await createStudentRecorder({getDb:()=>{throw Error('unexpected student request')},getProfile:()=>profile,storage:()=>storage,now:()=>ts,disabled})();
 assert.equal(calls.length,before);assert.equal(studentCalls,2);
 assert.equal(STUDENT_FEATURE_TABS.conduct,'conduct');
+assert.equal(FEATURE_NAMES.lesson_notice,'Thông báo bài mới');
 assert.equal(FEATURE_NAMES.conduct,'Điểm rèn luyện');
 console.log('PASS: stable browser ID, session backup, navigation dedup, day boundary, student/browser dedup, admin and QA exclusion.');

@@ -26,7 +26,7 @@ export function createStudentRecorder({getDb,getProfile,storage=()=>localStorage
     }catch{}finally{busy=false}
   };
 }
-export const FEATURE_NAMES=Object.freeze({study:'Ôn tập',grade_calc:'Tính điểm môn học',attendance:'Theo dõi số tiết nghỉ',timetable:'Thời khóa biểu',grade_lookup:'Tra cứu điểm',wrong:'Ôn câu sai',history:'Lịch sử ôn tập',reports:'Góp ý của tôi',exam:'Thi thử',exam_schedule:'Lịch ôn thi',goals:'Mục tiêu',conduct:'Điểm rèn luyện',support:'Tiếp năng lượng'});
+export const FEATURE_NAMES=Object.freeze({study:'Ôn tập',grade_calc:'Tính điểm môn học',attendance:'Theo dõi số tiết nghỉ',timetable:'Thời khóa biểu',grade_lookup:'Tra cứu điểm',wrong:'Ôn câu sai',history:'Lịch sử ôn tập',reports:'Góp ý của tôi',exam:'Thi thử',exam_schedule:'Lịch ôn thi',goals:'Mục tiêu',conduct:'Điểm rèn luyện',support:'Tiếp năng lượng',lesson_notice:'Thông báo bài mới'});
 export function renderAnalytics(host,data){
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  const fmt=n=>Number(n||0).toLocaleString('vi-VN');
