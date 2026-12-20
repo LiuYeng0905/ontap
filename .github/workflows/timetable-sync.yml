@@ -2,7 +2,7 @@ name: Timetable sync
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '30 * * * *'
   push:
     paths:
       - '.github/workflows/timetable-sync.yml'

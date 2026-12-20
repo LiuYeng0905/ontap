@@ -30,7 +30,7 @@ let snapshotPending=null;
 function readSnapshot(){try{const data=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null");return data?.weeks?.length?data:null}catch{return null}}
 function staleSnapshot(data){
  const at=Date.parse(data?.updated)
- return !Number.isFinite(at)||Date.now()-at>25*60000
+ return !Number.isFinite(at)||Date.now()-at>75*60000
 }
 async function getSchedule(url,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000)
