@@ -72,7 +72,7 @@ header svg{width:19px;height:19px;pointer-events:none}
 .dots{min-height:9px;gap:3px;max-width:100%;flex-wrap:wrap}#calendar i{width:8px;height:8px;flex:none;border-radius:50%}#legend:not([hidden]){gap:5px 12px;flex-wrap:wrap;margin:9px 0 3px;color:#48645b;font-size:12px}#legend span{gap:4px}
 .days,.past-days .past-grid{grid-template-columns:minmax(0,1fr)}.dayhead{background:transparent;font-size:14px}
 .day .lesson{display:grid;grid-template-columns:3rem minmax(0,1fr) 3.5rem;align-items:center;gap:7px;margin:0;padding:11px 9px;border-top:1px solid #eff3f0;color:#193c32}
-.slot,.kind{font-size:12px;text-align:center;color:#496960}.kind{border-radius:9px;background:#edf5f0;padding:5px 0;white-space:nowrap}
+.slot,.kind{font-size:12px;text-align:center;color:#496960}.kind{border-radius:9px;background:#edf5f0;padding:5px 0;white-space:nowrap}.kind.kind-lt{background:#E4F3E9;color:#167341}.kind.kind-th{background:#E8EDFF;color:#1936B8}
 .free{text-align:center;font-weight:600}.jump{display:block;margin:0 auto 12px;border:0;background:#e2f1e9;color:#176b50;font-size:14px}
 @media(max-width:360px){header{gap:2px}header>a,header button,#refresh{width:40px}#calendar{padding:7px}#legend:not([hidden]){gap:5px;font-size:11px}.day .lesson{gap:4px;padding:10px 5px}}
 </style><style>
@@ -252,7 +252,9 @@ function lesson(e){
  if(e.periods)meta.append(el('span',e.periods+' tiết','period-count'))
  if(meta.children.length)label.append(meta)
  const tag=e.type===2?'KT':e.type===3?'Thi':e.th?'TH':'LT'
- item.append(el('span',e.session||'Chưa rõ','slot'),label,el('span',tag+(e.format==='practice'?' TH':e.format==='theory'?' LT':''),'kind'))
+ const kindText=tag+(e.format==='practice'?' TH':e.format==='theory'?' LT':'')
+ const kindClass=/TH$/u.test(kindText)?'kind kind-th':/LT$/u.test(kindText)?'kind kind-lt':'kind'
+ item.append(el('span',e.session||'Chưa rõ','slot'),label,el('span',kindText,kindClass))
  return item
 }
 function render(){
