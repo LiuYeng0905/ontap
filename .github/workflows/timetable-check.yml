@@ -1,17 +1,45 @@
 name: Timetable source check
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '45 * * * *'
   push:
     paths:
       - '.github/workflows/timetable-check.yml'
+      - 'scripts/sync_timetable.py'
 permissions:
   contents: read
+concurrency:
+  group: timetable-source-check
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Download and validate workbook
         run: |
           curl --fail --location --max-time 90 --retry 2 'https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/export?format=xlsx' -o /tmp/timetable.xlsx
           python -m pip install openpyxl
-          python -c "import openpyxl; w=openpyxl.load_workbook('/tmp/timetable.xlsx',data_only=True); print('Sheets:',len(w.sheetnames)); assert any('KHÓA 25' in str(s.cell(4,1).value) for s in w)"
+      - name: Check that current and future published weeks are still parsed
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, pathlib, sys
+          import openpyxl
+          from scripts.sync_timetable import parse
+          workbook = openpyxl.load_workbook('/tmp/timetable.xlsx', data_only=True)
+          parsed = parse(workbook)
+          parsed_starts = {w['start'] for w in parsed}
+          old = json.loads(pathlib.Path('timetable-data.json').read_text())
+          today = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date()
+          relevant = [w for w in old.get('weeks', []) if dt.date.fromisoformat(w['start']) >= today]
+          missing = [w['start'] for w in relevant if w['start'] not in parsed_starts]
+          print('Workbook sheets:', len(workbook.sheetnames))
+          print('Parsed weeks:', len(parsed))
+          print('Current/future published weeks:', [w['start'] for w in relevant])
+          if missing:
+              print('ERROR: published current/future weeks missing from source parse:', ', '.join(missing))
+              for sheet in workbook.worksheets:
+                  print('SHEET:', sheet.title, '| A1:A8:', [sheet.cell(r, 1).value for r in range(1, 9)])
+              sys.exit(1)
+          print('Source check passed.')
+          PY
