@@ -20,7 +20,7 @@ jobs:
         run: |
           curl --fail --location --max-time 90 --retry 2 'https://docs.google.com/spreadsheets/d/1PQb_ChHENQu4dmHzsiGkwoq8WciOf3XazkYYiwn915c/export?format=xlsx' -o /tmp/timetable.xlsx
           python -m pip install openpyxl
-      - name: Check that current and future published weeks are still parsed
+      - name: Check source weeks against published weeks
         run: |
           python - <<'PY'
           import datetime as dt, json, pathlib, sys
@@ -31,15 +31,24 @@ jobs:
           parsed_starts = {w['start'] for w in parsed}
           old = json.loads(pathlib.Path('timetable-data.json').read_text())
           today = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date()
-          relevant = [w for w in old.get('weeks', []) if dt.date.fromisoformat(w['start']) >= today]
-          missing = [w['start'] for w in relevant if w['start'] not in parsed_starts]
+          source_future = {w['start'] for w in parsed if dt.date.fromisoformat(w['start']) >= today}
+          published_future = {w['start'] for w in old.get('weeks', []) if dt.date.fromisoformat(w['start']) >= today}
+          missing_from_source = sorted(published_future - parsed_starts)
+          missing_from_published = sorted(source_future - published_future)
           print('Workbook sheets:', len(workbook.sheetnames))
           print('Parsed weeks:', len(parsed))
-          print('Current/future published weeks:', [w['start'] for w in relevant])
-          if missing:
-              print('ERROR: published current/future weeks missing from source parse:', ', '.join(missing))
+          print('Source current/future weeks:', sorted(source_future))
+          print('Published current/future weeks:', sorted(published_future))
+          errors = []
+          if missing_from_source:
+              errors.append('Published current/future weeks missing from source parse: ' + ', '.join(missing_from_source))
+          if missing_from_published:
+              errors.append('New current/future source weeks missing from published JSON: ' + ', '.join(missing_from_published))
+          if errors:
+              for error in errors:
+                  print('ERROR:', error)
               for sheet in workbook.worksheets:
                   print('SHEET:', sheet.title, '| A1:A8:', [sheet.cell(r, 1).value for r in range(1, 9)])
               sys.exit(1)
-          print('Source check passed.')
+          print('Source/published week check passed.')
           PY
