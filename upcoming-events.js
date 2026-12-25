@@ -25,7 +25,7 @@ export async function fetchScheduleRows(db,{upcomingOnly=false}={}){
 export function manualEvents(result,subjects=[]){
  return ["exam","test"].flatMap(kind=>(result[kind]?.data||[]).map(r=>({title:r.study_subjects?.title||subjects.find(x=>x.id===r.subject_id)?.title,date:r.exam_date,kind,session:r.session,format:r.format}))).filter(r=>r.title);
 }
-const SNAPSHOT_KEY="hoho-tkb-cache-v3",FETCH_KEY="hoho-tkb-fetch-v3",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
+const SNAPSHOT_KEY="hoho-tkb-cache-v4",FETCH_KEY="hoho-tkb-fetch-v4",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
 let snapshotPending=null;
 function readSnapshot(){try{const data=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null");return data?.weeks?.length?data:null}catch{return null}}
 function staleSnapshot(data){
@@ -55,13 +55,22 @@ export async function loadSchoolSnapshot({force=false}={}){
   if(force||staleSnapshot(live))backup=await getSchedule(URL+'?v='+Date.now()).catch(()=>null)
   const candidates=[live,backup,readSnapshot(),cached].filter(d=>d&&Number.isFinite(Date.parse(d.updated))).sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))
   const data=candidates[0]||null
-  // A newer snapshot can be incomplete; recover whole weeks from older valid snapshots.
+  // GitHub JSON is the canonical output synced from the school's spreadsheet.
+  // Prefer its version of a week over stale copies in Supabase/local cache.
   if(data){
-   const known=new Set((data.weeks||[]).map(w=>w.start))
-   for(const source of candidates.slice(1))for(const week of source.weeks||[])if(!known.has(week.start)){
-    data.weeks.push(week);known.add(week.start)
+   if(backup?.weeks?.length){
+    const merged=new Map((data.weeks||[]).map(w=>[w.start,w]))
+    for(const week of backup.weeks)merged.set(week.start,week)
+    for(const source of candidates.slice(1))for(const week of source.weeks||[])if(!merged.has(week.start))merged.set(week.start,week)
+    data.weeks=[...merged.values()].sort((a,b)=>a.start.localeCompare(b.start))
+    data.updated=backup.updated
+   }else{
+    const known=new Set((data.weeks||[]).map(w=>w.start))
+    for(const source of candidates.slice(1))for(const week of source.weeks||[])if(!known.has(week.start)){
+     data.weeks.push(week);known.add(week.start)
+    }
+    data.weeks.sort((a,b)=>a.start.localeCompare(b.start))
    }
-   data.weeks.sort((a,b)=>a.start.localeCompare(b.start))
   }
   const offline=!live&&!backup
   if(data&&!offline)try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(data));localStorage.setItem(FETCH_KEY,String(Date.now()))}catch{}
