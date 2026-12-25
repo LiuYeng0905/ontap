@@ -72,6 +72,15 @@ if __name__=='__main__':
     p=pathlib.Path('timetable-data.json')
     old=json.loads(p.read_text()) if p.exists() else {}
     previous={w['start']:w for w in old.get('weeks',[])}
+    # Never silently drop a previously published week when the source workbook
+    # is temporarily incomplete or the parser fails to recognize that sheet.
+    parsed_starts={w['start'] for w in weeks}
+    missing=[w for w in old.get('weeks',[]) if w.get('start') not in parsed_starts]
+    if missing:
+        weeks.extend(missing)
+        weeks.sort(key=lambda x:x['start'])
+        print('WARNING: preserved previously published weeks missing from this parse:',
+              ', '.join(w['start'] for w in missing))
     now=dt.datetime.now(dt.timezone.utc).isoformat()
     for w in weeks:
         prior=previous.get(w['start'])
