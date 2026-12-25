@@ -84,7 +84,7 @@ header svg{width:19px;height:19px;pointer-events:none}
 <nav class="weeknav"><button id="prev" aria-label="Trước">‹</button><strong id="weekdates" aria-live="polite"></strong><button id="next" aria-label="Sau">›</button><button id="current">Hôm nay</button></nav>
 <div id="grid"></div><div id="legend" hidden></div>
 <button id="fold" aria-expanded="false" aria-controls="grid legend" aria-label="Mở lịch tháng" disabled><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 6 7-6"/></svg></button></section><div id="status" class="muted" role="status"></div><div id="changeAlerts" aria-live="polite"></div><div id="notice" class="notice"></div><div id="days" class="days"></div></section><footer><img src="hoho-signature.svg" alt="Hoho"></footer></main><script type="module">
-import {loadSchoolSnapshot,SCHEDULE_REFRESH_MS,isExam,CLASS_CODE} from "./upcoming-events.js?v=5";
+import {loadSchoolSnapshot,SCHEDULE_REFRESH_MS,isExam,CLASS_CODE} from "./upcoming-events.js?v=6";
 const $=id=>document.getElementById(id), store=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},get=k=>{try{return localStorage.getItem(k)}catch{return null}}, today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),fmt=s=>s.slice(8,10)+'/'+s.slice(5,7),names=['Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];let data=null,busy=false;
 function originalNotice(node,prefix){
  const link=$('schoolOriginal').cloneNode(true)
