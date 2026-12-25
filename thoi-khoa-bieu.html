@@ -96,7 +96,28 @@ function originalNotice(node,prefix){
 }
 function el(tag,txt,cl){let n=document.createElement(tag);if(txt)n.textContent=txt;if(cl)n.className=cl;return n}
 function activeWeekStart(day=today()){const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+(d.getUTCDay()===0?1:1-d.getUTCDay()));return d.toISOString().slice(0,10)}
-function displayWeeks(weeks){const start=activeWeekStart();if(weeks.some(w=>w.start===start))return [...weeks].sort((a,b)=>a.start.localeCompare(b.start));const end=new Date(start+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+5);return [...weeks,{start,end:end.toISOString().slice(0,10),title:'Lịch tuần',entries:[],unpublished:true}].sort((a,b)=>a.start.localeCompare(b.start))}
+function displayWeeks(weeks){
+ const map=new Map(weeks.map(w=>[w.start,w]))
+ const sorted=[...weeks].sort((a,b)=>a.start.localeCompare(b.start))
+ if(sorted.length){
+  const cursor=new Date(sorted[0].start+'T12:00:00Z')
+  const last=new Date(sorted[sorted.length-1].start+'T12:00:00Z')
+  while(cursor<=last){
+   const start=cursor.toISOString().slice(0,10)
+   if(!map.has(start)){
+    const end=new Date(cursor);end.setUTCDate(end.getUTCDate()+5)
+    map.set(start,{start,end:end.toISOString().slice(0,10),title:'Tuần chưa có dữ liệu',entries:[],unpublished:true})
+   }
+   cursor.setUTCDate(cursor.getUTCDate()+7)
+  }
+ }
+ const start=activeWeekStart()
+ if(!map.has(start)){
+  const date=new Date(start+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+5)
+  map.set(start,{start,end:date.toISOString().slice(0,10),title:'Tuần chưa có dữ liệu',entries:[],unpublished:true})
+ }
+ return [...map.values()].sort((a,b)=>a.start.localeCompare(b.start))
+}
 let lastDefaultWeek='';
 function options(){let old=$('week').value;$('cls').value=CLASS_CODE;$('week').replaceChildren();for(let w of [...data.weeks].reverse())$('week').add(new Option(fmt(w.start)+' – '+fmt(w.end)+'/'+w.end.slice(0,4),w.start));let target=activeWeekStart();$('week').value=old&&old!==lastDefaultWeek&&data.weeks.some(w=>w.start===old)?old:target;lastDefaultWeek=target;
  if(picked)selectWeek(picked)
