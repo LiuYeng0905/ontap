@@ -20,6 +20,8 @@ def parse(w):
             if g: group=g; session=None; overrides={}; last={}
             if re.match(r'\d{1,2}h',a):
                 last={}; hour=int(a.split('h')[0]); session='Sáng' if hour<12 else 'Chiều' if hour<18 else 'Tối'
+            elif a.strip().casefold() in ('sáng','chiều','tối'):
+                last={}; session={'sáng':'Sáng','chiều':'Chiều','tối':'Tối'}[a.strip().casefold()]
             for i in range(6):
                 v=str(row[1+2*i] or '').strip(); room=str(row[2+2*i] or '').strip()
                 c=classes(v)
@@ -88,4 +90,3 @@ if __name__=='__main__':
         elif prior and prior.get('changed_at'): w['changed_at']=prior['changed_at']
     p.write_text(json.dumps(dict(updated=now,weeks=weeks,changes=change_history(old,weeks,now)),ensure_ascii=False,separators=(',',':')))
     print('Parsed weeks:',len(weeks))
-
