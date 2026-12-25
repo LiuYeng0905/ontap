@@ -25,7 +25,7 @@ export async function fetchScheduleRows(db,{upcomingOnly=false}={}){
 export function manualEvents(result,subjects=[]){
  return ["exam","test"].flatMap(kind=>(result[kind]?.data||[]).map(r=>({title:r.study_subjects?.title||subjects.find(x=>x.id===r.subject_id)?.title,date:r.exam_date,kind,session:r.session,format:r.format}))).filter(r=>r.title);
 }
-const SNAPSHOT_KEY="hoho-tkb-cache",FETCH_KEY="hoho-tkb-fetch-v2",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
+const SNAPSHOT_KEY="hoho-tkb-cache-v3",FETCH_KEY="hoho-tkb-fetch-v3",URL="https://raw.githubusercontent.com/LiuYeng0905/ontap/main/timetable-data.json";
 let snapshotPending=null;
 function readSnapshot(){try{const data=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||"null");return data?.weeks?.length?data:null}catch{return null}}
 function staleSnapshot(data){
@@ -53,7 +53,16 @@ export async function loadSchoolSnapshot({force=false}={}){
   let live=null,backup=null
   if(cfg?.url&&cfg.key)live=await getSchedule(cfg.url+'/rest/v1/rpc/hoho_school_schedule',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:'{}'}).catch(()=>null)
   if(force||staleSnapshot(live))backup=await getSchedule(URL+'?v='+Date.now()).catch(()=>null)
-  const data=[live,backup,readSnapshot(),cached].filter(d=>d&&Number.isFinite(Date.parse(d.updated))).sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))[0]
+  const candidates=[live,backup,readSnapshot(),cached].filter(d=>d&&Number.isFinite(Date.parse(d.updated))).sort((a,b)=>Date.parse(b.updated)-Date.parse(a.updated))
+  const data=candidates[0]||null
+  // A newer snapshot can be incomplete; recover whole weeks from older valid snapshots.
+  if(data){
+   const known=new Set((data.weeks||[]).map(w=>w.start))
+   for(const source of candidates.slice(1))for(const week of source.weeks||[])if(!known.has(week.start)){
+    data.weeks.push(week);known.add(week.start)
+   }
+   data.weeks.sort((a,b)=>a.start.localeCompare(b.start))
+  }
   const offline=!live&&!backup
   if(data&&!offline)try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(data));localStorage.setItem(FETCH_KEY,String(Date.now()))}catch{}
   return {data,stale:staleSnapshot(data),offline}
