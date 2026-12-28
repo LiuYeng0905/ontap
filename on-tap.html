@@ -206,6 +206,12 @@ main:has(>#adminNav:not([hidden])){grid-template-columns:240px minmax(0,1fr);gap
 <style id="student-focus-navigation">
 /* Student home: existing exam schedule only; study library opens separately. */
 body:not([data-portal="admin"]) main:has(>#goalBack:not([hidden]))>.study-header{display:none}
+/* Admin learner mode must use the same learner layout and home/study visibility rules. */
+body[data-portal="admin"] main:has(>#studentNav:not([hidden])):has(>#goalBack:not([hidden]))>.study-header{display:none}
+body[data-portal="admin"] main:has(>#studentNav:not([hidden])):has(>#goalBack:not([hidden]))>:is(#lessons,#wrongReview,#history,#examPanel,#gradePanel){margin-top:4px}
+body[data-portal="admin"] #lessons.admin-learner-home>section:not(#examSchedule){display:none}
+body[data-portal="admin"] #lessons.admin-learner-study>#examSchedule{display:none}
+body[data-portal="admin"] #lessons.admin-learner-home:not(:has(#examSchedule))::before{content:"Đang tải lịch thi và kiểm tra…";display:block;color:#647b70;padding:16px 0}
 body:not([data-portal="admin"]) #lessons.student-home>section:not(#examSchedule){display:none}
 body:not([data-portal="admin"]) #lessons.student-study>#examSchedule{display:none}
 body:not([data-portal="admin"]) #lessons.student-home:not(:has(#examSchedule))::before{content:"Đang tải lịch thi và kiểm tra…";display:block;color:#647b70;padding:16px 0}
