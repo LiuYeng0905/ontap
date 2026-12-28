@@ -1069,7 +1069,9 @@ function renderManagement(){
   const group=el("details",undefined,"library-group admin-subject");group.dataset.subject=s.id;group.open=expanded.has(s.id);
   const heading=el("summary");heading.insertAdjacentHTML("afterbegin",'<svg class="admin-action-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7h18"/></svg>');const name=el("div",undefined,"subject-name");name.append(el("strong",s.title),el("small",lessons.length+" bài ôn tập"));heading.append(name);const body=el("div",undefined,"admin-subject-body");group.append(heading,body);
   const bulk=el("div",undefined,"subject-bulk-actions");
-  const showAll=el("button","Hiện tất cả","bulk-show"),hideAll=el("button","Ẩn tất cả","bulk-hide");showAll.type=hideAll.type="button";
+  const showAll=el("button","Hiện tất cả","bulk-show"),hideAll=el("button","Ẩn tất cả","bulk-hide");
+  const deleteSubject=el("button","Xóa môn học","lesson-danger");
+  showAll.type=hideAll.type=deleteSubject.type="button";
   const visibleCount=lessons.filter(l=>l.visible).length;
   const resetBulk=()=>{showAll.disabled=visibleCount===lessons.length;hideAll.disabled=visibleCount===0};
   resetBulk();
@@ -1079,7 +1081,29 @@ function renderManagement(){
    try{adminGuard();const changed=checkResult(await db.from("study_library").update({visible}).eq("subject_id",s.id).eq("visible",!visible).select("id"))||[];await loadLibrary();notify("Đã "+(visible?"hiện":"ẩn")+" "+changed.length+" bài môn "+s.title+".")}catch(e){notify(e.message)}finally{resetBulk()}
   };
   showAll.onclick=()=>changeAll(true);hideAll.onclick=()=>changeAll(false);
-  bulk.append(showAll,hideAll,el("span",visibleCount+" hiện · "+(lessons.length-visibleCount)+" ẩn","bulk-count"));body.append(bulk);
+  deleteSubject.onclick=async()=>{
+   const warning="Xóa môn học \""+s.title+"\"?\n\n"+
+    "• "+lessons.length+" bài ôn tập thuộc môn này.\n"+
+    "• Lịch sử ôn tập, câu sai, câu đã lưu/chỉnh đáp án và báo lỗi liên quan.\n"+
+    "• Lịch thi và lịch kiểm tra gắn với môn học.\n\n"+
+    "Thao tác không thể hoàn tác. Bạn có chắc chắn muốn xóa?";
+   if(!confirm(warning))return;
+   showAll.disabled=hideAll.disabled=deleteSubject.disabled=true;
+   try{
+    adminGuard();
+    const result=checkResult(await db.rpc("hoho_delete_subject",{p_id:s.id}));
+    const paths=Array.isArray(result?.paths)?result.paths.filter(path=>typeof path==="string"):[];
+    let filesCleaned=true;
+    if(paths.length){
+     const removed=await db.storage.from("study-lessons").remove(paths);
+     filesCleaned=!removed.error&&Array.isArray(removed.data)&&removed.data.length===paths.length;
+    }
+    await loadLibrary();
+    notify(filesCleaned?"Đã xóa môn \""+s.title+"\" và "+lessons.length+" bài học.":"Đã xóa môn \""+s.title+"\"; một số file lưu trữ chưa được dọn.");
+   }catch(e){notify(e.message)}
+   finally{resetBulk();deleteSubject.disabled=false}
+  };
+  bulk.append(showAll,hideAll,deleteSubject,el("span",visibleCount+" hiện · "+(lessons.length-visibleCount)+" ẩn","bulk-count"));body.append(bulk);
   for(const l of lessons){
    const form=el("form",undefined,"lesson-edit");
    const pos=el("input");pos.type="number";pos.min=0;pos.max=100000;pos.step=1;pos.required=true;pos.value=l.position;pos.setAttribute("aria-label","Thứ tự");
