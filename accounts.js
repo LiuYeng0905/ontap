@@ -1084,7 +1084,7 @@ function renderManagement(){
   deleteSubject.onclick=async()=>{
    const warning="Xóa môn học \""+s.title+"\"?\n\n"+
     "• "+lessons.length+" bài ôn tập thuộc môn này.\n"+
-    "• Lịch sử ôn tập, câu sai, câu đã lưu/chỉnh đáp án và báo lỗi liên quan.\n"+
+    "• Lịch sử ôn tập, câu sai, lịch sử chỉnh đáp án và báo lỗi liên quan.\n"+
     "• Lịch thi và lịch kiểm tra gắn với môn học.\n\n"+
     "Thao tác không thể hoàn tác. Bạn có chắc chắn muốn xóa?";
    if(!confirm(warning))return;
