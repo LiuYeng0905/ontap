@@ -732,6 +732,7 @@ function showLibrarySections(){setupReviewTabs();
  const adminFocus=isAdmin&&adminFocusRoutes.has(adminTab);
  show("lessons",ready&&(isAdmin?adminTab==="study"||adminTab==="learnerHome":studentTab==="study"||studentHome));
  $("lessons").classList.toggle("admin-learner-home",adminLearner&&adminTab==="learnerHome");
+ $("lessons").classList.toggle("admin-learner-study",adminLearner&&adminTab==="study");
  $("lessons").classList.toggle("student-home",studentHome);
  $("lessons").classList.toggle("student-study",isStudent&&studentTab==="study");
  show("history",ready&&(isAdmin?adminTab==="history":studentTab==="history"));
