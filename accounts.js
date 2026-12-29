@@ -712,7 +712,7 @@ window.addEventListener("popstate",event=>{
 
 function showLibrarySections(){setupReviewTabs();
  // Keep the learner-mode study tab label consistent for Admin and students.
- for(const selector of ['#studentNav [data-student-tab="study"]','#adminNav [data-admin-tab="study"]']){
+ for(const selector of ['#studentNav [data-student-tab="study"]','#studentNav [data-student-tab="wrong"]','#adminNav [data-admin-tab="study"]']){
   const button=$(selector);if(button?.lastChild?.nodeType===Node.TEXT_NODE)button.lastChild.nodeValue=" Bài học";
  }
  if(!$("examPanel")){const p=el("div");p.id="examPanel";p.hidden=true;$("history").after(p)}
